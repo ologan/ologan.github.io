@@ -1,0 +1,114 @@
+---
+title: "Install"
+description: "Install ologan-sleek and sleek-ptx from wheels or build from source on Linux x86_64 and aarch64."
+weight: 10
+---
+
+Most users only install **`ologan-sleek`** (which includes `sleek-ptx` automatically). If you only want static PTX
+linting with zero dependencies, you can install **`sleek-ptx`** on its own:
+
+<div class="table-wrap">
+<table class="pkg-table">
+  <thead>
+    <tr>
+      <th>PyPI package</th>
+      <th>Import / CLI</th>
+      <th>Wheel size</th>
+      <th>What it includes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ologan-sleek</code><span class="pkg-ver">0.1.0</span></td>
+      <td><code>sleek</code></td>
+      <td>3.15 MB</td>
+      <td>Rust/PyO3 runtime, Schema-3 records, CuTe DSL generator, FlexAttention, Modal <code>.so</code> runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
+    </tr>
+    <tr>
+      <td><code>sleek-ptx</code><span class="pkg-ver">0.1.0</span></td>
+      <td><code>sleek_ptx</code><br><code>sleek-ptx</code></td>
+      <td>30 KB</td>
+      <td>Standalone static PTX sync checker and fingerprinter (pure Python, stdlib only).</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+One `manylinux_2_28` {{< term "abi3" >}} wheel per architecture (`x86_64`, `aarch64`) works across Python 3.11 and later.
+Install prebuilt wheels below, or build from source ([Building from source](#building-from-source)).
+
+## What you need
+
+| To... | You need |
+|---|---|
+| {{< zone "cpu" "Local CPU" >}}<br>Use CPU tools (PTX checks, host tensors, flat tensor files, memory plans) | Linux on `x86_64` or `aarch64` with glibc 2.28 or later.<br>CPython 3.11 or later. |
+| {{< zone "gpu" "Local GPU" >}}<br>Place tensors on a GPU and launch kernels | An NVIDIA GPU and its driver (`libcuda.so.1`);<br>no CUDA toolkit. |
+| {{< zone "cpu" "Local CPU (AOT)" >}}<br>Compile portable `.so` kernels | The `[compile]` extra (below), which installs the pinned CuTe DSL + CUDA 13 toolchain.<br>Compiles offline on CPU; running locally on a GPU requires a CUDA 13-capable driver. |
+| {{< zone "remote" "Remote · Modal GPU" >}}<br>Run on rented B200 / B300 | The `[all]` (or `[remote]`) extra + `modal setup`. Ships only your local `.so` bundle with a hard USD cap. |
+
+The kernels target NVIDIA Blackwell: Blackwell GeForce cards ({{< term "sm_120a" >}}), B200 ({{< term "sm_100f" >}} / {{< term "sm_100a" >}}), and B300
+({{< term "sm_100f" >}} zero-recompile or native {{< term "sm_103f" >}}). The {{< term "ptx" >}} checks read PTX from any architecture.
+
+## From prebuilt wheels (fastest)
+
+Install from PyPI on any Linux `x86_64` or `aarch64` machine (Python 3.11+):
+
+{{< install-bar id="install-cmd-docs" >}}
+
+```bash
+# Base wheel: runtime + sleek-ptx + CLI (no GPU, no CUDA toolkit, no PyTorch)
+pip install ologan-sleek
+
+# Add CuTe DSL kernel compiler (CPU AOT compilation for sm_120a / sm_100f / sm_103f)
+pip install "ologan-sleek[compile]"
+
+# Add CuTe DSL + Modal SDK for penny-scale remote B200 / B300 .so runs
+pip install "ologan-sleek[all]"
+```
+
+Verify from the command line without touching a GPU:
+
+```bash
+sleek doctor --no-gpu
+sleek explain bf16_gemm --target sm_100f
+sleek audit path/to/kernel.ptx --target sm_100f
+```
+
+Or build wheels locally (see [Building wheels](/docs/building-wheels/)) and install from `dist/`:
+
+```bash
+pip install --no-index --find-links dist ologan-sleek sleek-ptx
+```
+
+## Check the installation
+
+This runs anywhere, with or without a GPU:
+
+```python
+import sleek
+import sleek_ptx  # noqa: F401  (the PTX checks; the command line is `sleek-ptx`)
+
+print("sleek", sleek.__version__)
+print("GPU available:", sleek.cuda.is_available())
+```
+
+`is_available()` asks the driver how many devices it sees. Without a driver, or with `CUDA_VISIBLE_DEVICES` empty, it
+prints `False`, and everything that stays on the host still works.
+
+**Lazy imports (when `cutlass.cute` loads):** `import sleek` (and `import sleek.dsl`) loads only the Python standard
+library; the Rust CUDA runtime loads on first `sleek.cuda` access, and NumPy loads on first `sleek.Tensor` use.
+`cutlass.cute` (`nvidia-cutlass-dsl`) is imported **only on a compile cache miss** (compiling a new kernel or a new
+toolchain stamp) &mdash; never when loading cached or AOT-compiled `.so` kernels.
+
+## Building from source
+
+For development, or to try the tree as it is:
+
+```bash
+git clone https://github.com/ologan/sleek.git && cd sleek
+make sync     # uv builds both packages, editable, with the development tools
+make test     # the CPU tests: no compiler, no GPU
+```
+
+`make sync` needs [uv](https://docs.astral.sh/uv/) and a Rust toolchain; `rust-toolchain.toml` names the version and
+`rustup` picks it up. `CONTRIBUTING.md`, at the root of the repository, describes the layout and what a change needs.

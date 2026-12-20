@@ -1,0 +1,119 @@
+<div class="visual-panel" aria-label="Disk footprint and cold CPU subprocess startup comparison between PyTorch and Sleek">
+  <div class="visual-grid">
+    <div class="visual-block">
+      <div class="visual-block-head">
+        <h3>Installed disk footprint</h3>
+        <span class="visual-scale-note">Exact linear scale</span>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><strong>PyTorch stack</strong> <span class="bar-sub">(torch + 21 nvidia-* + triton)</span></span>
+          <span class="bar-val">4,983 MB</span>
+        </div>
+        <div class="bar-track bar-track-segmented" role="img" aria-label="PyTorch stack: 4,983 MB total (nvidia-* 3,128 MB, torch 1,133 MB, triton 723 MB)">
+          <span class="seg seg-cuda" style="width: 62.77%;" title="nvidia-* CUDA libs: 3,128 MB"><span>nvidia-* 3,128 MB</span></span>
+          <span class="seg seg-torch" style="width: 22.74%;" title="torch: 1,133 MB"><span>torch 1,133 MB</span></span>
+          <span class="seg seg-triton" style="width: 14.49%;" title="triton: 723 MB"><span>triton</span></span>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><strong>Sleek + CuTe DSL</strong> <span class="bar-sub">(ologan-sleek + nvidia-cutlass-dsl)</span></span>
+          <span class="bar-val bar-val-accent">355 MB <span class="bar-mult">14&times; smaller</span></span>
+        </div>
+        <div class="bar-track" role="img" aria-label="Sleek plus nvidia-cutlass-dsl: 355 MB (7.1% of PyTorch stack)">
+          <span class="bar-fill bar-fill-mid" style="width: 7.12%;" title="ologan-sleek + nvidia-cutlass-dsl (354.1 MB)"></span>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><strong>Sleek 0.1.0</strong> <span class="bar-sub">(ologan-sleek + numpy, unpacked)</span></span>
+          <span class="bar-val bar-val-accent">69 MB <span class="bar-mult">72&times; smaller</span></span>
+        </div>
+        <div class="bar-track" role="img" aria-label="Sleek plus numpy: 69 MB (1.4% of PyTorch stack)">
+          <span class="bar-fill bar-fill-accent" style="width: 1.38%;" title="ologan-sleek (14.1 MB incl. bundled records/DSL) + numpy (54.6 MB)"></span>
+        </div>
+      </div>
+
+      <div class="bar-group bar-group-tiny">
+        <div class="bar-label-row">
+          <span class="bar-name"><strong>Sleek wheel alone</strong> <span class="bar-sub">(ologan-sleek 0.1.0 / sleek-ptx)</span></span>
+          <span class="bar-val bar-val-accent">3.15 MB / 30 KB</span>
+        </div>
+        <div class="bar-track" role="img" aria-label="Sleek wheel 3.15 MB (0.06% of PyTorch stack) and sleek-ptx 30 KB">
+          <span class="bar-fill bar-fill-hairline" style="width: 2px;"></span>
+        </div>
+        <div class="zoom-callout">
+          <span class="zoom-badge">100&times; zoom</span>
+          <span>
+            At true linear scale, the full <strong>3.15 MB</strong> <code>ologan-sleek</code> wheel (runtime, compiler, CLI, and 1,681 bundled records) is <strong>0.06%</strong>
+            of the PyTorch stack (<strong>1,580&times; smaller</strong>); <code>sleek-ptx</code> is <strong>30 KB</strong>
+            (Python stdlib only).
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="visual-block">
+      <div class="visual-block-head">
+        <h3>Process startup</h3>
+        <span class="visual-scale-note">Subprocess &middot; median of 7</span>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><code>import torch, triton</code> <span class="bar-sub">(torch: 2,424 ms)</span></span>
+          <span class="bar-val">2,570 ms</span>
+        </div>
+        <div class="bar-track" role="img" aria-label="import torch, triton subprocess wall time: 2,570 ms (import torch alone: 2,424 ms)">
+          <span class="bar-fill bar-fill-muted" style="width: 100%;"></span>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><code>import cutlass.cute</code> <span class="bar-sub">(compile miss only)</span></span>
+          <span class="bar-val">936 ms</span>
+        </div>
+        <div class="bar-track" role="img" aria-label="import cutlass.cute subprocess wall time: 936 ms (loaded by Sleek only on compile cache miss)">
+          <span class="bar-fill bar-fill-mid" style="width: 36.43%;"></span>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><code>import sleek</code> + <code>Tensor</code> <span class="bar-sub">(+ NumPy)</span></span>
+          <span class="bar-val bar-val-accent">181 ms <span class="bar-mult">14&times; faster</span></span>
+        </div>
+        <div class="bar-track" role="img" aria-label="import sleek plus sleek.Tensor (runtime and NumPy, cached .so): 181 ms (14x faster than import torch, triton)">
+          <span class="bar-fill bar-fill-accent" style="width: 7.03%;"></span>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label-row">
+          <span class="bar-name"><code>import sleek</code> <span class="bar-sub">(CLI / <code>sleek_ptx</code> 58 ms)</span></span>
+          <span class="bar-val bar-val-accent">18.8 ms <span class="bar-mult">137&times; faster</span></span>
+        </div>
+        <div class="bar-track" role="img" aria-label="import sleek subprocess wall time: 18.8 ms (137x faster than import torch, triton; sleek.cuda 22.6 ms; sleek_ptx 58.2 ms)">
+          <span class="bar-fill bar-fill-accent" style="width: 0.73%; min-width: 3px;"></span>
+        </div>
+      </div>
+
+      <div class="honest-note">
+        {{- partial "icon.html" "scale" -}}
+        <p>
+          <strong>When does <code>cutlass.cute</code> load?</strong> <code>import sleek</code> is lazy (stdlib only;
+          <code>sleek.cuda</code> is 22.6&nbsp;ms, <code>sleek.Tensor</code> loads NumPy in 181&nbsp;ms).
+          <code>cutlass.cute</code> (936&nbsp;ms) loads <strong>only on a compile cache miss</strong> &mdash; never
+          when running cached or AOT <code>.so</code> kernels. PyTorch loads dynamic autograd, distributed, and 2,000+
+          ops up front; Sleek stays lean with DLPack, <a href="/docs/guides/autograd/">static autograd slabs</a>, and
+          verified Blackwell kernels.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

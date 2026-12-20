@@ -1,0 +1,102 @@
+{{- define "main" -}}
+<section class="hero">
+  <div class="hero-lockup">
+    <div class="hero-copy">
+      <div class="hero-kicker">NVIDIA Blackwell &middot; BSD-3-Clause</div>
+      <h1>The lightweight, fast PyTorch alternative.</h1>
+      <p class="hero-lead">A 3.15&nbsp;MB verified GPU stack for NVIDIA Blackwell.</p>
+      <ul class="hero-points">
+        <li>5-line fused GEMM &amp; FlexAttention kernels</li>
+        <li>Static PTX fence auditing</li>
+        <li>Zero-copy DLPack</li>
+        <li>Penny-scale Modal B200 / B300 iteration</li>
+      </ul>
+    </div>
+  </div>
+
+  {{- partial "install-bar.html" (dict "id" "install-cmd" "cmd" "pip install ologan-sleek") -}}
+
+  <div class="hero-links">
+    <a class="link-primary" href="/docs/install/">Quickstart &rarr;</a>
+    <a class="link-muted" href="/sleek/">Architecture &amp; Benchmarks</a>
+    <a class="link-muted" href="/docs/guides/autograd/">Static Autograd</a>
+    <a class="link-muted" href="/docs/">Documentation</a>
+    <a class="link-muted" href="{{ .Site.Params.githubRepo }}" target="_blank" rel="noopener noreferrer">GitHub {{ partial "icon.html" "external" }}</a>
+  </div>
+
+  <p class="hero-scope">Only single-GPU &amp; NVIDIA Blackwell &mdash; for now.</p>
+</section>
+
+<section class="home-section">
+  <div class="home-section-head">
+    <h2>First verified kernel in ten lines</h2>
+    <span class="home-section-meta">CPU AOT compile &middot; 0 B stack spills &middot; zero-copy PyTorch interop</span>
+  </div>
+
+  <div class="code-frame">
+    <div class="code-frame-head">
+      <strong>prefix_softcap.py</strong>
+      <span>Sleek DSL &rarr; sm_120a / sm_100f / sm_103f</span>
+    </div>
+    <pre><code><span class="t-kw">import</span> sleek
+<span class="t-kw">from</span> sleek.dsl <span class="t-kw">import</span> AttentionVariant, prefix_lm_block_mask
+
+variant = <span class="t-fn">AttentionVariant</span>(
+    name=<span class="t-str">"prefix_softcap"</span>, head_dim=<span class="t-num">128</span>, softcap=<span class="t-num">50.0</span>,
+    batched=<span class="t-kw">True</span>, block_mask=<span class="t-kw">True</span>,
+    mask_mod=<span class="t-kw">lambda</span> q, k, h, h_q: (k &lt; <span class="t-num">256</span>) | (k &lt;= q),
+)
+fn = sleek.<span class="t-fn">compile</span>(variant)            <span class="t-dim"># CPU AOT .so &middot; 0 B stack &middot; fwd + symbolic bwd</span>
+bm = <span class="t-fn">prefix_lm_block_mask</span>(B=<span class="t-num">2</span>, H=<span class="t-num">8</span>, T=<span class="t-num">4096</span>, prefix_len=<span class="t-num">256</span>, block_q=<span class="t-num">256</span>, block_kv=<span class="t-num">128</span>)
+out, lse = <span class="t-fn">fn</span>(q, k, v, block_mask=bm)  <span class="t-dim"># accepts sleek.Tensor or CUDA torch.Tensor</span></code></pre>
+    <div class="code-frame-foot">
+      <span>Works standalone or inside <code>torch.compile(fullgraph=True)</code> with zero graph breaks.</span>
+      <a href="/docs/guides/first-kernel/">First kernel guide &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<section class="home-section">
+  <div class="home-section-head">
+    <h2>Footprint &amp; startup</h2>
+    <span class="home-section-meta">Measured on the same Linux workstation</span>
+  </div>
+
+  <figure class="figure-plate">
+    <div class="figure-plate-frame">
+      {{- partial "visual-size-compare.html" . -}}
+    </div>
+    <figcaption class="figure-caption">
+      <strong>Fig. 1</strong> &mdash; Installed disk footprint and full subprocess startup wall time (<code>python -c</code>, Python 3.14): <code>ologan-sleek</code> vs. PyTorch.
+      <br>See the <a href="/sleek/">Sleek architecture overview &rarr;</a> for the full stack, DLPack bridge, and Modal B200/B300 plates.
+    </figcaption>
+  </figure>
+</section>
+
+{{- $posts := (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse -}}
+{{- if gt (len $posts) 0 -}}
+<section class="home-section">
+  <div class="home-section-head">
+    <h2>Recent engineering notes</h2>
+    <p><a href="/blog/">All posts &rarr;</a> &middot; <a href="/blog/index.xml">RSS</a></p>
+  </div>
+  <ul class="post-list">
+    {{- range first 3 $posts -}}
+    <li class="post-item">
+      <h3 class="post-item-title">
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        {{- if .Draft }} <span class="badge badge-draft">draft</span>{{ end }}
+      </h3>
+      {{- with .Description }}<p class="post-item-summary">{{ . | markdownify }}</p>{{ end }}
+      <div class="meta-line">
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
+        <span>&middot;</span>
+        <span>{{ .ReadingTime }} min read</span>
+      </div>
+    </li>
+    {{- end -}}
+  </ul>
+</section>
+{{- end -}}
+
+{{- end -}}

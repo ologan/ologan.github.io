@@ -1,0 +1,143 @@
+<div class="modal-showcase">
+  <!-- Side-by-side mental model SVG: PyTorch Dynamic Tape vs Sleek Static Slab -->
+  <div class="diagram-card" role="img" aria-label="Comparison between PyTorch dynamic autograd tape with runtime caching allocator and Sleek static-slab autograd traced on local CPU and replayed in a single CUDA graph with zero loop allocations">
+    <svg viewBox="0 0 920 264" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
+      <defs>
+        <marker id="arr-ag-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-text-muted-accessible)"/>
+        </marker>
+        <marker id="arr-ag-cpu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-zone-cpu)"/>
+        </marker>
+        <marker id="arr-ag-gpu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-zone-gpu)"/>
+        </marker>
+      </defs>
+
+      <!-- Left: PyTorch Dynamic Tape -->
+      <rect x="8" y="10" width="420" height="244" fill="var(--color-surface-elevated)" stroke="var(--color-border-strong)" stroke-width="1.3"/>
+      <rect x="8" y="10" width="420" height="44" fill="var(--color-surface)"/>
+      <line x1="8" y1="54" x2="428" y2="54" stroke="var(--color-border-strong)" stroke-width="1"/>
+      <text x="24" y="31" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">PyTorch Dynamic Tape</text>
+      <text x="24" y="46" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.6">PER-STEP GRAPH &middot; CACHING ALLOCATOR</text>
+
+      <!-- PyTorch pipeline boxes -->
+      <rect x="24" y="68" width="388" height="36" fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width="1"/>
+      <text x="36" y="85" fill="var(--color-text)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">1. Every training step (Python)</text>
+      <text x="36" y="98" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="11.5">Builds fresh autograd tape; supports arbitrary Python control flow</text>
+
+      <line x1="218" y1="104" x2="218" y2="119" stroke="var(--color-text-muted-accessible)" stroke-width="1.2" marker-end="url(#arr-ag-muted)"/>
+
+      <rect x="24" y="122" width="388" height="50" fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width="1"/>
+      <text x="36" y="139" fill="var(--color-text)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">2. Runtime Caching Allocator (VRAM)</text>
+      <!-- Fragmented blocks visual -->
+      <rect x="36" y="147" width="62" height="16" fill="var(--color-bar-1)"/>
+      <rect x="104" y="147" width="44" height="16" fill="var(--color-bar-2)"/>
+      <rect x="154" y="147" width="18" height="16" fill="none" stroke="var(--color-border-strong)" stroke-dasharray="2 2"/>
+      <rect x="178" y="147" width="76" height="16" fill="var(--color-bar-1)"/>
+      <rect x="260" y="147" width="24" height="16" fill="none" stroke="var(--color-border-strong)" stroke-dasharray="2 2"/>
+      <rect x="290" y="147" width="54" height="16" fill="var(--color-bar-3)"/>
+      <text x="352" y="159" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9">pools</text>
+
+      <line x1="218" y1="172" x2="218" y2="187" stroke="var(--color-text-muted-accessible)" stroke-width="1.2" marker-end="url(#arr-ag-muted)"/>
+
+      <rect x="24" y="190" width="388" height="48" fill="var(--color-surface)" stroke="var(--color-border-strong)" stroke-width="1"/>
+      <text x="36" y="207" fill="var(--color-text)" font-family="var(--font-body)" font-size="12">&bull; Peak VRAM discovered at runtime (can OOM mid-run)</text>
+      <text x="36" y="226" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12">&bull; CUDA graphs need private pools &amp; separate warmup</text>
+
+      <!-- Right: Sleek Static Slab -->
+      <rect x="444" y="10" width="468" height="244" fill="var(--color-zone-cpu-bg)" stroke="var(--color-zone-cpu)" stroke-width="1.4"/>
+      <rect x="444" y="10" width="468" height="44" fill="var(--color-zone-cpu-tint)"/>
+      <line x1="444" y1="54" x2="912" y2="54" stroke="var(--color-zone-cpu-border)" stroke-width="1"/>
+      <image href="/images/local-cpu.webp" x="454" y="14" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>
+      <text x="494" y="31" fill="var(--color-zone-cpu)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">Sleek Static-Slab Autograd</text>
+      <text x="494" y="46" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="9.6" font-weight="600">TRACE ONCE ON CPU &middot; ONE PACKED SLAB &middot; ONE CUDA GRAPH</text>
+
+      <!-- Step 1: CPU trace & liveness slab packing -->
+      <rect x="460" y="68" width="436" height="42" fill="var(--color-surface-elevated)" stroke="var(--color-zone-cpu-border)" stroke-width="1"/>
+      <text x="472" y="85" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">1. Trace &amp; liveness-pack on Local CPU ($0.00)</text>
+      <text x="472" y="101" fill="var(--color-text)" font-family="var(--font-body)" font-size="11.5">Static StepGraph + SlabPlan computes exact peak bytes before launch</text>
+
+      <line x1="678" y1="110" x2="678" y2="124" stroke="var(--color-zone-cpu)" stroke-width="1.3" marker-end="url(#arr-ag-cpu)"/>
+
+      <!-- Step 2: Packed single VRAM slab visual -->
+      <rect x="460" y="127" width="436" height="52" fill="var(--color-surface-elevated)" stroke="var(--color-zone-gpu)" stroke-width="1.2"/>
+      <text x="472" y="143" fill="var(--color-zone-gpu)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">2. One Pre-Sized VRAM Slab (slot reuse across fwd &amp; bwd)</text>
+      <!-- Tightly packed liveness slots -->
+      <rect x="472" y="151" width="108" height="19" fill="var(--color-zone-cpu)"/>
+      <text x="526" y="164" fill="var(--color-on-accent)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">L1 fwd &rarr; L3 bwd</text>
+      <rect x="582" y="151" width="108" height="19" fill="var(--color-zone-gpu)"/>
+      <text x="636" y="164" fill="var(--color-on-accent)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">L2 fwd &rarr; L2 bwd</text>
+      <rect x="692" y="151" width="108" height="19" fill="var(--color-zone-remote)"/>
+      <text x="746" y="164" fill="var(--color-on-accent)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">ag.checkpoint slot</text>
+      <text x="808" y="164" fill="var(--color-zone-gpu)" font-family="var(--font-mono)" font-size="9" font-weight="600">0 allocs</text>
+
+      <line x1="678" y1="179" x2="678" y2="193" stroke="var(--color-zone-gpu)" stroke-width="1.3" marker-end="url(#arr-ag-gpu)"/>
+
+      <!-- Step 3: Single CUDAGraph replay across Local GPU / Modal -->
+      <rect x="460" y="196" width="436" height="44" fill="var(--color-zone-gpu-bg)" stroke="var(--color-zone-gpu)" stroke-width="1.1"/>
+      <image href="/images/local-gpu.webp" x="822" y="202" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>
+      <image href="/images/remote-server-gpu.webp" x="858" y="200" width="28" height="34" preserveAspectRatio="xMidYMid meet"/>
+      <text x="472" y="213" fill="var(--color-zone-gpu)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">3. Single CUDAGraph replay (Local GPU or Modal)</text>
+      <text x="472" y="230" fill="var(--color-text)" font-family="var(--font-body)" font-size="11.5">Fwd + bwd + AdamW &middot; 0 loop allocs &middot; bit-exact B200 = B300</text>
+    </svg>
+  </div>
+
+  <!-- Measured VRAM comparison bars (4-layer causal Transformer, live B200 & B300) -->
+  <div class="visual-panel" style="margin-top: 1.25rem;">
+    <div class="visual-block-head">
+      <h3>Measured transient activation VRAM<br>(4-layer Blackwell Transformer)</h3>
+      <span class="visual-scale-note">Live B200 &amp; B300<br>&middot; linear scale</span>
+    </div>
+
+    <div class="bar-group">
+      <div class="bar-label-row">
+        <span class="bar-name"><strong>Unpacked activations</strong> <span class="bar-sub">(naive per-op buffers, no slot reuse)</span></span>
+        <span class="bar-val">299.8 MB</span>
+      </div>
+      <div class="bar-track" role="img" aria-label="Naive unpacked activations: 299.8 MB">
+        <span class="bar-fill bar-fill-muted" style="width: 100%;"></span>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <div class="bar-label-row">
+        <span class="bar-name"><strong>Sleek static slab</strong> <span class="bar-sub">(liveness-packed, single CUDAGraph)</span></span>
+        <span class="bar-val bar-val-accent">41.98 MB <span class="bar-mult">7.1&times; smaller</span></span>
+      </div>
+      <div class="bar-track" role="img" aria-label="Sleek liveness-packed slab: 41.98 MB (86% smaller than naive)">
+        <span class="bar-fill bar-fill-mid" style="width: 14.00%;"></span>
+      </div>
+    </div>
+
+    <div class="bar-group">
+      <div class="bar-label-row">
+        <span class="bar-name"><strong>Sleek slab + <code>ag.checkpoint</code></strong> <span class="bar-sub">(-60.0% vs. slab &middot; +17.4% time &middot; 39/39 exact)</span></span>
+        <span class="bar-val bar-val-accent">16.79 MB <span class="bar-mult">17.9&times; smaller</span></span>
+      </div>
+      <div class="bar-track" role="img" aria-label="Sleek slab with ag.checkpoint: 16.79 MB (94.4% smaller than naive, 60% smaller than baseline slab)">
+        <span class="bar-fill bar-fill-accent" style="width: 5.60%;"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Measured Autograd Highlights -->
+  <div class="metrics-strip" style="margin-bottom: 0;">
+    <div class="metric">
+      <div class="metric-val">0</div>
+      <div class="metric-label">GPU allocations inside<br>the training loop</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">-60.0%</div>
+      <div class="metric-label">Slab VRAM with<br><code>ag.checkpoint</code></div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">1.11M</div>
+      <div class="metric-label"><code>tok/s</code> on B200<br>(<code>0.46 ms/step</code>)</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">39 / 39</div>
+      <div class="metric-label">Bit-exact weights<br>(<code>B200 == B300</code>)</div>
+    </div>
+  </div>
+</div>

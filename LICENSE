@@ -1,0 +1,34 @@
+Website Copyright & Licence Notice
+
+Copyright (c) 2026 Ologan Inc. All rights reserved.
+
+1. Website Content, Design, and Brand Assets
+All text, articles, documentation, SVG diagrams, HTML templates, CSS stylesheets,
+illustrations, emblems, wordmarks, and other creative or brand materials in this
+repository are the property of Ologan Inc.
+
+No licence is granted to copy, modify, redistribute, republish, or create
+derivative works from these website materials or brand assets without prior
+written permission from Ologan Inc., except as permitted by applicable law
+(such as brief attributed quotations or fair use) and for normal viewing and
+caching of https://ologan.com/.
+
+2. Standalone Code Examples and Reproduction Scripts
+Unless stated otherwise, standalone code examples appearing in documentation or
+blog posts (including static/blog/repro_pin.py) may be copied, modified, and
+used under the BSD 3-Clause Licence, matching the Sleek software repository at
+https://github.com/ologan/sleek.
+
+3. Software Repository
+This licence applies only to the ologan.com website repository. The Sleek
+software packages (ologan-sleek and sleek-ptx) are governed by the licence in
+https://github.com/ologan/sleek.
+
+4. Third-Party Self-Hosted Fonts
+The font files in static/fonts/ are third-party typefaces redistributed under
+the SIL Open Font License, Version 1.1 (https://openfontlicense.org/):
+- EB Garamond (https://github.com/octaviopardo/EBGaramond12)
+- Newsreader (https://github.com/productiontype/Newsreader)
+- IBM Plex Mono (https://github.com/IBM/plex)
+
+Contact: hello@ologan.com

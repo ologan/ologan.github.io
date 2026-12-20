@@ -1,0 +1,237 @@
+<div class="cap-tabs" aria-label="Sleek capabilities">
+  <input type="radio" name="cap-tab" id="cap-dataflow" checked>
+  <input type="radio" name="cap-tab" id="cap-explain">
+  <input type="radio" name="cap-tab" id="cap-speed">
+  <input type="radio" name="cap-tab" id="cap-cub">
+  <input type="radio" name="cap-tab" id="cap-fuse">
+  <input type="radio" name="cap-tab" id="cap-runtime">
+
+  <div class="cap-tab-bar" role="tablist">
+    <label for="cap-dataflow">Compact dataflow</label>
+    <label for="cap-explain">Explain</label>
+    <label for="cap-speed">Near-SOTA speed</label>
+    <label for="cap-cub">CUB algorithms</label>
+    <label for="cap-fuse">Composable &amp; fused</label>
+    <label for="cap-runtime">Zero-surprise runtime</label>
+  </div>
+
+  <div class="cap-stage">
+    <div class="cap-pane pane-dataflow">
+      <div class="cap-copy">
+        <div class="cap-head">
+          <span class="cap-kicker">5 lines &rarr; 748 lines CuTe DSL</span>
+          <span class="badge badge-ok">in place (0.1.0)</span>
+        </div>
+        <h3>Write 5 lines of math with explicit roundings</h3>
+        <p>
+          Declare operand formats, explicit roundings, and outputs; Sleek derives the tile schedule, registers,
+          shared-memory layout, and fences, emitting flat CuTe DSL you can inspect, diff, and lint.
+        </p>
+        <ul class="cap-facts">
+          <li><strong>376</strong> <code>sm_120a</code> programs &rarr; <strong>336,695</strong> emitted CuTe DSL lines (<strong>599</strong> catalog programs total; <strong>0</strong> refusals on <code>sm_100f</code>/<code>sm_103f</code>)</li>
+          <li><strong>101,376 / 101,376 B</strong> shared memory mapped automatically</li>
+          <li>Propagate one fence or schedule fix across <strong>75+ kernels</strong> at once</li>
+        </ul>
+      </div>
+      <div class="cap-visual">
+        <pre><code><span class="t-fn">@kernel</span>(name=<span class="t-str">"example_up"</span>)
+<span class="t-kw">def</span> <span class="t-fn">up</span>(a: MX8[M, K], b: MX8[N, K]):
+    pre = a @ b.T                          <span class="t-dim"># FP32 accumulator</span>
+    y = <span class="t-fn">round_to</span>(<span class="t-fn">relu2</span>(pre), dt.bf16)      <span class="t-dim"># explicit rounding</span>
+    <span class="t-kw">return</span> {<span class="t-str">"c"</span>: <span class="t-fn">BF16</span>(pre), <span class="t-str">"q"</span>: <span class="t-fn">MX8</span>(y)}
+
+<span class="t-dim"># Emits 748 lines of CuTe DSL (2-stage TMA ring, warp-shuffle</span>
+<span class="t-dim"># MXFP8 quantiser, fenced release) + independent NumPy oracle.</span></code></pre>
+      </div>
+    </div>
+
+    <div class="cap-pane pane-explain">
+      <div class="cap-copy">
+        <div class="cap-head">
+          <span class="cap-kicker">49 decisions &middot; 4 labels</span>
+          <span class="badge badge-ok">in place (0.1.0)</span>
+        </div>
+        <h3>Every tuning choice explains why it exists</h3>
+        <p>
+          <code>explain(kernel)</code> runs on the CPU in milliseconds and prints every plan value with one of four
+          labels: <code>derived</code>, <code>measured</code>, <code>pinned</code>, or <code>arbitrary</code>.
+          <code>diff(a, b)</code> shows exactly which choices and roundings moved.
+        </p>
+        <ul class="cap-facts">
+          <li><strong>37</strong> derived, <strong>10</strong> measured, <strong>2</strong> honest <code>arbitrary</code> on <code>example_up</code></li>
+          <li>Pin any field with <code>p.pin({...}, why)</code> &mdash; your reason appears in <code>explain()</code></li>
+        </ul>
+      </div>
+      <div class="cap-visual">
+        <pre><code><span class="t-cmd">shape = "pingpong"</span>       <span class="t-pass">[measured]</span> <span class="t-dim">5.7-8.2% faster on RTX 5070 Ti</span>
+<span class="t-cmd">regs.launch = 168</span>        <span class="t-fn">[derived]</span>  <span class="t-dim">floor(65536 / 384) to 8-reg unit</span>
+<span class="t-cmd">stages.SmemAB = 2</span>        <span class="t-fn">[derived]</span>  <span class="t-dim">101,376 B fits smem; 3rd spills</span>
+<span class="t-cmd">recipe.release_fence = T</span> <span class="t-pass">[measured]</span> <span class="t-dim">fence.proxy.async; 0/1024 bad</span>
+<span class="t-cmd">max_active_clusters = ..</span> <span class="t-pass">[measured]</span> <span class="t-dim">bit-equal at 70, 35, and 1 SMs</span>
+<span class="t-cmd">tile_schedule = "static"</span> <span class="t-warn">[arbitrary]</span> <span class="t-dim">not yet measured in context</span></code></pre>
+      </div>
+    </div>
+
+    <div class="cap-pane pane-speed">
+      <div class="cap-copy">
+        <div class="cap-head">
+          <span class="cap-kicker">1.003&times; step &middot; 5,000+ TF/s MXFP4</span>
+          <span class="badge">measured</span>
+        </div>
+        <h3>Within a few percent of hand-written SOTA, bit-exact</h3>
+        <p>
+          Every timing below was verified bit-equal against its reference before measurement. We publish both where
+          Sleek matches hand-tuned kernels and where it still lags.
+        </p>
+        <ul class="cap-facts">
+          <li>RTX 5070 Ti: full training step <strong>1.003&times;</strong> of hand-written QuACK</li>
+          <li>B200 MXFP4: <strong>5,000&ndash;5,300 TF/s</strong> &middot; TMA epilogues up to <strong>2,051 TF/s</strong> &middot; MoE <strong>1,533 TF/s</strong></li>
+          <li>B200/B300 FA4-class fwd &amp; bwd: up to <strong>1,321&ndash;1,519 TF/s</strong> B200 &middot; <strong>1,455&ndash;1,550 TF/s</strong> B300 (built for ~$4 on Modal)</li>
+        </ul>
+      </div>
+      <div class="cap-visual">
+        <table class="mini-scoreboard">
+          <thead>
+            <tr>
+              <th>Workload</th>
+              <th>Card</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Training step (vs QuACK)</td>
+              <td>RTX 5070 Ti</td>
+              <td class="t-pass">1.003&times; (bit-equal)</td>
+            </tr>
+            <tr>
+              <td>Fused MLP kernels (vs QuACK)</td>
+              <td>RTX 5070 Ti</td>
+              <td class="t-pass">0.965&ndash;0.991&times; time</td>
+            </tr>
+            <tr>
+              <td>Dense BF16 GEMM (vs cuBLAS)</td>
+              <td>B200</td>
+              <td>0.95&ndash;0.97&times;</td>
+            </tr>
+            <tr>
+              <td>MXFP4 / MXFP8 GEMM</td>
+              <td>B200</td>
+              <td class="t-pass">5.0&ndash;5.3k / 2.3k TF/s</td>
+            </tr>
+            <tr>
+              <td>Fused <code>up_projection</code> / TMA epilogue</td>
+              <td>B200</td>
+              <td class="t-pass">1,942 / 2,051 TF/s</td>
+            </tr>
+            <tr>
+              <td>FA4-class Attention (fwd / bwd)</td>
+              <td>B200 / B300</td>
+              <td class="t-pass">1,321&ndash;1,550 TF/s</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cap-pane pane-cub">
+      <div class="cap-copy">
+        <div class="cap-head">
+          <span class="cap-kicker">12 device-wide ops &middot; &le;1.10&times; CUB</span>
+          <span class="badge badge-ok">in place (0.1.0)</span>
+        </div>
+        <h3>CUB-class algorithms, planned on CPU &amp; bit-verified</h3>
+        <p>
+          Device-wide reductions, scans, sorts, and stream compaction with explicit CPU planning
+          (<code>op.plan()</code>), caller-owned <code>Workspace</code> buffers, and device-side
+          <code>Bounded(data, count)</code> &mdash; no hidden syncs or surprise allocations.
+        </p>
+        <ul class="cap-facts">
+          <li><strong>8 suites &middot; 3,708 test cases</strong> verified bit-equal against NumPy oracles</li>
+          <li>All within <strong>1.10&times;</strong> of CUB above 64k elements</li>
+        </ul>
+      </div>
+      <div class="cap-visual">
+        <div class="op-pills" aria-label="Included CUB-class primitives">
+          <span>reduce</span>
+          <span>scan</span>
+          <span>select</span>
+          <span>partition</span>
+          <span>unique</span>
+          <span>run_length_encode</span>
+          <span>reduce_by_key</span>
+          <span>scan_by_key</span>
+          <span>histogram</span>
+          <span>radix_sort</span>
+          <span>batched_topk</span>
+          <span>segmented_radix_sort</span>
+        </div>
+        <pre style="margin-top:0.75rem;"><code>plan = alg.<span class="t-fn">radix_sort.plan</span>(keys, ascending=<span class="t-kw">True</span>)
+ws   = sleek.<span class="t-fn">Workspace</span>(plan.workspace_bytes)
+out  = alg.<span class="t-fn">radix_sort</span>(keys, plan=plan, workspace=ws)</code></pre>
+      </div>
+    </div>
+
+    <div class="cap-pane pane-fuse">
+      <div class="cap-copy">
+        <div class="cap-head">
+          <span class="cap-kicker">sleek.fuse &amp; epilogue fusion</span>
+          <span class="badge badge-ok">in place (0.1.0)</span>
+        </div>
+        <h3>Compose Python expressions into one verified kernel</h3>
+        <p>
+          <code>sleek.fuse</code> traces a plain Python callable into the same typed expression tree used by GEMM
+          epilogues. Fuse activations, residuals, norms, and block-scaled quantising stores on-chip without writing
+          boilerplate CUDA.
+        </p>
+        <ul class="cap-facts">
+          <li>One expression tree across maps, reductions, and GEMM epilogues</li>
+          <li>Every fused kernel runs through the same PTX lint + NumPy oracle gate</li>
+          <li>Refuses hidden compilation inside CUDA graph capture</li>
+        </ul>
+      </div>
+      <div class="cap-visual">
+        <pre><code><span class="t-kw">import</span> sleek
+
+<span class="t-dim"># Trace &amp; fuse elementwise / row reductions into one verified kernel</span>
+<span class="t-fn">@sleek.fuse</span>
+<span class="t-kw">def</span> <span class="t-fn">swiglu_residual</span>(gate, up, res):
+    <span class="t-kw">return</span> <span class="t-fn">silu</span>(gate) * up + res
+
+<span class="t-dim"># Or fuse directly into a GEMM epilogue with quantised MXFP8 store:</span>
+<span class="t-dim">#   pre = a @ b.T  -&gt;  relu2(pre)  -&gt;  BF16(pre) + MX8(y)</span>
+<span class="t-pass">[gate]</span> PTX lint PASS &middot; NumPy oracle exact &middot; cached by content hash</code></pre>
+      </div>
+    </div>
+
+    <div class="cap-pane pane-runtime">
+      <div class="cap-copy">
+        <div class="cap-head">
+          <span class="cap-kicker">CPU memory plans &middot; 207/239 bit-exact</span>
+          <span class="badge badge-ok">in place (0.1.0)</span>
+        </div>
+        <h3>No silent fallbacks, no hidden VRAM spikes</h3>
+        <p>
+          Know peak GPU memory on the CPU before allocating a byte, fail loudly on missing kernels or illegal
+          graph-capture allocations, lint any Blackwell PTX with zero dependencies, and gate launches with
+          content-keyed records.
+        </p>
+        <ul class="cap-facts">
+          <li><strong>3.15 MB</strong> full <code>ologan-sleek</code> wheel + <strong>30 KB</strong> <code>sleek-ptx</code> (stdlib only)</li>
+          <li><strong>ag.checkpoint</strong> cuts real GPU slab VRAM <strong>-60%</strong> on 4-layer B200/B300 Transformer (39/39 bit-exact)</li>
+          <li>Zero-copy DLPack in &amp; out &middot; exact <code>pin_memory</code> &middot; checked safetensors I/O</li>
+        </ul>
+      </div>
+      <div class="cap-visual">
+        <pre><code><span class="t-kw">with</span> sleek.memory_plan.<span class="t-fn">planning</span>(gpu) <span class="t-kw">as</span> plan:
+    x = sleek.<span class="t-fn">empty</span>(<span class="t-num">4096</span>, <span class="t-num">4096</span>, dtype=sleek.bfloat16, device=<span class="t-str">"cuda"</span>)
+<span class="t-kw">assert</span> plan.peak_bytes == <span class="t-num">32</span> &lt;&lt; <span class="t-num">20</span>         <span class="t-dim"># computed on CPU</span>
+
+<span class="t-kw">with</span> sleek.cuda.<span class="t-fn">graph</span>(g):
+    sleek.<span class="t-fn">empty</span>(<span class="t-num">16</span>, device=<span class="t-str">"cuda"</span>)         <span class="t-fail"># raises CaptureError!</span>
+
+<span class="t-dim"># Plus sleek-ptx: static sync lint &amp; fingerprint for any Blackwell PTX</span></code></pre>
+      </div>
+    </div>
+  </div>
+</div>

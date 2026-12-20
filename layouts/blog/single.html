@@ -1,0 +1,54 @@
+{{- define "main" -}}
+<article class="prose">
+  <header class="page-header">
+    {{- if .Draft }}
+    <div class="callout callout-warn" style="margin-top:0; margin-bottom:1.1rem;">
+      <strong>Draft preview{{ with .Params.wave }} (Wave {{ . }}){{ end }}</strong> &mdash;
+      Review and edit in your own words before setting <code>draft: false</code>. Publish at most one post per day.
+    </div>
+    {{- end }}
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <p class="lead">{{ . | markdownify }}</p>
+    {{- end }}
+    <div class="meta-line">
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
+      <span>&middot;</span>
+      <span>{{ .ReadingTime }} min read</span>
+      {{- with .Params.tags }}
+      <span>&middot;</span>
+      <span class="tag-list">
+        {{- range . }}
+        <a class="tag" href="/tags/{{ . | urlize }}/">{{ . }}</a>
+        {{- end }}
+      </span>
+      {{- end }}
+    </div>
+  </header>
+
+  {{ .Content }}
+
+  <hr>
+  <div class="callout">
+    <p>
+      Questions, false alarms, or kernels to qualify on Blackwell or Rubin? Open an issue on
+      <a href="{{ .Site.Params.githubRepo }}">GitHub</a> or write to
+      <a href="mailto:{{ .Site.Params.email }}">{{ .Site.Params.email }}</a>.
+      See our <a href="/policy/">Findings Policy</a> for how we handle reports on external kernels.
+    </p>
+  </div>
+
+  <nav class="docs-pager" aria-label="Post navigation">
+    <div>
+      {{- with .PrevInSection }}
+      <a href="{{ .RelPermalink }}">{{ partial "icon.html" "arrow-left" }} {{ .Title }}</a>
+      {{- end }}
+    </div>
+    <div>
+      {{- with .NextInSection }}
+      <a href="{{ .RelPermalink }}">{{ .Title }} {{ partial "icon.html" "arrow-right" }}</a>
+      {{- end }}
+    </div>
+  </nav>
+</article>
+{{- end -}}

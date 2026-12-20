@@ -1,0 +1,11 @@
+{{- define "main" -}}
+<article class="prose{{ if .Params.wide }} prose-wide{{ end }}">
+  <header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <p class="lead">{{ . }}</p>
+    {{- end }}
+  </header>
+  {{ .Content }}
+</article>
+{{- end -}}

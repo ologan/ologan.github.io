@@ -1,0 +1,62 @@
+---
+title: "CLI Reference"
+description: "Commands and environment variables for the sleek and sleek-ptx command-line tools."
+url: "/docs/reference/cli/"
+weight: 45
+---
+
+Sleek installs two command-line tools:
+
+- **`sleek`** (`python -m sleek`): environment diagnostics, catalog inspection, CPU-only planning &amp; `.so` AOT
+  compilation, and local / Modal GPU execution, verification, and benchmarking.
+- **`sleek-ptx`** (`python -m sleek_ptx`): standalone, zero-dependency PTX fence lint, structural fingerprinting,
+  instruction-bag diffing, and SASS inspection.
+
+## `sleek`
+
+### Local CPU &amp; offline tools
+
+<div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · no GPU required" >}}</div>
+
+| Command | Summary |
+|---|---|
+| `sleek doctor [--no-gpu]` | Inspect installed package, active CUDA device, `sleek-ptx`, `nvidia-cutlass-dsl`, `modal`, `$SLEEK_HOME`, and bundled Schema-3 verification records. |
+| `sleek catalog [--target sm_100f] [--filter SUBSTR] [--json]` | List shipped catalog programs and whether a Schema-3 verification record exists for `--target`. |
+| `sleek explain PROGRAM [--target sm_100f]` | Pure-CPU explanation of mathform, derived/arbitrary/pinned plan fields, and provenance (no GPU required). |
+| `sleek build PROGRAM [--target sm_100f] [--pin K=V] [--fresh] [--json]` | Compile `PROGRAM` on CPU (`CUDA_VISIBLE_DEVICES=""`) into `$SLEEK_HOME/cache/aot/<target>/`, check `GLIBC <= 2.39`, fingerprint PTX, and run `sleek-ptx` fence lint. |
+| `sleek inspect TARGET [--target sm_100f] [--pin K=V] [--allow-spill] [--json]` | CPU-only static preflight report: hardware capability budget, `REG`, `STACK` spill check, Blackwell SASS opcode mix, `sleek-ptx` `fence_lint`, and `GLIBC` portability. |
+| `sleek audit PATH [--target sm_100f] [--allow-spill] [--modal] [--json]` | Zero-install CPU triage for any raw `.ptx`, `.cubin`/`.o`/`.so`, or `.py` kernel: runs `sleek-ptx` `fence_lint` (zero CUDA toolkit required for `.ptx`), optional `ptxas`/`cuobjdump` `REG`/`STACK` spill check, and `GLIBC` portability. |
+| `sleek init {gemm\|fused\|attention\|external} PATH [--force]` | Scaffold a ready-to-run `@kernel`, `AttentionVariant`, or `ExternalKernel.from_cute` starter file. |
+| `sleek cache [list\|path\|prune] [--json]` | Inspect or prune the local content-addressed AOT `.so` cache. |
+| `sleek spend [--ledger PATH] [--max-usd 0.50] [--recent 10] [--json]` | Summarise Modal GPU spend and remaining budget from `$SLEEK_HOME/modal_ledger.md`. |
+
+### Local GPU &amp; Remote Modal execution
+
+<div class="zone-row">{{< zone "gpu" "Local GPU · $0.00" >}} {{< zone "remote" "Remote · Modal B200 / B300" >}}</div>
+
+All commands below accept `--dry-run` to estimate bundle size and worst-case USD cost on local CPU (`$0.00`) before touching a cloud container.
+
+| Command | Summary |
+|---|---|
+| `sleek run PROGRAM [--backend local\|modal:B200\|modal:B300] [--dims K=V,...] [--scalars K=V,...] [--use-tuned] [--max-usd 0.50] [--dry-run] [--json]` | Reuse cached `.so` (or build on CPU) and execute on the selected backend. |
+| `sleek verify PROGRAM [--backend local\|modal:B200\|modal:B300] [--backward\|--fwd-bwd] [--write-record] [--record-dir DIR] [--max-usd 0.50] [--dry-run]` | Verify `PROGRAM` (or its 3-kernel `--backward` / 4-stage `--fwd-bwd` pipeline) against Sleek's pure-NumPy oracle on the chosen backend and optionally write a Schema-3 verification record JSON locally. |
+| `sleek bench PROGRAM [--backend local\|modal:B200\|modal:B300] [--backward\|--fwd-bwd] [--reps 40] [--warmup 10] [--max-usd 0.50] [--dry-run]` | Time `PROGRAM` from its compact `.so` bundle using CUDA Graph replay on local GPU or Modal. |
+| `sleek compare BASE [CAND] [--backend local\|modal:B200\|modal:B300] [--targets sm_100f,sm_103f] [--backward] [--reps 40]` | Interleaved (`A/B/B/A`) CUDA-graphed comparison of two kernels or portable `sm_100f` vs native `sm_103f` inside one container. |
+| `sleek tune PROGRAM [--backend local\|modal:B200\|modal:B300] [--backward] [--max-candidates 6] [--max-usd 0.50]` | CPU-pruned, single-container schedule autotuner; saves winning pins to `$SLEEK_HOME/cache/tune/` (reuse with `--use-tuned`). |
+
+### Environment Variables
+
+| Variable | Effect |
+|---|---|
+| `SLEEK_HOME` | Relocates all Sleek caches (`cache/aot/`, `dsl/build/`, `modal_ledger.md`, `records/`). Defaults to `~/.cache/sleek`. |
+| `SLEEK_DSL_BUILD` | Overrides the DSL build directory directly. |
+| `SLEEK_MODAL_MAX_USD` | Default hard USD spend cap for `--backend modal:...` when `--max-usd` is omitted (default `$0.50`). |
+| `SLEEK_AOT_OFFLINE` | Set to `1` to enforce offline `.so` cache execution only (refuses any runtime JIT compilation). |
+| `SLEEK_CPU_LIMIT` | Optional ceiling on parallel CPU worker processes during multi-program checks. |
+| `SLEEK_ROOT` | Overrides the catalog/locks/baselines root directory. |
+
+## `sleek-ptx`
+
+<div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · stdlib only" >}}</div>
+
+See [PTX checks](/docs/ptx/) for `sleek-ptx lint`, `sleek-ptx fingerprint`, `sleek-ptx diff`, and `sleek-ptx sass`.

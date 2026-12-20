@@ -1,0 +1,25 @@
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="footer-wordmark-link" href="/company/" aria-label="{{ .Site.Params.legalName }}">
+        {{- with resources.Get "images/ologan-wordmark.png" -}}
+          {{- $wm := .Resize "240x" -}}
+          <img class="footer-wordmark" src="{{ $wm.RelPermalink }}" width="96" height="{{ div (mul 96 $wm.Height) $wm.Width }}" alt="Ologan">
+        {{- end -}}
+      </a>
+      <div class="footer-legal">
+        &copy; {{ now.Year }} {{ .Site.Params.legalName }}. All rights reserved.<br>Zero cookies, zero trackers.
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="/sleek/">Sleek</a>
+      <a href="/docs/">Docs</a>
+      <a href="/policy/">Policy</a>
+      <a href="/acknowledgements/">Acknowledgements</a>
+      <a href="/blog/index.xml">{{ partial "icon.html" "rss" }} RSS</a>
+      <a href="{{ .Site.Params.xUrl }}" target="_blank" rel="me noopener noreferrer">{{ partial "icon.html" "x" }} X</a>
+      <a href="{{ .Site.Params.githubRepo }}" target="_blank" rel="me noopener noreferrer">{{ partial "icon.html" "github" }} GitHub</a>
+      <a href="mailto:{{ .Site.Params.email }}">{{ partial "icon.html" "envelope" }} {{ .Site.Params.email }}</a>
+    </div>
+  </div>
+</footer>

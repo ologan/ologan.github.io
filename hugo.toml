@@ -1,0 +1,72 @@
+baseURL = "https://ologan.com/"
+locale = "en-US"
+title = "Ologan"
+publishDir = "docs"
+enableRobotsTXT = true
+enableEmoji = false
+buildDrafts = false
+buildFuture = true
+
+[params]
+  brandName = "Ologan"
+  legalName = "Ologan Inc."
+  tagline = "The lightweight, fast PyTorch alternative for NVIDIA Blackwell."
+  description = "Sleek is a lightweight, fast PyTorch alternative shipped as a compact Python wheel. Install with pip install ologan-sleek."
+  email = "hello@ologan.com"
+  githubRepo = "https://github.com/ologan/sleek"
+  xUrl = "https://x.com/OloganAI"
+  ogImage = "/images/og-default.png"
+
+[menus]
+  [[menus.main]]
+    name = "Sleek"
+    url = "/sleek/"
+    weight = 10
+  [[menus.main]]
+    name = "Docs"
+    url = "/docs/"
+    weight = 20
+  [[menus.main]]
+    name = "Blog"
+    url = "/blog/"
+    weight = 30
+  [[menus.main]]
+    name = "Policy"
+    url = "/policy/"
+    weight = 40
+  [[menus.main]]
+    name = "Company"
+    url = "/company/"
+    weight = 50
+
+[taxonomies]
+  tag = "tags"
+
+[outputs]
+  home = ["HTML"]
+  section = ["HTML", "RSS"]
+  page = ["HTML"]
+  taxonomy = ["HTML"]
+  term = ["HTML", "RSS"]
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    [markup.goldmark.parser]
+      [markup.goldmark.parser.attribute]
+        block = true
+        title = true
+  [markup.highlight]
+    noClasses = false
+    codeFences = true
+    guessSyntax = false
+    lineNos = false
+    tabWidth = 4
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    ordered = false
+
+[permalinks]
+  blog = "/blog/:contentbasename/"

@@ -1,0 +1,12 @@
+{{- $label := "no" -}}
+{{- $note := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- $label = .label | default "no" -}}
+  {{- $note = .note | default "" -}}
+{{- else -}}
+  {{- $label = . -}}
+{{- end -}}
+<div class="cmp-cell">
+  <span class="cmp-no">{{ partial "icon.html" "xmark" }}<span>{{ $label }}</span></span>
+  {{- with $note }}<span class="cmp-note">{{ . | markdownify }}</span>{{ end }}
+</div>

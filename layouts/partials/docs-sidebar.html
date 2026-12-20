@@ -1,0 +1,15 @@
+{{- $docs := .Site.GetPage "section" "docs" -}}
+{{- $current := .RelPermalink -}}
+<aside class="docs-sidebar" aria-label="Documentation navigation">
+  <p class="docs-sidebar-title">Sleek Documentation</p>
+  <ul class="docs-nav">
+    <li>
+      <a href="{{ $docs.RelPermalink }}"{{ if eq $current $docs.RelPermalink }} aria-current="page"{{ end }}>Overview</a>
+    </li>
+    {{- range $docs.RegularPages.ByWeight }}
+    <li>
+      <a href="{{ .RelPermalink }}"{{ if eq $current .RelPermalink }} aria-current="page"{{ end }}>{{ .Title }}</a>
+    </li>
+    {{- end }}
+  </ul>
+</aside>

@@ -1,0 +1,6 @@
+{{- with resources.Get "images/ologan-wordmark.png" -}}
+  {{- $wm := .Resize "360x" -}}
+  <div class="company-mark">
+    <img src="{{ $wm.RelPermalink }}" width="{{ $wm.Width }}" height="{{ $wm.Height }}" alt="Ologan">
+  </div>
+{{- end -}}

@@ -1,0 +1,135 @@
+<div class="modal-showcase">
+  <!-- 2-Stage Pipeline SVG: Local CPU -> Network Boundary -> Remote Modal B200 / B300 -->
+  <div class="diagram-card" role="img" aria-label="Sleek offline local CPU bundle compilation crossing the network to pre-linked .so binaries executed on remote Modal B200 and B300 GPUs for pennies">
+    <svg viewBox="0 0 920 242" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
+      <defs>
+        <marker id="arr-modal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-zone-remote)"/>
+        </marker>
+      </defs>
+
+      <!-- Left: Local CPU ($0.00) — Solid Slate -->
+      <rect x="8" y="12" width="368" height="218" fill="var(--color-zone-cpu-bg)" stroke="var(--color-zone-cpu)" stroke-width="1.4"/>
+      <rect x="8" y="12" width="368" height="54" fill="var(--color-zone-cpu-tint)"/>
+      <line x1="8" y1="66" x2="376" y2="66" stroke="var(--color-zone-cpu-border)" stroke-width="1"/>
+      <image href="/images/local-cpu.webp" x="18" y="17" width="44" height="44" preserveAspectRatio="xMidYMid meet"/>
+      <text x="70" y="36" fill="var(--color-zone-cpu)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">1. Local CPU (offline)</text>
+      <text x="70" y="54" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10" font-weight="600">LOCAL MACHINE &middot; $0.00 GPU</text>
+
+      <text x="22" y="92" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Plan &amp; compile CuTe DSL &rarr; .o &rarr; linked <tspan font-family="var(--font-mono)" font-size="11.2" fill="var(--color-zone-cpu)">.so</tspan></text>
+      <text x="22" y="116" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Audit GLIBC symbols for Ubuntu 24.04 portability</text>
+      <text x="22" y="140" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Run <tspan font-family="var(--font-mono)" font-size="11.2">sleek-ptx</tspan> lint + negative control check</text>
+      <text x="22" y="164" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Compute NumPy oracle <tspan font-family="var(--font-mono)" font-size="11.2">inputs.npz</tspan> + <tspan font-family="var(--font-mono)" font-size="11.2">expected.npz</tspan></text>
+      <text x="22" y="188" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12.2">&bull; <tspan font-family="var(--font-mono)" font-size="11.2">BudgetLedger</tspan> checks worst-case bill vs cap</text>
+      <text x="22" y="214" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.2">11 of 15 verification links run before any cloud GPU starts</text>
+
+      <!-- Middle Network Boundary + Bundle box -->
+      <line x1="460" y1="12" x2="460" y2="230" stroke="var(--color-zone-remote-border)" stroke-width="1.1" stroke-dasharray="4 4"/>
+      <rect x="404" y="16" width="112" height="19" fill="var(--color-bg)" stroke="var(--color-zone-remote-border)" stroke-width="0.9" stroke-dasharray="3 2"/>
+      <text x="460" y="29" fill="var(--color-zone-remote)" font-family="var(--font-mono)" font-size="8.6" font-weight="600" text-anchor="middle">NETWORK / HTTPS</text>
+
+      <line x1="378" y1="122" x2="538" y2="122" stroke="var(--color-zone-remote)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-modal)"/>
+      <rect x="386" y="76" width="148" height="32" fill="var(--color-bg)" stroke="var(--color-zone-remote)" stroke-width="1.2"/>
+      <text x="460" y="96" fill="var(--color-zone-remote)" font-family="var(--font-mono)" font-size="10.5" font-weight="600" text-anchor="middle">bundle.tar.gz (.so)</text>
+      <rect x="388" y="136" width="144" height="62" fill="var(--color-bg)"/>
+      <text x="460" y="152" fill="var(--color-text)" font-family="var(--font-body)" font-size="12" text-anchor="middle">Zero remote JIT compile</text>
+      <text x="460" y="170" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10" text-anchor="middle">no PyTorch &middot; no CuTe DSL</text>
+      <text x="460" y="188" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10" text-anchor="middle">on the cloud container</text>
+
+      <!-- Right: Remote Modal B200 / B300 — Dashed Vermilion -->
+      <rect x="544" y="12" width="368" height="218" fill="var(--color-zone-remote-bg)" stroke="var(--color-zone-remote)" stroke-width="1.5" stroke-dasharray="6 3"/>
+      <rect x="544" y="12" width="368" height="54" fill="var(--color-zone-remote-tint)"/>
+      <line x1="544" y1="66" x2="912" y2="66" stroke="var(--color-zone-remote-border)" stroke-width="1" stroke-dasharray="4 3"/>
+      <image href="/images/remote-server-gpu.webp" x="554" y="15" width="44" height="48" preserveAspectRatio="xMidYMid meet"/>
+      <text x="606" y="36" fill="var(--color-zone-remote)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">2. Modal B200 / B300</text>
+      <text x="606" y="54" fill="var(--color-zone-remote)" font-family="var(--font-mono)" font-size="10" font-weight="600">REMOTE CLOUD &middot; $0.0021&ndash;$0.0025 / s</text>
+
+      <text x="558" y="92" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Minimal image: debian-slim + numpy + runtime .so</text>
+      <text x="558" y="116" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Loads kernel <tspan font-family="var(--font-mono)" font-size="11.2" fill="var(--color-zone-remote)">.so</tspan> via ctypes + libcuda.so.1</text>
+      <text x="558" y="140" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; GPU PTX fill/checksum + CUDA-Graph timer + NVML</text>
+      <text x="558" y="164" fill="var(--color-text)" font-family="var(--font-body)" font-size="12.2">&bull; Per-kernel <tspan font-family="var(--font-mono)" font-size="11.2">watchdog_s</tspan> + <tspan font-family="var(--font-mono)" font-size="11.2">scaledown=2s</tspan></text>
+      <text x="558" y="188" fill="var(--color-ok)" font-family="var(--font-body)" font-size="12.2">&bull; Returns Verdict JSON &rarr; writes Schema-3 record</text>
+      <text x="558" y="214" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5">Typical run: 2 to 35 seconds ($0.005 to $0.07)</text>
+    </svg>
+  </div>
+
+  <!-- 4 Real Spend Metrics -->
+  <div class="metrics-strip">
+    <div class="metric">
+      <div class="metric-val">$0.0046</div>
+      <div class="metric-label">72 multi-shape B200 probes (<code>2.17 s</code>)</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">$0.0231</div>
+      <div class="metric-label">3-kernel B200 CLI batch (<code>11.0&nbsp;s</code>, <code>0.1.0</code>)</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">~$4</div>
+      <div class="metric-label">FA4 fwd+bwd on B200 &amp; B300 (<code>$3.80&ndash;$4.55</code>)</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">$13.13</div>
+      <div class="metric-label">Cumulative B200/B300 ledger through Round 66</div>
+    </div>
+  </div>
+
+  <!-- Code + Real Ledger Excerpt side-by-side -->
+  <div class="grid-2" style="margin-top: 1rem;">
+    <div class="card">
+      <div class="card-header">
+        <h3>One cached <code>.so</code> &rarr; Local or Modal</h3>
+        <span class="badge badge-ok">sleek.remote</span>
+      </div>
+      <pre style="margin: 0.45rem 0 0; font-size: 0.79rem;"><code><span class="t-kw">from</span> sleek.remote <span class="t-kw">import</span> Executor
+
+<span class="t-dim"># Swap "modal:B200" &lt;-&gt; "local" with zero code changes</span>
+ex = Executor.<span class="t-fn">from_spec</span>(<span class="t-str">"modal:B200"</span>, target=<span class="t-str">"sm_100f"</span>, max_usd=<span class="t-num">0.50</span>)
+<span class="t-kw">with</span> ex.<span class="t-fn">session</span>(job=<span class="t-str">"verify-batch"</span>, input_mode=<span class="t-str">"oracle"</span>) <span class="t-kw">as</span> sess:
+    sess.<span class="t-fn">add</span>(<span class="t-str">"rms_norm_bf16"</span>, dims={<span class="t-str">"R"</span>: <span class="t-num">256</span>, <span class="t-str">"C"</span>: <span class="t-num">576</span>})
+    sess.<span class="t-fn">add</span>(<span class="t-str">"bf16_gemm"</span>, dims={<span class="t-str">"M"</span>: <span class="t-num">1024</span>, <span class="t-str">"N"</span>: <span class="t-num">1024</span>, <span class="t-str">"K"</span>: <span class="t-num">1024</span>})
+<span class="t-dim"># Compiles once locally on CPU; ~11 s ($0.023) on Modal B200</span></code></pre>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>Real Modal B200 / B300 ledger excerpt</h3>
+        <span class="badge badge-ok">unedited</span>
+      </div>
+      <table class="mini-scoreboard" style="margin-top: 0.45rem;">
+        <thead>
+          <tr>
+            <th>Run (B200 $0.0021/s &middot; B300 $0.0025/s)</th>
+            <th>Wall</th>
+            <th>Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>r30-launch-l3b</code><br>(72 B200 probes)</td>
+            <td>2.17&nbsp;s</td>
+            <td class="t-pass">$0.0046</td>
+          </tr>
+          <tr>
+            <td><code>r40-l1-cli-b200</code><br>(3 kernels, <code>0.1.0</code> wheel)</td>
+            <td>11.01&nbsp;s</td>
+            <td class="t-pass">$0.0231</td>
+          </tr>
+          <tr>
+            <td><code>r66-checkpoint-4layer</code><br>(B200+B300 A/B, 39/39 exact)</td>
+            <td>16.9&nbsp;s</td>
+            <td class="t-pass">$0.0396</td>
+          </tr>
+          <tr>
+            <td><code>r38-launch-l4-fa4-b300</code><br>(44 <code>.so</code> zero-recompile)</td>
+            <td>59.50&nbsp;s</td>
+            <td class="t-pass">$0.1487</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin: 0.65rem 0 0; font-size: 0.82rem; color: var(--color-text-muted-accessible);">
+        Includes failed &amp; partial runs. Local CPU + RTX 5070 Ti handle offline compilation and desk
+        iteration; Modal pays only for B200/B300 verification and targeted benchmarks.
+      </p>
+    </div>
+  </div>
+</div>

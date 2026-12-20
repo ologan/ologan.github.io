@@ -1,0 +1,128 @@
+/* Ologan & Sleek — Design Tokens (source of truth: design/brand-tokens.json) */
+
+:root {
+  /* Light Theme (Canonical Default — Crisp Modern Archival Paper & Iron-Gall Ink) */
+  --color-bg: #F8F4EC;
+  --color-bg-header: transparent;
+
+  /* Archival Surfaces */
+  --color-surface: rgba(26, 24, 22, 0.045);
+  --color-surface-strong: rgba(26, 24, 22, 0.08);
+  --color-surface-elevated: rgba(255, 253, 249, 0.72);
+
+  /* Ink Hierarchy */
+  --color-primary: #1A1816;
+  --color-text: #1A1816;
+  --color-secondary: #635B50;
+  --color-text-muted: #635B50;
+  --color-text-muted-accessible: #635B50;
+  --color-text-faint: #787064;
+
+  /* Rubricated Vermilion Ink Accent */
+  --color-accent: #8B3A2B;
+  --color-accent-hover: #6E2C20;
+  --color-accent-tint: rgba(139, 58, 43, 0.08);
+  --color-accent-border: rgba(139, 58, 43, 0.30);
+  --color-on-accent: #FAF6EE;
+
+  /* Hairline Rules */
+  --color-border: rgba(26, 24, 22, 0.11);
+  --color-border-strong: rgba(26, 24, 22, 0.20);
+  --color-plate-rule: rgba(26, 24, 22, 0.16);
+
+  /* Dark Iron-Gall Terminal & Code Blocks */
+  --color-code-bg: #1C1917;
+  --color-code-text: #F4EFE6;
+  --color-code-band: rgba(255, 248, 236, 0.04);
+  --color-code-border: rgba(255, 248, 236, 0.08);
+  --color-code-muted: #A89F91;
+  --color-code-inline-bg: rgba(255, 248, 236, 0.08);
+  --color-code-link: #E6C79C;
+  --color-code-shadow: 0 10px 28px -10px rgba(26, 24, 22, 0.22);
+
+  /* Warm Editorial Syntax Tokens (on #1C1917) */
+  --color-syn-kw: #E07A5F;
+  --color-syn-fn: #E6C79C;
+  --color-syn-str: #A3C9A8;
+  --color-syn-num: #8AB4F8;
+  --color-syn-dim: #8C8275;
+  --color-syn-warn: #E8B86D;
+  --color-syn-fail: #E57373;
+
+  /* Editorial Ink Semantics (on Light Archival Paper) */
+  --color-ok: #1F5A38;
+  --color-ok-tint: rgba(31, 90, 56, 0.09);
+  --color-ok-border: rgba(31, 90, 56, 0.28);
+  --color-warn: #8A5610;
+  --color-warn-tint: rgba(138, 86, 16, 0.09);
+  --color-warn-border: rgba(138, 86, 16, 0.28);
+  --color-fail: #9B2C2C;
+  --color-fail-tint: rgba(155, 44, 44, 0.08);
+  --color-cell-yes-bg: rgba(31, 90, 56, 0.06);
+  --color-cell-no-bg: rgba(155, 44, 44, 0.05);
+  --color-cell-win-bg: rgba(31, 90, 56, 0.045);
+  --color-ink-slate: #264966;
+  --color-ink-plum: #59355C;
+
+  /* Execution-Zone Semantics (Local CPU vs Local GPU vs Remote Modal) */
+  --color-zone-cpu: #264966;
+  --color-zone-cpu-bg: rgba(38, 73, 102, 0.055);
+  --color-zone-cpu-tint: rgba(38, 73, 102, 0.10);
+  --color-zone-cpu-border: rgba(38, 73, 102, 0.34);
+
+  --color-zone-gpu: #1F5A38;
+  --color-zone-gpu-bg: rgba(31, 90, 56, 0.055);
+  --color-zone-gpu-tint: rgba(31, 90, 56, 0.10);
+  --color-zone-gpu-border: rgba(31, 90, 56, 0.34);
+
+  --color-zone-remote: #8B3A2B;
+  --color-zone-remote-bg: rgba(139, 58, 43, 0.055);
+  --color-zone-remote-tint: rgba(139, 58, 43, 0.10);
+  --color-zone-remote-border: rgba(139, 58, 43, 0.42);
+  --color-bar-1: #3B352E;
+  --color-bar-2: #61584D;
+  --color-bar-3: #897E70;
+
+  /* Typography */
+  --font-heading: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Newsreader', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii & Shadows */
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-button: 2px;
+  --radius-code: 6px;
+  --radius-code-frame: 8px;
+  --radius-figure: 0px;
+  --shadow-none: none;
+  --shadow-subtle: 0 1px 2px rgba(26, 24, 22, 0.08);
+
+  /* Layout Rhythm */
+  --max-width-prose: 720px;
+  --max-width-container: 1040px;
+  --section-gap: 4.5rem;
+}
+
+/* Optional Dark Theme Tokens (unused unless an explicit user toggle is added) */
+[data-theme="dark"] {
+  --color-bg: #161412;
+  --color-bg-header: transparent;
+  --color-surface: rgba(255, 248, 236, 0.06);
+  --color-surface-strong: rgba(255, 248, 236, 0.10);
+  --color-surface-elevated: rgba(255, 248, 236, 0.04);
+  --color-primary: #EDE6D8;
+  --color-text: #EDE6D8;
+  --color-secondary: #A69C8C;
+  --color-text-muted: #A69C8C;
+  --color-text-muted-accessible: #B8AE9E;
+  --color-text-faint: #8C8275;
+  --color-accent: #C85A46;
+  --color-accent-hover: #DA715E;
+  --color-accent-tint: rgba(200, 90, 70, 0.14);
+  --color-accent-border: rgba(200, 90, 70, 0.38);
+  --color-on-accent: #161412;
+  --color-border: rgba(237, 230, 216, 0.16);
+  --color-border-strong: rgba(237, 230, 216, 0.28);
+  --color-plate-rule: rgba(237, 230, 216, 0.20);
+}

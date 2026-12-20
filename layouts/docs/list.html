@@ -1,0 +1,23 @@
+{{- define "main" -}}
+<div class="docs-shell">
+  {{- partial "docs-sidebar.html" . -}}
+  <article class="prose">
+    <header class="page-header">
+      <h1>{{ .Title }}</h1>
+      {{- with .Description }}
+      <p class="lead">{{ . }}</p>
+      {{- end }}
+    </header>
+    {{ .Content }}
+    <h2>Guides &amp; Reference</h2>
+    <div class="grid-2" style="margin-top:1rem;">
+      {{- range .RegularPages.ByWeight }}
+      <div class="card">
+        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+        {{- with .Description }}<p>{{ . }}</p>{{ end }}
+      </div>
+      {{- end }}
+    </div>
+  </article>
+</div>
+{{- end -}}

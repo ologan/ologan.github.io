@@ -1,0 +1,13 @@
+{{- $name := .Get "name" -}}
+{{- $num := .Get "num" -}}
+{{- $caption := .Get "caption" -}}
+{{- if $caption -}}
+<figure class="figure-plate">
+  <div class="figure-plate-frame">
+    {{- partial (printf "visual-%s.html" $name) . -}}
+  </div>
+  <figcaption class="figure-caption">{{ with $num }}<strong>Fig. {{ . }}</strong> &mdash; {{ end }}{{ $caption | markdownify }}</figcaption>
+</figure>
+{{- else -}}
+{{- partial (printf "visual-%s.html" $name) . -}}
+{{- end -}}

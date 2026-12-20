@@ -1,0 +1,19 @@
+{{- $kind := .Get 0 | default "cpu" -}}
+{{- $label := .Get 1 -}}
+{{- $img := "/images/local-cpu.webp" -}}
+{{- $alt := "Local CPU" -}}
+{{- $cls := "zone-cpu" -}}
+{{- if eq $kind "gpu" -}}
+  {{- $img = "/images/local-gpu.webp" -}}
+  {{- $alt = "Local GeForce GPU" -}}
+  {{- $cls = "zone-gpu" -}}
+  {{- if not $label -}}{{- $label = "Local GPU" -}}{{- end -}}
+{{- else if eq $kind "remote" -}}
+  {{- $img = "/images/remote-server-gpu.webp" -}}
+  {{- $alt = "Remote Modal GPU server" -}}
+  {{- $cls = "zone-remote" -}}
+  {{- if not $label -}}{{- $label = "Remote · Modal GPU" -}}{{- end -}}
+{{- else -}}
+  {{- if not $label -}}{{- $label = "Local CPU" -}}{{- end -}}
+{{- end -}}
+<span class="zone-pill {{ $cls }}"><img src="{{ $img }}" alt="{{ $alt }}" width="22" height="22" loading="lazy"><span>{{ $label }}</span></span>

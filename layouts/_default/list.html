@@ -1,0 +1,21 @@
+{{- define "main" -}}
+<section class="prose">
+  <header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <p class="lead">{{ . }}</p>
+    {{- end }}
+  </header>
+  {{ .Content }}
+  {{- if .Pages }}
+  <ul class="post-list">
+    {{- range .Pages }}
+    <li class="post-item">
+      <h2 class="post-item-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+      {{- with .Description }}<p class="post-item-summary">{{ . }}</p>{{ end }}
+    </li>
+    {{- end }}
+  </ul>
+  {{- end }}
+</section>
+{{- end -}}

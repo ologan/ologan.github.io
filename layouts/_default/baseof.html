@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {{- partial "head.html" . -}}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  {{- partial "header.html" . -}}
+  <main id="main-content" class="site-main">
+    <div class="container">
+      {{- block "main" . }}{{- end }}
+    </div>
+  </main>
+  {{- partial "footer.html" . -}}
+  {{- if or .IsHome (eq .RelPermalink "/docs/install/") }}
+  <script data-purpose="copy-install">
+  (function () {
+    if (!navigator.clipboard) return;
+    document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.getAttribute('data-copy-target'));
+        if (!el) return;
+        navigator.clipboard.writeText(el.textContent.trim()).then(function () {
+          var label = btn.querySelector('.copy-label');
+          btn.setAttribute('data-copied', 'true');
+          if (label) label.textContent = 'Copied';
+          window.setTimeout(function () {
+            btn.removeAttribute('data-copied');
+            if (label) label.textContent = 'Copy';
+          }, 1800);
+        });
+      });
+    });
+  })();
+  </script>
+  {{- end }}
+</body>
+</html>

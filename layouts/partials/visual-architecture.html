@@ -1,0 +1,99 @@
+<div class="diagram-card" role="img" aria-label="Sleek modular architecture showing local CPU compilation and PTX checking feeding bit-exact execution on local GeForce RTX 50 GPU and remote Modal B200/B300 cloud GPUs">
+  <svg viewBox="0 0 920 310" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
+    <defs>
+      <marker id="arr-cpu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-zone-cpu)"/>
+      </marker>
+      <marker id="arr-gpu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-zone-gpu)"/>
+      </marker>
+      <marker id="arr-remote" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 1 2 L 8 5 L 1 8 z" fill="var(--color-zone-remote)"/>
+      </marker>
+    </defs>
+
+    <!-- Local Machine (CPU / Offline) Container -->
+    <rect x="8" y="8" width="690" height="232" fill="var(--color-zone-cpu-bg)" stroke="var(--color-zone-cpu-border)" stroke-width="1.2"/>
+    <image href="/images/local-cpu.webp" x="18" y="13" width="26" height="26" preserveAspectRatio="xMidYMid meet"/>
+    <text x="50" y="30" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10.5" font-weight="600">LOCAL MACHINE &middot; CPU / OFFLINE ($0.00 GPU)</text>
+
+    <!-- Row 1: Any Kernel PTX -> sleek-ptx -->
+    <rect x="20" y="46" width="188" height="82" fill="var(--color-surface-elevated)" stroke="var(--color-border-strong)" stroke-width="1.1"/>
+    <text x="32" y="68" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">ENTRY POINT 1</text>
+    <text x="32" y="90" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">Any Kernel PTX</text>
+    <text x="32" y="111" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="11.8">CuTe DSL, CUDA C++, Triton</text>
+
+    <line x1="208" y1="87" x2="238" y2="87" stroke="var(--color-zone-cpu)" stroke-width="1.3" marker-end="url(#arr-cpu)"/>
+
+    <rect x="242" y="46" width="212" height="82" fill="var(--color-surface-elevated)" stroke="var(--color-zone-cpu)" stroke-width="1.3"/>
+    <text x="256" y="68" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10" font-weight="600">sleek-ptx (30 KB, stdlib)</text>
+    <text x="256" y="90" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">Sync Lint &amp; Fingerprint</text>
+    <text x="256" y="111" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12">Fences, barriers &amp; async rules</text>
+
+    <!-- Row 2: 5-line Program -> Generator + NumPy Oracle -->
+    <rect x="20" y="144" width="188" height="82" fill="var(--color-surface-elevated)" stroke="var(--color-border-strong)" stroke-width="1.1"/>
+    <text x="32" y="166" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">ENTRY POINT 2</text>
+    <text x="32" y="188" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">5-Line @kernel</text>
+    <text x="32" y="209" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="11.8">Explicit roundings &amp; types</text>
+
+    <line x1="208" y1="185" x2="238" y2="185" stroke="var(--color-zone-cpu)" stroke-width="1.3" marker-end="url(#arr-cpu)"/>
+
+    <rect x="242" y="144" width="212" height="82" fill="var(--color-surface-elevated)" stroke="var(--color-zone-cpu)" stroke-width="1.3"/>
+    <text x="256" y="166" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10" font-weight="600">Generator + NumPy Oracle</text>
+    <text x="256" y="188" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">CuTe DSL + Plan Proof</text>
+    <text x="256" y="209" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12">748 lines emitted &middot; explain()</text>
+
+    <!-- Arrows converging into Launch Gate -->
+    <path d="M 454 87 L 480 87 L 480 124 L 500 124" stroke="var(--color-zone-cpu)" stroke-width="1.4" marker-end="url(#arr-cpu)"/>
+    <path d="M 454 185 L 480 185 L 480 148 L 500 148" stroke="var(--color-zone-cpu)" stroke-width="1.4" marker-end="url(#arr-cpu)"/>
+
+    <!-- Launch Gate -->
+    <rect x="504" y="76" width="182" height="120" fill="var(--color-surface-elevated)" stroke="var(--color-zone-cpu)" stroke-width="1.4"/>
+    <text x="518" y="99" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10" font-weight="600">sleek RUNTIME</text>
+    <text x="518" y="121" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">Launch Gate</text>
+    <text x="518" y="143" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12">Content-keyed record</text>
+    <text x="518" y="162" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12">CUDA graphs &amp; arenas</text>
+    <text x="518" y="181" fill="var(--color-text-muted-accessible)" font-family="var(--font-body)" font-size="12">CPU memory plans</text>
+
+    <!-- Arrows to Local GPU (solid forest) and Remote Modal GPU (dashed vermilion) -->
+    <path d="M 686 116 L 724 68" stroke="var(--color-zone-gpu)" stroke-width="1.6" marker-end="url(#arr-gpu)"/>
+    <path d="M 686 156 L 724 196" stroke="var(--color-zone-remote)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-remote)"/>
+
+    <!-- Target 1: Local GeForce GPU (Solid Forest Green) -->
+    <rect x="728" y="12" width="184" height="92" fill="var(--color-zone-gpu-bg)" stroke="var(--color-zone-gpu)" stroke-width="1.4"/>
+    <image href="/images/local-gpu.webp" x="866" y="17" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>
+    <text x="740" y="31" fill="var(--color-zone-gpu)" font-family="var(--font-mono)" font-size="9.5" font-weight="600">LOCAL GPU</text>
+    <text x="740" y="48" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.8">sm_120a &middot; mma.sync</text>
+    <text x="740" y="72" fill="var(--color-text)" font-family="var(--font-heading)" font-size="14.5" font-weight="600">RTX 50 (GeForce)</text>
+    <text x="740" y="92" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">digest: 2ff37b5d...</text>
+
+    <!-- Bit-exact equality connector -->
+    <line x1="820" y1="104" x2="820" y2="144" stroke="var(--color-ok)" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <rect x="768" y="113" width="104" height="22" fill="var(--color-surface-elevated)" stroke="var(--color-ok)" stroke-width="1"/>
+    <text x="820" y="128" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="10.2" font-weight="600" text-anchor="middle">BIT-EXACT =</text>
+
+    <!-- Target 2: Remote Modal B200 / B300 (Dashed Vermilion) -->
+    <rect x="728" y="144" width="184" height="96" fill="var(--color-zone-remote-bg)" stroke="var(--color-zone-remote)" stroke-width="1.4" stroke-dasharray="5 3"/>
+    <image href="/images/remote-server-gpu.webp" x="870" y="149" width="36" height="46" preserveAspectRatio="xMidYMid meet"/>
+    <text x="740" y="163" fill="var(--color-zone-remote)" font-family="var(--font-mono)" font-size="9.5" font-weight="600">REMOTE &middot; MODAL</text>
+    <text x="740" y="180" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.8">sm_100f &middot; tcgen05</text>
+    <text x="740" y="204" fill="var(--color-text)" font-family="var(--font-heading)" font-size="14.5" font-weight="600">B200 / B300 Cloud</text>
+    <text x="740" y="224" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">digest: 2ff37b5d...</text>
+
+    <!-- Bottom 3-Zone Legend Strip -->
+    <rect x="8" y="256" width="276" height="44" fill="var(--color-zone-cpu-bg)" stroke="var(--color-zone-cpu-border)" stroke-width="1.1"/>
+    <image href="/images/local-cpu.webp" x="18" y="264" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+    <text x="52" y="282" fill="var(--color-zone-cpu)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">Local CPU</text>
+    <text x="114" y="282" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">&middot; offline ($0.00)</text>
+
+    <rect x="298" y="256" width="286" height="44" fill="var(--color-zone-gpu-bg)" stroke="var(--color-zone-gpu-border)" stroke-width="1.1"/>
+    <image href="/images/local-gpu.webp" x="308" y="264" width="28" height="28" preserveAspectRatio="xMidYMid meet"/>
+    <text x="342" y="282" fill="var(--color-zone-gpu)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">Local GPU</text>
+    <text x="404" y="282" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">&middot; GeForce ($0.00)</text>
+
+    <rect x="598" y="256" width="314" height="44" fill="var(--color-zone-remote-bg)" stroke="var(--color-zone-remote-border)" stroke-width="1.2" stroke-dasharray="5 3"/>
+    <image href="/images/remote-server-gpu.webp" x="608" y="263" width="28" height="30" preserveAspectRatio="xMidYMid meet"/>
+    <text x="642" y="282" fill="var(--color-zone-remote)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">Remote &middot; Modal</text>
+    <text x="734" y="282" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="10">&middot; B200/B300 (pennies/s)</text>
+  </svg>
+</div>

@@ -1,0 +1,38 @@
+{{- define "main" -}}
+<div class="docs-shell">
+  {{- partial "docs-sidebar.html" . -}}
+  <article class="prose">
+    <header class="page-header">
+      <h1>{{ .Title }}</h1>
+      {{- with .Description }}
+      <p class="lead">{{ . }}</p>
+      {{- end }}
+    </header>
+    {{ .Content }}
+
+    {{- $pages := (.Site.GetPage "section" "docs").RegularPages.ByWeight -}}
+    {{- $prev := false -}}
+    {{- $next := false -}}
+    {{- range $i, $p := $pages -}}
+      {{- if eq $p.RelPermalink $.RelPermalink -}}
+        {{- if gt $i 0 }}{{ $prev = index $pages (sub $i 1) }}{{ end -}}
+        {{- if lt (add $i 1) (len $pages) }}{{ $next = index $pages (add $i 1) }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    <nav class="docs-pager" aria-label="Documentation pagination">
+      <div>
+        {{- if $prev }}
+        <a href="{{ $prev.RelPermalink }}">{{ partial "icon.html" "arrow-left" }} {{ $prev.Title }}</a>
+        {{- else }}
+        <a href="/docs/">{{ partial "icon.html" "arrow-left" }} Overview</a>
+        {{- end }}
+      </div>
+      <div>
+        {{- if $next }}
+        <a href="{{ $next.RelPermalink }}">{{ $next.Title }} {{ partial "icon.html" "arrow-right" }}</a>
+        {{- end }}
+      </div>
+    </nav>
+  </article>
+</div>
+{{- end -}}

@@ -1,0 +1,10 @@
+{{- $key := .Get 0 -}}
+{{- $glossary := resources.Get "glossary.yaml" | transform.Unmarshal -}}
+{{- $entry := index $glossary $key -}}
+{{- if $entry -}}
+  {{- $label := .Get 1 | default $entry.label | default $key -}}
+  {{- $isCode := $entry.code -}}
+  <span class="term-tip" tabindex="0" data-tip="{{ $entry.def }}" aria-label="{{ $label }}: {{ $entry.def }}">{{- if $isCode -}}<code>{{ $label }}</code>{{- else -}}{{ $label }}{{- end -}}</span>
+{{- else -}}
+  {{- errorf "term shortcode: unknown glossary key %q in %s" $key .Position -}}
+{{- end -}}

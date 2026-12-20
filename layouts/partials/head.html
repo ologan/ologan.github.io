@@ -1,0 +1,72 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
+{{- $ogTitle := cond .IsHome "Sleek — The lightweight, fast PyTorch alternative | Ologan" (printf "%s — Sleek | Ologan" .Title) -}}
+{{- $desc := .Description | default .Summary | default .Site.Params.description | markdownify | plainify | truncate 200 -}}
+{{- $ogImg := (.Params.ogImage | default .Site.Params.ogImage) | absURL -}}
+<title>{{ $ogTitle }}</title>
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#F8F4EC">
+
+<meta property="og:site_name" content="{{ .Site.Params.brandName }}">
+<meta property="og:title" content="{{ $ogTitle }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:type" content="{{ if and .IsPage (eq .Section "blog") }}article{{ else }}website{{ end }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:image" content="{{ $ogImg }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $ogTitle }}">
+<meta name="twitter:description" content="{{ $desc }}">
+<meta name="twitter:image" content="{{ $ogImg }}">
+
+<link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }} Blog RSS" href="{{ "blog/index.xml" | absURL }}">
+
+{{- if .IsHome }}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": {{ .Site.Params.legalName | jsonify }},
+      "url": {{ .Site.BaseURL | jsonify }},
+      "logo": {{ "images/og-default.png" | absURL | jsonify }},
+      "email": {{ .Site.Params.email | jsonify }},
+      "sameAs": [
+        {{ .Site.Params.githubRepo | jsonify }},
+        {{ .Site.Params.xUrl | jsonify }}
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Sleek",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Linux",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/BSD-3-Clause",
+      "url": {{ "sleek/" | absURL | jsonify }},
+      "codeRepository": {{ .Site.Params.githubRepo | jsonify }},
+      "description": {{ .Site.Params.description | jsonify }},
+      "author": {
+        "@type": "Organization",
+        "name": {{ .Site.Params.legalName | jsonify }}
+      }
+    }
+  ]
+}
+</script>
+{{- end }}
+
+{{- $fonts := resources.Get "css/fonts.css" -}}
+{{- $tokens := resources.Get "css/tokens.css" -}}
+{{- $main := resources.Get "css/main.css" -}}
+{{- $css := slice $fonts $tokens $main | resources.Concat "css/site.css" | minify | fingerprint -}}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">

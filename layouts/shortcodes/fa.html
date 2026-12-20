@@ -1,0 +1,15 @@
+{{- $raw := .Get 1 -}}
+{{- $map := dict
+  "envelope" "envelope"
+  "x-twitter" "x"
+  "github" "github"
+  "shield-halved" "shield"
+  "heart" "heart"
+  "rss" "rss"
+  "tags" "tags"
+  "check" "check"
+  "xmark" "xmark"
+  "arrow-right" "arrow-right"
+  "arrow-left" "arrow-left"
+-}}
+{{- partial "icon.html" (index $map $raw | default "dot") -}}

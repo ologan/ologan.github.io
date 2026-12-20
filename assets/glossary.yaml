@@ -1,0 +1,71 @@
+# Central terminology glossary for unobtrusive CSS hover tooltips (`{{< term "key" >}}`).
+
+sm_120a:
+  label: "sm_120a"
+  code: true
+  def: "Blackwell GeForce target (RTX 5070 Ti / RTX 5090). Uses warp-level mma.sync tensor-core instructions and TMA async copies (no tcgen05 / TMEM)."
+
+sm_100f:
+  label: "sm_100f"
+  code: true
+  def: "Blackwell data-centre family-portable target (B200; runs zero-recompile on B300). Uses tcgen05 tensor cores with dedicated Tensor Memory (TMEM) and TMA async copies."
+
+sm_100a:
+  label: "sm_100a"
+  code: true
+  def: "B200-specific Blackwell data-centre target (tcgen05 / TMEM and TMA async copies). Locks compiled binaries to SM 100 without forward compatibility to B300."
+
+sm_103f:
+  label: "sm_103f"
+  code: true
+  def: "Native Blackwell Ultra (B300) data-centre target. Uses tcgen05 / TMEM, TMA async copies, and native B300 scheduling and features."
+
+ptx:
+  label: "PTX"
+  code: false
+  def: "Parallel Thread Execution — NVIDIA's virtual GPU assembly ISA, compiled by ptxas into hardware SASS."
+
+cute-dsl:
+  label: "CuTe DSL"
+  code: false
+  def: "NVIDIA's Python DSL (CUTLASS 4) for writing low-level Hopper and Blackwell GPU kernels directly in Python."
+
+tcgen05:
+  label: "tcgen05"
+  code: true
+  def: "5th-generation data-centre Blackwell Tensor Core and Tensor Memory (TMEM) instruction family on B200 and B300."
+
+mma.sync:
+  label: "mma.sync"
+  code: true
+  def: "Warp-synchronous matrix multiply-accumulate instructions used on Blackwell GeForce (sm_120a) GPUs."
+
+mbarrier:
+  label: "mbarrier"
+  code: true
+  def: "Hardware asynchronous barrier in shared memory that coordinates TMA loads and warp-group arrivals."
+
+cp.async:
+  label: "cp.async"
+  code: true
+  def: "Asynchronous global-to-shared memory copy instruction requiring explicit wait ordering before reading data."
+
+tma:
+  label: "TMA"
+  code: false
+  def: "Tensor Memory Accelerator — hardware engine that transfers multidimensional tiles asynchronously between DRAM and shared memory."
+
+dlpack:
+  label: "DLPack"
+  code: false
+  def: "Open, zero-copy in-memory tensor exchange protocol supported by PyTorch, JAX, CuPy, NumPy, and Sleek."
+
+schema-3:
+  label: "Schema-3"
+  code: false
+  def: "Sleek's content-keyed JSON verification record binding output hashes to PTX fingerprint, GPU target, and toolchain version."
+
+abi3:
+  label: "abi3"
+  code: true
+  def: "CPython Stable ABI — one compiled native wheel runs on Python 3.11, 3.12, 3.13, 3.14, and future 3.x releases."

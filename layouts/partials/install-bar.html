@@ -1,0 +1,13 @@
+{{- $id := .id | default "install-cmd" -}}
+{{- $cmd := .cmd | default "pip install ologan-sleek" -}}
+<div class="install-bar" role="region" aria-label="Install Sleek">
+  <div class="install-bar-cmd">
+    <span class="t-prompt" aria-hidden="true">$</span>
+    <code id="{{ $id }}">{{ $cmd }}</code>
+  </div>
+  <button type="button" class="copy-btn" data-copy-target="{{ $id }}" aria-label="Copy {{ $cmd }}">
+    {{- partial "icon.html" "copy" -}}
+    {{- partial "icon.html" "check" -}}
+    <span class="copy-label">Copy</span>
+  </button>
+</div>

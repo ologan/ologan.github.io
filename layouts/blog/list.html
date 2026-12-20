@@ -1,0 +1,57 @@
+{{- define "main" -}}
+<section class="prose">
+  <header class="page-header">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <p class="lead">{{ . }}</p>
+    {{- end }}
+    <div class="meta-line">
+      <a href="/blog/index.xml">{{ partial "icon.html" "rss" }} RSS feed</a>
+      {{- if gt (len .Site.Taxonomies.tags) 0 }}
+      <span>&middot;</span>
+      <a href="/tags/">{{ partial "icon.html" "tags" }} Tags</a>
+      {{- end }}
+    </div>
+  </header>
+
+  {{ .Content }}
+
+  {{- $pages := .RegularPages.ByDate.Reverse -}}
+  {{- if gt (len $pages) 0 -}}
+  <ul class="post-list">
+    {{- range $pages }}
+    <li class="post-item">
+      <h2 class="post-item-title">
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        {{- if .Draft }}
+          <span class="badge badge-draft">draft{{ with .Params.wave }} &middot; wave {{ . }}{{ end }}</span>
+        {{- end }}
+      </h2>
+      {{- with .Description }}<p class="post-item-summary">{{ . | markdownify }}</p>{{ end }}
+      <div class="meta-line">
+        <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
+        <span>&middot;</span>
+        <span>{{ .ReadingTime }} min read</span>
+        {{- with .Params.tags }}
+        <span>&middot;</span>
+        <span class="tag-list">
+          {{- range . }}
+          <a class="tag" href="/tags/{{ . | urlize }}/">{{ . }}</a>
+          {{- end }}
+        </span>
+        {{- end }}
+      </div>
+    </li>
+    {{- end }}
+  </ul>
+  {{- else -}}
+  <div class="callout">
+    <p>
+      Technical notes on Blackwell PTX verification, synchronisation rules, runtime architecture, and cross-card
+      bit-equality measurements are published here. Subscribe via <a href="/blog/index.xml">RSS</a> or follow
+      releases on <a href="{{ .Site.Params.githubRepo }}">GitHub</a>.
+    </p>
+  </div>
+  {{- end -}}
+</section>
+{{- end -}}

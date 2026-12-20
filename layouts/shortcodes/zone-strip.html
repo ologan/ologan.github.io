@@ -1,0 +1,32 @@
+<div class="zone-strip" aria-label="Execution environments: Local CPU, Local GeForce GPU, and Remote Modal GPU">
+  <div class="zone-card zone-card-cpu">
+    <div class="zone-card-top">
+      <img src="/images/local-cpu.webp" alt="Local CPU engraving" width="42" height="42" loading="lazy">
+      <div class="zone-card-meta">
+        <span class="zone-card-title">Local CPU</span>
+        <span class="zone-card-cost">$0.00</span>
+      </div>
+    </div>
+    <p>Plan, compile <code>.so</code> bundles, lint PTX, run NumPy oracles, and check memory plans &mdash; no GPU needed.</p>
+  </div>
+  <div class="zone-card zone-card-gpu">
+    <div class="zone-card-top">
+      <img src="/images/local-gpu.webp" alt="Local GeForce GPU engraving" width="42" height="42" loading="lazy">
+      <div class="zone-card-meta">
+        <span class="zone-card-title">Local GPU</span>
+        <span class="zone-card-cost">$0.00</span>
+      </div>
+    </div>
+    <p>Fast desk iteration on Blackwell GeForce (<code>sm_120a</code>) via <code>--backend local</code>.</p>
+  </div>
+  <div class="zone-card zone-card-remote">
+    <div class="zone-card-top">
+      <img src="/images/remote-server-gpu.webp" alt="Remote Modal server GPU engraving" width="42" height="42" loading="lazy">
+      <div class="zone-card-meta">
+        <span class="zone-card-title">Remote &middot; Modal</span>
+        <span class="zone-card-cost">~$0.002/s</span>
+      </div>
+    </div>
+    <p>Ship only the cached <code>.so</code> to bare B200 / B300 containers (<code>sm_100f</code> / <code>sm_103f</code>) with a hard USD cap.</p>
+  </div>
+</div>

@@ -1,0 +1,194 @@
+<div class="ex-tabs" aria-label="Full end-to-end example: up_projection">
+  <input type="radio" name="ex-tab" id="ex-files" checked>
+  <input type="radio" name="ex-tab" id="ex-lint">
+  <input type="radio" name="ex-tab" id="ex-record">
+  <input type="radio" name="ex-tab" id="ex-perf">
+
+  <div class="ex-tab-bar" role="tablist">
+    <label for="ex-files">1. Source &amp; Generated Files</label>
+    <label for="ex-lint">2. PTX Lint &amp; Hashes</label>
+    <label for="ex-record">3. Verification Record</label>
+    <label for="ex-perf">4. Perf Run (RTX 50 &amp; B200)</label>
+  </div>
+
+  <div class="ex-stage">
+    <div class="ex-pane pane-ex-files">
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>Program (5 lines)</span>
+          <span class="badge">up_projection</span>
+        </div>
+        <pre><code><span class="t-fn">@kernel</span>(name=<span class="t-str">"up_projection"</span>)
+<span class="t-kw">def</span> <span class="t-fn">up</span>(a: MX8[M, K], b: MX8[N, K]):
+    pre = a @ b.T                            <span class="t-dim"># FP32 accumulator</span>
+    y = <span class="t-fn">round_to</span>(<span class="t-fn">relu2</span>(pre), dt.bf16)        <span class="t-dim"># explicit rounding</span>
+    <span class="t-kw">return</span> {<span class="t-str">"c"</span>: <span class="t-fn">BF16</span>(pre), <span class="t-str">"q"</span>: <span class="t-fn">MX8</span>(y)}
+
+<span class="t-dim"># One program targets both sm_120a (RTX 50, mma.sync)</span>
+<span class="t-dim"># and sm_100f (B200 / B300, tcgen05 + fused MXFP8 store).</span></code></pre>
+      </div>
+
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>Generated artefacts</span>
+          <span class="badge badge-ok">compiled on CPU</span>
+        </div>
+        <pre><code><span class="t-cmd">kernels/00_up_projection/</span>
+├── <span class="t-str">up_projection.py</span>             <span class="t-dim"># 736 lines of readable CuTe DSL</span>
+├── <span class="t-str">up_projection.ptx</span>            <span class="t-dim"># 4,130 PTX instructions (linted)</span>
+├── <span class="t-pass">up_projection.so</span>             <span class="t-dim"># linked native binary (94 regs, 0 B stack)</span>
+├── <span class="t-str">up_projection.h</span>              <span class="t-dim"># C ABI launch signature</span>
+├── <span class="t-str">up_projection.manifest.json</span>  <span class="t-dim"># plan hash, PTX norm/bag, lint report</span>
+├── <span class="t-str">inputs.npz</span>                   <span class="t-dim"># seeded probe tensors (SHA-256)</span>
+└── <span class="t-str">expected.npz</span>                 <span class="t-dim"># local NumPy oracle outputs</span>
+
+<span class="t-cmd">baselines/</span>
+├── <span class="t-str">sm_120a/up_projection.json</span>   <span class="t-dim"># RTX 5070 Ti Schema-3 record</span>
+└── <span class="t-pass">sm_100f/up_projection.json</span>   <span class="t-dim"># NVIDIA B200 Schema-3 record</span></code></pre>
+      </div>
+    </div>
+
+    <div class="ex-pane pane-ex-lint">
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>Blackwell GeForce <code>sm_120a</code> (<code>mma.sync</code>)</span>
+          <span class="badge badge-ok">LINT PASS</span>
+        </div>
+        <pre><code><span class="t-cmd">norm:</span>         2959375bcadd3508
+<span class="t-cmd">bag:</span>          82cde3a673fe7ed3
+<span class="t-cmd">plan:</span>         c2bce20259c4ca7e
+<span class="t-cmd">numeric_hash:</span> <span class="t-pass">aeb3f2c619392a86</span>   <span class="t-dim"># identical math contract</span>
+<span class="t-cmd">lint:</span>         <span class="t-pass">pass</span>  (releases 2, fenced 2, fence+warp-sync 2)
+<span class="t-cmd">control_lint:</span> <span class="t-fail">fail</span>  <span class="t-dim"># unfenced control MUST fail</span></code></pre>
+      </div>
+
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>Data Centre <code>sm_100f</code> (<code>tcgen05</code>)</span>
+          <span class="badge badge-ok">LINT PASS &middot; 0 VIOLATIONS</span>
+        </div>
+        <pre><code><span class="t-cmd">norm:</span>         9645f5c750e6e4e6   <span class="t-dim"># different ISA, different PTX</span>
+<span class="t-cmd">bag:</span>          64c901120672be4f
+<span class="t-cmd">plan:</span>         74e7ec0a2dcb539e
+<span class="t-cmd">numeric_hash:</span> <span class="t-pass">aeb3f2c619392a86</span>   <span class="t-dim"># same math contract</span>
+<span class="t-cmd">regs / stack:</span> 94 regs, 0 B stack
+<span class="t-cmd">tcgen05:</span>      <span class="t-pass">allocs 1, deallocs 1, commits 4, tma_stores 4,</span>
+              <span class="t-pass">fence_proxy_async 4, wait_ld 1, violations 0</span></code></pre>
+      </div>
+    </div>
+
+    <div class="ex-pane pane-ex-record">
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span><code>baselines/sm_100f/up_projection.json</code> (excerpt)</span>
+          <span class="badge badge-ok">Schema 3</span>
+        </div>
+        <pre><code>{
+  <span class="t-kw">"program"</span>: <span class="t-str">"up_projection"</span>,
+  <span class="t-kw">"target"</span>: <span class="t-str">"sm_100f"</span>,
+  <span class="t-kw">"class"</span>: <span class="t-str">"exact-on-product"</span>,
+  <span class="t-kw">"deterministic"</span>: <span class="t-num">true</span>,
+  <span class="t-kw">"same_digest_as"</span>: [<span class="t-str">"sm_120a"</span>, <span class="t-str">"b200"</span>],
+  <span class="t-kw">"probes"</span>: [{
+    <span class="t-kw">"shapes"</span>: {<span class="t-kw">"M"</span>: <span class="t-num">256</span>, <span class="t-kw">"N"</span>: <span class="t-num">256</span>, <span class="t-kw">"K"</span>: <span class="t-num">256</span>},
+    <span class="t-kw">"input_digest"</span>:  <span class="t-str">"ef6671385d66df11f5e4c1df"</span>,
+    <span class="t-kw">"output_digest"</span>: <span class="t-pass">"bf81e7dc13037c23cd6c8377"</span>
+  }],
+  <span class="t-kw">"verified"</span>: {
+    <span class="t-kw">"device"</span>: <span class="t-str">"NVIDIA B200"</span>,
+    <span class="t-kw">"check"</span>: <span class="t-str">"Modal NVIDIA B200 bit-exact vs sm_120a (4/4 shapes)"</span>,
+    <span class="t-kw">"pass"</span>: <span class="t-num">true</span>
+  }
+}</code></pre>
+      </div>
+
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>Cross-card byte match</span>
+          <span class="badge badge-ok">4 / 4 SHAPES EXACT</span>
+        </div>
+        <div class="digest-compare">
+          <div class="digest-row">
+            <span class="digest-card">RTX 5070 Ti (<code>sm_120a</code>)</span>
+            <code>bf81e7dc13037c23cd6c8377</code>
+          </div>
+          <div class="digest-eq">= identical output bytes</div>
+          <div class="digest-row">
+            <span class="digest-card">NVIDIA B200 (<code>sm_100f</code>)</span>
+            <code>bf81e7dc13037c23cd6c8377</code>
+          </div>
+        </div>
+        <p class="ex-note">
+          Two distinct Blackwell instruction families (<code>mma.sync</code> vs <code>tcgen05</code>), two different
+          compiled PTX binaries, and two physical cards produce the <strong>exact same output bytes</strong> across all
+          4 verified shapes. At launch, <code>sleek.hosted.kernel()</code> refuses any binary whose PTX fingerprint
+          does not match its committed record.
+        </p>
+      </div>
+    </div>
+
+    <div class="ex-pane pane-ex-perf">
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>RTX 5070 Ti (<code>sm_120a</code>)</span>
+          <span class="badge badge-ok">0.991&times; vs QuACK</span>
+        </div>
+        <div class="perf-card">
+          <div class="perf-big">572.45 &mu;s</div>
+          <div class="perf-sub">Shape <code>32768 &times; 3072 &times; 768</code> &middot; fused MXFP8 + BF16 dual store</div>
+          <table class="mini-scoreboard" style="margin-top:0.85rem;">
+            <tbody>
+              <tr>
+                <td>Sleek (<code>up_projection</code>)</td>
+                <td class="t-pass">572.45 &mu;s</td>
+              </tr>
+              <tr>
+                <td>Hand-written QuACK reference</td>
+                <td>577.57 &mu;s</td>
+              </tr>
+              <tr>
+                <td>Output check before timing</td>
+                <td class="t-pass">0 differing bits</td>
+              </tr>
+              <tr>
+                <td>Timing protocol</td>
+                <td>Interleaved CUDA graphs</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ex-col">
+        <div class="ex-col-head">
+          <span>NVIDIA B200 (<code>sm_100f</code> via Modal)</span>
+          <span class="badge badge-ok">1,941.9 TF/s</span>
+        </div>
+        <div class="perf-card">
+          <div class="perf-big">0.0708 ms <span class="perf-unit">/ call</span></div>
+          <div class="perf-sub">Shape <code>4096 &times; 4096 &times; 4096</code> &middot; <code>94 regs</code> &middot; <code>0 B stack</code></div>
+          <table class="mini-scoreboard" style="margin-top:0.85rem;">
+            <tbody>
+              <tr>
+                <td>Sustained throughput</td>
+                <td class="t-pass">1,941.9 TF/s</td>
+              </tr>
+              <tr>
+                <td>NVML clock / board power</td>
+                <td>1,302.5 MHz &middot; 999.0 W</td>
+              </tr>
+              <tr>
+                <td>Steady-state sample</td>
+                <td>12,467 iters (2 windows)</td>
+              </tr>
+              <tr>
+                <td>In-run GPU checksum</td>
+                <td class="t-pass">checksum_ok: true</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

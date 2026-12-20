@@ -1,0 +1,13 @@
+{{- define "main" -}}
+<section class="prose">
+  <header class="page-header">
+    <h1>{{ .Title }}</h1>
+    <p class="lead">Browse technical posts by topic.</p>
+  </header>
+  <div class="tag-list">
+    {{- range .Data.Terms.Alphabetical }}
+    <a class="tag" href="{{ .Page.RelPermalink }}">{{ .Page.Title }} ({{ .Count }})</a>
+    {{- end }}
+  </div>
+</section>
+{{- end -}}

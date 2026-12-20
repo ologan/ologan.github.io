@@ -1,0 +1,12 @@
+# Generated Hugo output (built and deployed by GitHub Actions)
+/docs/
+/public/
+/resources/
+/.hugo_build.lock
+
+# Local scratch and editor artifacts
+.DS_Store
+*.swp
+*~
+__pycache__/
+*.pyc

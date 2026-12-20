@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .ink { fill: #1A1816; }
+    .accent { stroke: #8B3A2B; }
+    @media (prefers-color-scheme: dark) {
+      .ink { fill: #EDE6D8; }
+      .accent { stroke: #C85A46; }
+    }
+  </style>
+  
+  <path class="ink" d="M54 8 C34 11, 17 19, 8 30 C18 27, 25 30, 23 39 L15 49 L54 8 Z" />
+  
+  <path class="ink" d="M57 12 L20 51 L31 44 C38 40, 41 46, 36 56 C46 47, 53 31, 57 12 Z" />
+  
+  <path class="accent" stroke-width="2" stroke-linecap="round" d="M13 28 C21 23, 29 24, 27 33" />
+</svg>
