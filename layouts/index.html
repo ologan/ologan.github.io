@@ -18,7 +18,8 @@
 
   <div class="hero-links">
     <a class="link-primary" href="/docs/install/">Quickstart &rarr;</a>
-    <a class="link-muted" href="/sleek/">Architecture &amp; Benchmarks</a>
+    <a class="link-muted" href="/sleek/">Architecture</a>
+    <a class="link-muted" href="/benchmarks/">Benchmarks</a>
     <a class="link-muted" href="/docs/guides/autograd/">Static Autograd</a>
     <a class="link-muted" href="/docs/">Documentation</a>
     <a class="link-muted" href="{{ .Site.Params.githubRepo }}" target="_blank" rel="noopener noreferrer">GitHub {{ partial "icon.html" "external" }}</a>
@@ -98,5 +99,20 @@ out, lse = <span class="t-fn">fn</span>(q, k, v, block_mask=bm, return_lse=<span
   </ul>
 </section>
 {{- end -}}
+
+<section class="home-section">
+  <div class="home-section-head">
+    <h2>Standing on open shoulders</h2>
+    <p><a href="/acknowledgements/">Full acknowledgements &rarr;</a></p>
+  </div>
+  <p>
+    Sleek builds directly on open kernel engineering, specifications, and interop standards from the broader GPU
+    community: <strong>NVIDIA CUDA, PTX &amp; CUTLASS / CuTe DSL</strong> (our compilation back end and memory-model
+    foundation), <strong>Dao Lab</strong> (<strong>FlashAttention</strong> and <strong>QuACK</strong>, whose Blackwell
+    kernels set the performance bar we measure against and ride in the wake of), <strong>PyTorch</strong> (whose tensor
+    conventions we share over zero-copy <strong>DLPack</strong>), <strong>Apache TVM-FFI</strong>, and
+    <strong>Hugging Face <code>safetensors</code></strong>.
+  </p>
+</section>
 
 {{- end -}}

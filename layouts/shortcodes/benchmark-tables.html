@@ -1,0 +1,259 @@
+{{- $b := hugo.Data.benchmarks -}}
+{{- if not $b -}}
+<div class="callout callout-warn"><p>Benchmark data file (<code>data/benchmarks.json</code>) has not been imported yet.</p></div>
+{{- else -}}
+{{- $fs := $b.footprint_and_startup -}}
+{{- $st := $fs.startup_ms -}}
+{{- $loc := $b.local_blackwell -}}
+{{- $fk := $b.fastkernels_eval -}}
+
+<div class="metrics-strip">
+  <div class="metric">
+    <div class="metric-val">v{{ $b.sleek_version }}</div>
+    <div class="metric-label">Snapshot (<code>dev</code>)<br><code>{{ $b.git_sha }}</code></div>
+  </div>
+  <div class="metric">
+    <div class="metric-val">{{ $st.import_sleek_ms }} ms</div>
+    <div class="metric-label"><code>import sleek</code><br>cold subprocess</div>
+  </div>
+  <div class="metric">
+    <div class="metric-val">{{ $fs.wheel_ologan_sleek_mb }} MB</div>
+    <div class="metric-label"><code>ologan-sleek</code> wheel<br>+ {{ $fs.wheel_sleek_ptx_kb }} KB <code>sleek-ptx</code></div>
+  </div>
+  {{- if $fk }}
+  <div class="metric">
+    <div class="metric-val">{{ $fk.summary.tasks_passed }} / {{ $fk.summary.tasks_total }}</div>
+    <div class="metric-label">FastKernels L1/L2<br>{{ $fk.summary.geomean_speedup_vs_eager }}&times; eager &middot; {{ $fk.summary.geomean_speedup_vs_compile }}&times; compile</div>
+  </div>
+  {{- end }}
+</div>
+
+<p class="meta-line" style="margin-top:0.5rem;">
+  Generated <strong>{{ $b.generated_utc }}</strong> &middot;
+  Python {{ $b.environment.python }} &middot;
+  <code>nvidia-cutlass-dsl</code> {{ $b.environment.cutlass_dsl }} &middot;
+  <code>sleek-ptx</code> {{ $b.environment.sleek_ptx }} &middot;
+  Local GPU: <strong>{{ $loc.gpu }}</strong> (<code>{{ $loc.target }}</code>) &middot;
+  <code>torch</code> imported in core Sleek suite: <strong>no</strong>.
+</p>
+
+<h2>1. Footprint &amp; cold subprocess startup</h2>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Metric</th>
+      <th>Measured</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ologan-sleek</code> wheel / <code>sleek-ptx</code> wheel</td>
+      <td><strong>{{ $fs.wheel_ologan_sleek_mb }} MB</strong> / <strong>{{ $fs.wheel_sleek_ptx_kb }} KB</strong></td>
+      <td>vs. {{ $fs.reference_pytorch_stack_mb }} MB unpacked PyTorch + CUDA + Triton stack</td>
+    </tr>
+    <tr>
+      <td>Unpacked <code>ologan-sleek + numpy</code> (+ CuTe DSL)</td>
+      <td><strong>{{ $fs.unpacked_sleek_numpy_mb }} MB</strong> ({{ $fs.unpacked_sleek_cutlass_mb }} MB w/ compiler)</td>
+      <td>Runtime requires no CUDA toolkit to install</td>
+    </tr>
+    <tr>
+      <td><code>python -c "import sleek"</code></td>
+      <td><strong>{{ $st.import_sleek_ms }} ms</strong></td>
+      <td>Median of 7 cold subprocesses (stdlib only; lazy imports)</td>
+    </tr>
+    <tr>
+      <td><code>python -c "import sleek; _ = sleek.cuda"</code></td>
+      <td><strong>{{ $st.import_sleek_cuda_ms }} ms</strong></td>
+      <td>Dynamic <code>libcuda.so.1</code> runtime wrapper</td>
+    </tr>
+    <tr>
+      <td><code>python -c "import sleek_ptx"</code></td>
+      <td><strong>{{ $st.import_sleek_ptx_ms }} ms</strong></td>
+      <td>Standalone static PTX synchronisation linter</td>
+    </tr>
+    <tr>
+      <td><code>python -c "import sleek; _ = sleek.Tensor"</code></td>
+      <td><strong>{{ $st.import_sleek_tensor_numpy_ms }} ms</strong></td>
+      <td>Includes NumPy import; <code>cutlass.cute</code> loads only on compile miss</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2>2. Local Blackwell workstation ({{ $loc.gpu }}, <code>{{ $loc.target }}</code>)</h2>
+
+<h3>GEMM &amp; FlexAttention (BF16, CUDA-graphed median)</h3>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Workload</th>
+      <th>Shape</th>
+      <th>Median (&mu;s)</th>
+      <th>Throughput</th>
+      <th>Static audit</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $loc.gemm }}
+    <tr>
+      <td><code>{{ .name }}</code></td>
+      <td><code>{{ .shape }}</code></td>
+      <td><strong>{{ .median_us }}</strong></td>
+      <td><strong>{{ .tflops }} TF/s</strong></td>
+      <td>Verified catalog record</td>
+    </tr>
+    {{- end }}
+    {{- range $loc.flex_attention }}
+    <tr>
+      <td>{{ .name }}</td>
+      <td><code>{{ .shape }}</code></td>
+      <td><strong>{{ .median_us }}</strong></td>
+      <td><strong>{{ .effective_tflops }} eff. TF/s</strong></td>
+      <td><code>REG={{ .regs }}</code> &middot; <code>STACK={{ .stack_bytes }} B</code> &middot; <code>{{ .fence_lint }}</code></td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+
+<h3>Static-slab autograd (single CUDA graph, 0 loop allocations)</h3>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Differentiable step</th>
+      <th>Shape</th>
+      <th>Median (&mu;s)</th>
+      <th>Static slab VRAM</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $loc.autograd }}
+    <tr>
+      <td>{{ .name }}</td>
+      <td><code>{{ .shape }}</code></td>
+      <td><strong>{{ .median_us }}</strong></td>
+      <td>{{ .slab_kib }} KiB</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+
+{{- if $loc.models_inference }}
+<h3>Zero-PyTorch Hugging Face inference (<code>sleek.models.CausalLM</code>)</h3>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th>Weights (BF16 arena)</th>
+      <th>Kernels / decode tok</th>
+      <th>Prefill (512 tok)</th>
+      <th>CUDAGraph decode (128 tok)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $loc.models_inference }}
+    <tr>
+      <td><strong>{{ .model }}</strong><br><span style="color:var(--color-text-muted);font-size:0.85em;"><code>{{ .repo_id }}</code></span></td>
+      <td>{{ .weights_mib }} MiB</td>
+      <td>{{ .decode_kernels_per_tok }}</td>
+      <td>{{ .prefill_512_ms }} ms (<strong>{{ printf "%.0f" .prefill_tok_s }} tok/s</strong>)</td>
+      <td><strong>{{ .decode_tok_s }} tok/s</strong> ({{ .decode_ms_per_tok }} ms/tok)</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- end }}
+
+{{- if $fk }}
+<h2>3. Independent evaluation: Snowflake AI Research <code>FastKernels</code></h2>
+<p>
+  Evaluated on <strong>{{ $fk.gpu }}</strong> (<code>{{ $fk.target }}</code>) against unmodified baseline
+  <code>nn.Module</code> implementations imported directly from
+  <a href="https://github.com/Snowflake-AI-Research/fastkernels" target="_blank" rel="noopener noreferrer">Snowflake-AI-Research/fastkernels</a>
+  (<a href="https://arxiv.org/abs/2605.23215" target="_blank" rel="noopener noreferrer">arXiv:2605.23215</a>),
+  following FastKernels' own benchmarking protocol: {{ $fk.methodology.l2_flush_mib }}&nbsp;MiB L2 flush before every call,
+  {{ $fk.methodology.pool_slots }}-slot shifting memory pool, {{ $fk.methodology.correctness_rounds }} fresh correctness rounds
+  (BF16 <code>atol={{ $fk.methodology.bf16_atol }}</code>, <code>rtol={{ $fk.methodology.bf16_rtol }}</code>,
+  &ge;{{ printf "%.0f" (mul $fk.methodology.required_matched_ratio 100) }}% matched), and CUDA-event median over
+  {{ $fk.methodology.iters }} iterations vs. PyTorch {{ $fk.torch_version }} eager and <code>torch.compile</code>.
+</p>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Lvl</th>
+      <th>FastKernels task</th>
+      <th>Shape</th>
+      <th>DSL lines</th>
+      <th>Eager (&mu;s)</th>
+      <th><code>torch.compile</code> (&mu;s)</th>
+      <th>Sleek (&mu;s)</th>
+      <th>vs. Eager</th>
+      <th>vs. Compile</th>
+      <th>Match / Stack</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $fk.tasks }}
+    <tr>
+      <td><span class="badge">{{ .level }}</span></td>
+      <td><code>{{ .task }}</code></td>
+      <td><code>{{ .shape }}</code></td>
+      <td>{{ .dsl_lines }}</td>
+      <td>{{ .baseline_eager_us }}</td>
+      <td>{{ .baseline_compile_us }}</td>
+      <td><strong>{{ .sleek_us }}</strong></td>
+      <td{{ if ge .speedup_vs_eager 1.0 }} class="t-pass"{{ end }}>{{ .speedup_vs_eager }}&times;</td>
+      <td{{ if ge .speedup_vs_compile 1.0 }} class="t-pass"{{ end }}>{{ .speedup_vs_compile }}&times;</td>
+      <td>{{ printf "%.1f" (mul .matched_ratio 100) }}% &middot; {{ .stack_bytes }}&nbsp;B</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+<p>
+  <strong>Summary:</strong> {{ $fk.summary.tasks_passed }}/{{ $fk.summary.tasks_total }} tasks passed
+  (all <code>{{ $fk.summary.max_stack_bytes }} B</code> spills, all <code>sleek-ptx</code> fence-clean,
+  {{ $fk.sleek_compile_all_9_s }}&nbsp;s total CPU AOT compile for all 9 kernels):
+  <strong>{{ $fk.summary.geomean_speedup_vs_eager }}&times; geomean vs. FastKernels eager</strong> and
+  <strong>{{ $fk.summary.geomean_speedup_vs_compile }}&times; geomean vs. <code>torch.compile</code></strong>.
+</p>
+{{- end }}
+
+<h2>4. Data-centre Blackwell (B200 <code>sm_100f</code> &amp; B300 <code>sm_103f</code>)</h2>
+<p>
+  Committed Modal verification ledger records (offline CPU AOT <code>.so</code> bundles dispatched to bare Modal B200 / B300 containers,
+  zero PyTorch in container, every kernel verified <code>0 B</code> stack spills and <code>fence_lint=pass</code>):
+</p>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Workload</th>
+      <th>GPU</th>
+      <th>Measured</th>
+      <th>Reference / notes</th>
+      <th>Reproduce</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $b.datacenter_blackwell_committed }}
+    <tr>
+      <td><strong>{{ .workload }}</strong></td>
+      <td>{{ .gpu }}</td>
+      <td class="t-pass"><strong>{{ .metric }}</strong></td>
+      <td>{{ .reference }}</td>
+      <td><code>{{ .repro }}</code></td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- end -}}

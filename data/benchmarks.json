@@ -1,0 +1,384 @@
+{
+  "schema": "sleek.release_benchmarks.v1",
+  "generated_utc": "2026-12-20T02:58:11Z",
+  "sleek_version": "0.1.1",
+  "git_sha": "84ed94e1",
+  "environment": {
+    "python": "3.14.10",
+    "numpy": "2.5.5",
+    "sleek_ptx": "0.1.1",
+    "cutlass_dsl": "4.9.0",
+    "os": "Linux 7.3.9-300.fc45.x86_64 (x86_64)",
+    "torch_imported_in_sleek_bench": false
+  },
+  "footprint_and_startup": {
+    "wheel_ologan_sleek_mb": 3.23,
+    "wheel_sleek_ptx_kb": 30,
+    "unpacked_sleek_numpy_mb": 69,
+    "unpacked_sleek_cutlass_mb": 355,
+    "reference_pytorch_stack_mb": 4983,
+    "startup_ms": {
+      "import_sleek_ms": 38.3,
+      "import_sleek_cuda_ms": 60.3,
+      "import_sleek_ptx_ms": 69.3,
+      "import_sleek_tensor_numpy_ms": 158.2
+    }
+  },
+  "local_blackwell": {
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "target": "sm_120a",
+    "gemm": [
+      {
+        "name": "bf16_gemm (2048x2048x2048)",
+        "shape": "2048x2048x2048",
+        "dtype": "bfloat16",
+        "median_us": 192.54,
+        "tflops": 89.2,
+        "repro": "sleek bench bf16_gemm --backend local --dims M=2048,N=2048,K=2048"
+      },
+      {
+        "name": "bf16_gemm (4096x4096x4096)",
+        "shape": "4096x4096x4096",
+        "dtype": "bfloat16",
+        "median_us": 1415.06,
+        "tflops": 97.1,
+        "repro": "sleek bench bf16_gemm --backend local --dims M=4096,N=4096,K=4096"
+      }
+    ],
+    "flex_attention": [
+      {
+        "name": "FlexAttention Prefix-LM(256)+Softcap(30) D=64",
+        "shape": "B=2, Hq=8, Hkv=2, T=2048, D=64",
+        "dtype": "bfloat16",
+        "median_us": 159.26,
+        "effective_tflops": 57.7,
+        "regs": 240,
+        "stack_bytes": 0,
+        "fence_lint": "pass",
+        "repro": "python -m pytest tests/test_r71_flex_attention.py -m gpu -k sm120"
+      },
+      {
+        "name": "FlexAttention Prefix-LM(256)+Softcap(30) D=128",
+        "shape": "B=2, Hq=8, Hkv=2, T=2048, D=128",
+        "dtype": "bfloat16",
+        "median_us": 290.88,
+        "effective_tflops": 61.6,
+        "regs": 242,
+        "stack_bytes": 0,
+        "fence_lint": "pass",
+        "repro": "python -m pytest tests/test_r71_flex_attention.py -m gpu -k sm120"
+      }
+    ],
+    "autograd": [
+      {
+        "name": "ag.rms_norm (fwd+bwd+AdamW, CUDAGraph)",
+        "shape": "[1024, 2048]",
+        "dtype": "bfloat16",
+        "median_us": 87.36,
+        "slab_kib": 18436.0
+      },
+      {
+        "name": "ag.add_rms_norm fused (fwd+bwd+AdamW, CUDAGraph)",
+        "shape": "[1024, 2048]",
+        "dtype": "bfloat16",
+        "median_us": 95.5,
+        "slab_kib": 22532.0
+      },
+      {
+        "name": "ag.layer_norm (fwd+bwd+AdamW, CUDAGraph)",
+        "shape": "[1024, 2048]",
+        "dtype": "bfloat16",
+        "median_us": 110.27,
+        "slab_kib": 18440.0
+      },
+      {
+        "name": "ag.cross_entropy saved-LSE (fwd+bwd+AdamW, CUDAGraph)",
+        "shape": "[256, 4096]",
+        "dtype": "bfloat16",
+        "median_us": 111.25,
+        "slab_kib": 6145.2
+      }
+    ],
+    "models_inference": [
+      {
+        "model": "SmolLM2-135M (llama)",
+        "repo_id": "HuggingFaceTB/SmolLM2-135M",
+        "model_type": "llama",
+        "weights_mib": 256.6,
+        "decode_kernels_per_tok": 213,
+        "prefill_512_ms": 5.44,
+        "prefill_tok_s": 94118.0,
+        "decode_128_ms": 107.05,
+        "decode_tok_s": 1195.7,
+        "decode_ms_per_tok": 0.836
+      },
+      {
+        "model": "MobileLLM-R1-140M (llama4_text)",
+        "repo_id": "facebook/MobileLLM-R1-140M-base",
+        "model_type": "llama4_text",
+        "weights_mib": 267.5,
+        "decode_kernels_per_tok": 138,
+        "prefill_512_ms": 4.03,
+        "prefill_tok_s": 127047.0,
+        "decode_128_ms": 87.78,
+        "decode_tok_s": 1458.2,
+        "decode_ms_per_tok": 0.686
+      }
+    ]
+  },
+  "datacenter_blackwell_committed": [
+    {
+      "workload": "MXFP4 GEMM (tcgen05 block-scaled, 2-CTA)",
+      "gpu": "B200 (sm_100f)",
+      "metric": "5,000\u20135,300 TF/s",
+      "reference": "tcgen05 block-scaled E2M1",
+      "repro": "sleek bench mxfp4_gemm --backend modal:B200 --max-usd 0.25"
+    },
+    {
+      "workload": "MXFP8 GEMM (tcgen05 block-scaled, 2-CTA)",
+      "gpu": "B200 (sm_100f)",
+      "metric": "2,300 TF/s",
+      "reference": "tcgen05 block-scaled E4M3",
+      "repro": "sleek bench mxfp8_gemm --backend modal:B200 --max-usd 0.25"
+    },
+    {
+      "workload": "Fused up_projection / TMA epilogue",
+      "gpu": "B200 (sm_100f)",
+      "metric": "1,942 / 2,051 TF/s",
+      "reference": "5-line Sleek DSL -> 748-line CuTe DSL",
+      "repro": "sleek bench up_projection --backend modal:B200 --max-usd 0.25"
+    },
+    {
+      "workload": "Dense BF16 GEMM (2-CTA multicast)",
+      "gpu": "B200 (sm_100f)",
+      "metric": "0.95\u20130.97x cuBLAS",
+      "reference": "vs cuBLAS on same B200 container",
+      "repro": "sleek bench bf16_gemm --backend modal:B200 --max-usd 0.25"
+    },
+    {
+      "workload": "Grouped GEMM (MoE, BF16)",
+      "gpu": "B200 (sm_100f)",
+      "metric": "1,533 TF/s",
+      "reference": "Persistent tcgen05 grouped schedule",
+      "repro": "sleek bench grouped_bf16_gemm --backend modal:B200 --max-usd 0.25"
+    },
+    {
+      "workload": "FA4-class 2-CTA Attention Forward (BF16, D=128)",
+      "gpu": "B200 / B300",
+      "metric": "1,321\u20131,519 TF/s (B200) \u00b7 1,455\u20131,550 TF/s (B300)",
+      "reference": "0 B spills, fence_lint PASS",
+      "repro": "sleek bench attn_prefill_tc_gqa_b128_d128 --backend modal:B200 --max-usd 0.25"
+    },
+    {
+      "workload": "Single-CUDAGraph Transformer Training Step (1-layer)",
+      "gpu": "B200 (sm_100f)",
+      "metric": "1.11M tok/s (0.46 ms/step)",
+      "reference": "fwd + 2-CTA attn + det 3-kernel bwd + AdamW",
+      "repro": "python examples/08_autograd_transformer.py --gpu"
+    }
+  ],
+  "fastkernels_eval": {
+    "schema": "sleek.fastkernels_eval.v1",
+    "suite": "Snowflake-AI-Research/fastkernels",
+    "suite_paper": "arXiv:2605.23215",
+    "gpu": "NVIDIA GeForce RTX 5070 Ti",
+    "target": "sm_120a",
+    "torch_version": "2.13.0+cu130",
+    "sleek_compile_all_9_s": 17.06,
+    "methodology": {
+      "l2_flush_mib": 64,
+      "pool_slots": 4,
+      "warmup": 15,
+      "iters": 50,
+      "correctness_rounds": 3,
+      "bf16_atol": 0.01,
+      "bf16_rtol": 0.01,
+      "required_matched_ratio": 0.99
+    },
+    "summary": {
+      "tasks_passed": 9,
+      "tasks_total": 9,
+      "geomean_speedup_vs_eager": 1.22,
+      "geomean_speedup_vs_compile": 1.0,
+      "max_stack_bytes": 0
+    },
+    "caveats": [
+      "Single-GPU RTX 5070 Ti (sm_120a) evaluation on 9 representative L1/L2 transformer operators (dense_attention uses B,H,S,D layout inside Sleek vs B,S,H,D in FastKernels; permute cost excluded from dense_attention Sleek timing to compare kernel bodies directly).",
+      "Sleek kernels are invoked via pre-prepared Launches (zero per-call Python validation overhead) on shifting pool buffers, matching CUDA-graph / arena deployment.",
+      "L1/L2 operators only; full FastKernels L4 end-to-end serving scenarios require multi-model capture traces and third-party engines (vLLM/SGLang)."
+    ],
+    "tasks": [
+      {
+        "level": "L1",
+        "task": "rms_norm_native",
+        "fastkernels_baseline": "L1.rms_norm_native.RMSNormNative",
+        "shape": "[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 6,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.015625,
+        "baseline_eager_us": 752.64,
+        "baseline_compile_us": 137.22,
+        "sleek_us": 137.22,
+        "speedup_vs_eager": 5.48,
+        "speedup_vs_compile": 1.0,
+        "regs": 38,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      },
+      {
+        "level": "L1",
+        "task": "layer_norm",
+        "fastkernels_baseline": "L1.layer_norm.LayerNorm",
+        "shape": "[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 8,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.015625,
+        "baseline_eager_us": 435.2,
+        "baseline_compile_us": 139.26,
+        "sleek_us": 174.08,
+        "speedup_vs_eager": 2.5,
+        "speedup_vs_compile": 0.8,
+        "regs": 40,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      },
+      {
+        "level": "L1",
+        "task": "softmax",
+        "fastkernels_baseline": "L1.softmax.Softmax",
+        "shape": "[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 5,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 1.5e-05,
+        "baseline_eager_us": 136.19,
+        "baseline_compile_us": 136.19,
+        "sleek_us": 182.27,
+        "speedup_vs_eager": 0.75,
+        "speedup_vs_compile": 0.75,
+        "regs": 38,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      },
+      {
+        "level": "L1",
+        "task": "log_softmax",
+        "fastkernels_baseline": "L1.softmax.LogSoftmax",
+        "shape": "[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 6,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.0625,
+        "baseline_eager_us": 124.93,
+        "baseline_compile_us": 134.14,
+        "sleek_us": 171.01,
+        "speedup_vs_eager": 0.73,
+        "speedup_vs_compile": 0.78,
+        "regs": 40,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      },
+      {
+        "level": "L1",
+        "task": "gelu",
+        "fastkernels_baseline": "L1.gelu.GELU",
+        "shape": "[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 2,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 1.5e-05,
+        "baseline_eager_us": 90.11,
+        "baseline_compile_us": 133.62,
+        "sleek_us": 90.62,
+        "speedup_vs_eager": 0.99,
+        "speedup_vs_compile": 1.47,
+        "regs": 40,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      },
+      {
+        "level": "L1",
+        "task": "silu",
+        "fastkernels_baseline": "L1.silu.SiLU",
+        "shape": "[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 2,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.0,
+        "baseline_eager_us": 91.14,
+        "baseline_compile_us": 134.14,
+        "sleek_us": 91.6,
+        "speedup_vs_eager": 0.99,
+        "speedup_vs_compile": 1.46,
+        "regs": 37,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      },
+      {
+        "level": "L1",
+        "task": "linear_matmul",
+        "fastkernels_baseline": "L1.linear.Matmul",
+        "shape": "[2048, 4096]x[4096, 4096]",
+        "dtype": "bfloat16",
+        "dsl_lines": 3,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.0,
+        "baseline_eager_us": 755.71,
+        "baseline_compile_us": 827.39,
+        "sleek_us": 762.88,
+        "speedup_vs_eager": 0.99,
+        "speedup_vs_compile": 1.08,
+        "regs": 168,
+        "stack_bytes": 0,
+        "fence_lint": "pass"
+      },
+      {
+        "level": "L1",
+        "task": "dense_attention_causal",
+        "fastkernels_baseline": "L1.dense_attention.DenseAttention(auto)",
+        "shape": "[2, 2048, 16, 128]",
+        "dtype": "bfloat16",
+        "dsl_lines": 4,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.000488,
+        "baseline_eager_us": 515.07,
+        "baseline_compile_us": 564.22,
+        "sleek_us": 625.66,
+        "speedup_vs_eager": 0.82,
+        "speedup_vs_compile": 0.9,
+        "regs": 255,
+        "stack_bytes": 0,
+        "fence_lint": "pass"
+      },
+      {
+        "level": "L2",
+        "task": "swiglu_mlp",
+        "fastkernels_baseline": "L2.swiglu_mlp.SwiGLUMlp",
+        "shape": "[2048, 2048->5632->2048]",
+        "dtype": "bfloat16",
+        "dsl_lines": 9,
+        "correct": true,
+        "matched_ratio": 1.0,
+        "max_abs_err": 0.015625,
+        "baseline_eager_us": 1675.26,
+        "baseline_compile_us": 1721.34,
+        "sleek_us": 1628.16,
+        "speedup_vs_eager": 1.03,
+        "speedup_vs_compile": 1.06,
+        "regs": 38,
+        "stack_bytes": 0,
+        "fence_lint": "vacuous"
+      }
+    ]
+  }
+}

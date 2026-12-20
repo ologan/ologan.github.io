@@ -308,7 +308,8 @@ Sleek checks both sides of a port:
 <div class="callout">
   <p>
     <strong>Porting kernels to Blackwell or Rubin?</strong> Write to
-    <a href="mailto:hello@ologan.com">hello@ologan.com</a> to test cross-card qualification on a kernel, or start with
+    <a href="mailto:hello@ologan.com">hello@ologan.com</a> to test cross-card qualification on a kernel, inspect our
+    reproducible <a href="/benchmarks/">Benchmarks</a>, or start with
     the <a href="/docs/ptx/">PTX checks documentation</a>. See <a href="/acknowledgements/">Acknowledgements</a> for
     the open-source projects, standards, and research Sleek builds on.
   </p>

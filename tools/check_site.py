@@ -144,6 +144,7 @@ def main() -> int:
         "fonts/ibm-plex-mono-400-normal-latin.woff2",
         "blog/index.xml",
         "sleek/index.html",
+        "benchmarks/index.html",
         "docs/index.html",
         "policy/index.html",
         "company/index.html",

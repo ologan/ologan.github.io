@@ -23,6 +23,10 @@ buildFuture = true
     url = "/sleek/"
     weight = 10
   [[menus.main]]
+    name = "Benchmarks"
+    url = "/benchmarks/"
+    weight = 15
+  [[menus.main]]
     name = "Docs"
     url = "/docs/"
     weight = 20
