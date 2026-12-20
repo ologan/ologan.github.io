@@ -24,12 +24,49 @@ dropping pinned tensors every step -- that design is brilliant. Re-allocating a 
 The cost shows up when your tensor sits just past a power-of-two boundary, or when shapes vary across steps. Here is
 what we measured on our RTX 5070 Ti workstation (`PyTorch 2.13.0+cu130` vs Sleek, touching every 4 KiB page):
 
-| requested size | PyTorch `pin_memory=True` RSS | PyTorch after `del` | Sleek `pin_memory=True` RSS | Sleek after `del` |
-|---|---|---|---|---|
-| 17 MiB | 33.87 MiB (1.99x) | 33.88 MiB (cached) | 17.13 MiB (1.01x) | 0.13 MiB |
-| 65 MiB | 128.00 MiB (1.97x) | 128.00 MiB (cached) | 65.00 MiB (1.00x) | 0.00 MiB |
-| 130 MiB | 256.32 MiB (1.97x) | 256.32 MiB (cached) | 130.00 MiB (1.00x) | 0.00 MiB |
-| 260 MiB | 512.04 MiB (1.97x) | 512.04 MiB (cached) | 260.00 MiB (1.00x) | 0.00 MiB |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th class="num">Requested<br><span class="th-unit">(MiB)</span></th>
+      <th class="num">PyTorch pinned<br>RSS <span class="th-unit">(MiB)</span></th>
+      <th class="num">PyTorch<br>after <code>del</code></th>
+      <th class="num">Sleek pinned<br>RSS <span class="th-unit">(MiB)</span></th>
+      <th class="num">Sleek<br>after <code>del</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="num"><strong>17</strong></td>
+      <td class="num cell-warn-2">33.87 <span class="cmp-note">(1.99&times;)</span></td>
+      <td class="num cell-bad-1">{{< no "33.88 MiB" "cached" >}}</td>
+      <td class="num cell-good-2">17.13 <span class="cmp-note">(1.01&times;)</span></td>
+      <td class="num cell-good-2">{{< yes "0.13 MiB" >}}</td>
+    </tr>
+    <tr>
+      <td class="num"><strong>65</strong></td>
+      <td class="num cell-warn-2">128.00 <span class="cmp-note">(1.97&times;)</span></td>
+      <td class="num cell-bad-1">{{< no "128.00 MiB" "cached" >}}</td>
+      <td class="num cell-good-2">65.00 <span class="cmp-note">(1.00&times;)</span></td>
+      <td class="num cell-good-3">{{< yes "0.00 MiB" >}}</td>
+    </tr>
+    <tr>
+      <td class="num"><strong>130</strong></td>
+      <td class="num cell-warn-2">256.32 <span class="cmp-note">(1.97&times;)</span></td>
+      <td class="num cell-bad-1">{{< no "256.32 MiB" "cached" >}}</td>
+      <td class="num cell-good-2">130.00 <span class="cmp-note">(1.00&times;)</span></td>
+      <td class="num cell-good-3">{{< yes "0.00 MiB" >}}</td>
+    </tr>
+    <tr>
+      <td class="num"><strong>260</strong></td>
+      <td class="num cell-warn-2">512.04 <span class="cmp-note">(1.97&times;)</span></td>
+      <td class="num cell-bad-1">{{< no "512.04 MiB" "cached" >}}</td>
+      <td class="num cell-good-2">260.00 <span class="cmp-note">(1.00&times;)</span></td>
+      <td class="num cell-good-3">{{< yes "0.00 MiB" >}}</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 And if you already hold a pageable CPU tensor and call `t.pin_memory()`, both frameworks allocate a second buffer and
 copy into it, so both copies briefly coexist in host RAM. To avoid that peak in either framework, allocate pinned up
@@ -44,11 +81,30 @@ the exact byte count and `cuMemFreeHost` on drop (deferred only if a CUDA graph 
 That means Sleek uses 1.00x the bytes you asked for and returns them immediately -- **and it is ~6,600x slower if you
 allocate and drop pinned tensors in a tight loop**:
 
-| 16 MiB pinned buffer pattern (median of 20) | time |
-|---|---|
-| PyTorch `torch.empty(..., pin_memory=True)` + `del` | 0.003 ms (3 us, cached) |
-| Sleek `sleek.empty(..., pin_memory=True)` + `del` | 19.963 ms (driver alloc + free) |
-| Sleek pre-allocated pinned buffer reused (`buf[:]`) | 0.017 ms (17 us, zero driver calls) |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>16 MiB pinned buffer pattern <span class="th-unit">(median of 20)</span></th>
+      <th class="num">Time <span class="th-unit">(ms)</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>PyTorch <code>torch.empty(..., pin_memory=True)</code> + <code>del</code></td>
+      <td class="num cell-good-3">{{< yes "0.003" "3 us, cached" >}}</td>
+    </tr>
+    <tr>
+      <td>Sleek <code>sleek.empty(..., pin_memory=True)</code> + <code>del</code></td>
+      <td class="num cell-bad-2">{{< no "19.963" "driver alloc + free" >}}</td>
+    </tr>
+    <tr>
+      <td>Sleek pre-allocated pinned buffer reused (<code>buf[:]</code>)</td>
+      <td class="num cell-good-2">{{< yes "0.017" "17 us, zero driver calls" >}}</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 If your shapes change on every iteration and you want an allocator to hide that for you, PyTorch's caching allocators
 are the right tool. Sleek is built for the opposite case: fixed-shape loops where you allocate buffers once, reuse
@@ -110,10 +166,35 @@ For contiguous pageable CPU-to-GPU copies of **8 MiB or larger**, Sleek automati
 reusable **128 MiB** (`8 x 16 MiB`) page-locked staging pool in Rust, overlapping 4 CPU copy threads with DMA. You
 never pin the source tensor at all:
 
-| host-to-device copy (median of 7, RTX 5070 Ti) | PyTorch pageable | Sleek pageable (staged) | PyTorch pinned | Sleek pinned |
-|---|---|---|---|---|
-| 64 MiB | 9.06 ms (7.40 GB/s) | 7.59 ms (8.84 GB/s) | 4.74 ms (14.16 GB/s) | 4.71 ms (14.26 GB/s) |
-| 128 MiB | 17.69 ms (7.59 GB/s) | 12.29 ms (10.92 GB/s) | 9.42 ms (14.25 GB/s) | 9.38 ms (14.32 GB/s) |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th class="num">Payload<br><span class="th-unit">(MiB)</span></th>
+      <th class="num">PyTorch pageable<br><span class="th-unit">(ms / GB/s)</span></th>
+      <th class="num">Sleek pageable<br><span class="th-unit">(staged)</span></th>
+      <th class="num">PyTorch pinned<br><span class="th-unit">(ms / GB/s)</span></th>
+      <th class="num">Sleek pinned<br><span class="th-unit">(ms / GB/s)</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="num"><strong>64</strong></td>
+      <td class="num">9.06 <span class="cmp-note">(7.40 GB/s)</span></td>
+      <td class="num cell-good-1">7.59 <span class="cmp-note">(8.84 GB/s)</span></td>
+      <td class="num">4.74 <span class="cmp-note">(14.16 GB/s)</span></td>
+      <td class="num cell-good-1">4.71 <span class="cmp-note">(14.26 GB/s)</span></td>
+    </tr>
+    <tr>
+      <td class="num"><strong>128</strong></td>
+      <td class="num">17.69 <span class="cmp-note">(7.59 GB/s)</span></td>
+      <td class="num cell-good-2">12.29 <span class="cmp-note">(10.92 GB/s)</span></td>
+      <td class="num">9.42 <span class="cmp-note">(14.25 GB/s)</span></td>
+      <td class="num cell-good-1">9.38 <span class="cmp-note">(14.32 GB/s)</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Pinned-to-GPU hits the same PCIe ceiling in both (~14.3 GB/s). For pageable copies, Sleek's fixed 128 MiB ring is up
 to 44% faster than the driver's pageable path while capping pinned staging RAM at 128 MiB regardless of payload size.

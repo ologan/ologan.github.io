@@ -75,14 +75,63 @@ self-contained opportunities stood out clearly enough to backport cleanly onto u
 
 Measured directly on upstream `flash_attn.cute` (`b4a674a0`) in same-session interleaved B200 and B300 runs:
 
-| shape (`B, T, Hq/Hkv, D`) | B200 [PR #3402](https://github.com/Dao-AILab/flash-attention/pull/3402) (`head_major`) | B200 [PR #3403](https://github.com/Dao-AILab/flash-attention/pull/3403) (`fp16 dQ`) | B200 combined | B300 combined |
-|---|---:|---:|---:|---:|
-| `1, 4096, 32/8, 128` causal | +4.3 % | +4.1 % | **+11.6 %** | **+11.9 %** |
-| `1, 8192, 32/8, 128` causal | +4.5 % | +4.6 % | **+10.6 %** | **+11.5 %** |
-| `1, 8192, 16/16, 128` causal | +6.4 % | +4.8 % | **+13.2 %** | **+12.4 %** |
-| `1, 8192, 32/8, 64` causal | +7.4 % | +3.6 % | **+12.3 %** | **+11.8 %** |
-| `4, 2048, 32/8, 128` causal | **+21.4 %** | +5.0 % | **+27.3 %** | **+28.8 %** |
-| `1, 8192, 16/16, 128` dense | 99.9 % (no-op) | +4.8 % | **+4.8 %** | **+7.0 %** |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Shape<br><span class="th-unit">B, T, Hq/Hkv, D</span></th>
+      <th class="num">B200 <a href="https://github.com/Dao-AILab/flash-attention/pull/3402">PR #3402</a><br><span class="th-unit">head_major</span></th>
+      <th class="num">B200 <a href="https://github.com/Dao-AILab/flash-attention/pull/3403">PR #3403</a><br><span class="th-unit">fp16 dQ</span></th>
+      <th class="num">B200<br>combined</th>
+      <th class="num">B300<br>combined</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>1, 4096, 32/8, 128</code> causal</td>
+      <td class="num cell-good-1">+4.3 %</td>
+      <td class="num cell-good-1">+4.1 %</td>
+      <td class="num cell-good-2">+11.6 %</td>
+      <td class="num cell-good-2">+11.9 %</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>1, 8192, 32/8, 128</code> causal</td>
+      <td class="num cell-good-1">+4.5 %</td>
+      <td class="num cell-good-1">+4.6 %</td>
+      <td class="num cell-good-2">+10.6 %</td>
+      <td class="num cell-good-2">+11.5 %</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>1, 8192, 16/16, 128</code> causal</td>
+      <td class="num cell-good-1">+6.4 %</td>
+      <td class="num cell-good-1">+4.8 %</td>
+      <td class="num cell-good-2">+13.2 %</td>
+      <td class="num cell-good-2">+12.4 %</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>1, 8192, 32/8, 64</code> causal</td>
+      <td class="num cell-good-1">+7.4 %</td>
+      <td class="num cell-good-1">+3.6 %</td>
+      <td class="num cell-good-2">+12.3 %</td>
+      <td class="num cell-good-2">+11.8 %</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>4, 2048, 32/8, 128</code> causal</td>
+      <td class="num cell-good-3">+21.4 %</td>
+      <td class="num cell-good-1">+5.0 %</td>
+      <td class="num cell-good-3">+27.3 %</td>
+      <td class="num cell-good-3">+28.8 %</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>1, 8192, 16/16, 128</code> dense</td>
+      <td class="num">99.9 % <span class="cmp-note">(no-op)</span></td>
+      <td class="num cell-good-1">+4.8 %</td>
+      <td class="num cell-good-1">+4.8 %</td>
+      <td class="num cell-good-1">+7.0 %</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 ## Where Sleek's generated FA4 stands on B200 and B300
 

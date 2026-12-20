@@ -4,7 +4,7 @@ slug: "triangle-attention-on-sleek"
 date: 2026-12-22
 draft: false
 wave: 5
-description: "Zero-copy 5-D Triangle Attention in 25 lines of Sleek: **1.58x-1.85x faster** on a 16 GB RTX 5070 Ti (no OOM at S = 2048), fused `dBias`, verified on **B200 & B300 for 7 cents**."
+description: "Zero-copy 5-D Triangle Attention in 25 lines: **1.58x-1.85x faster** on a 16 GB RTX 5070 Ti (no OOM at S = 2048), fused `dBias`, verified on **B200 & B300 for 7 cents**."
 tags: ["blackwell", "attention", "modal", "pytorch"]
 ---
 **AlphaFold 2, AlphaFold 3, OpenFold, Boltz, and Chai-1 -- the deep learning models used to predict the
@@ -16,9 +16,150 @@ operation takes 25 lines, adds `0.0 MiB` of extra VRAM, runs `1.58x-1.85x` faste
 a desktop RTX 5070 Ti, and compiles offline on CPU to a zero-spill, deterministic forward + 3-kernel
 `tcgen05` backward with fused `dBias` that qualifies live on both B200 and B300 for 7 cents.**
 
-## The 5-D pair-bias and mask trap
+## On a 16 GB desktop GPU: 1.58x-1.85x faster, no OOM at `S = 2048`
 
-In NVIDIA's `cuequivariance_torch.triangle_attention` API, the tensors are 5-D:
+Before diving into how it works, here is the full NVIDIA `cuequivariance_torch.triangle_attention`
+workload (`q/k/v: (B, N, H, S, D)` BF16, shared 5-D FP32 pair `bias: (B, 1, H, S, S)`, and ragged
+per-row boolean `mask: (B, N, 1, 1, S)`) measured on a consumer **NVIDIA GeForce RTX 5070 Ti 16 GB**
+(`sm_120a`, `B = 1, H = 4, D = 64`; `regs = 248`, `stack_bytes = 0`, `fence_lint = pass`, plus explicit
+all-masked-row zero-NaN check). Every shape below passes within `rel_l2 = 2.32e-3..2.42e-3` against
+exact FP32 SDPA:
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Shape<br><span class="th-unit">N &times; S</span></th>
+      <th class="num">Unexpanded<br>bias <span class="th-unit">(MiB)</span></th>
+      <th class="num">PyTorch SDPA<br>extra <span class="th-unit">(MiB)</span></th>
+      <th class="num">Sleek<br>extra <span class="th-unit">(MiB)</span></th>
+      <th class="num">Sleek<br>total <span class="th-unit">(MiB)</span></th>
+      <th class="num">Sleek<br><span class="th-unit">(ms)</span></th>
+      <th class="num">PyTorch SDPA<br><span class="th-unit">(ms)</span></th>
+      <th class="num">Speedup</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>32 &times; 256</code></td>
+      <td class="num">1.0</td>
+      <td class="num">+20</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">17.1</td>
+      <td class="num">0.23</td>
+      <td class="num">0.16</td>
+      <td class="num cell-warn-2">0.71&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>64 &times; 512</code></td>
+      <td class="num">4.0</td>
+      <td class="num cell-warn-1">+144</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">68.5</td>
+      <td class="num">0.79</td>
+      <td class="num">1.25</td>
+      <td class="num cell-good-2">1.58&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>128 &times; 512</code></td>
+      <td class="num">4.0</td>
+      <td class="num cell-warn-1">+288</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">133.1</td>
+      <td class="num">1.43</td>
+      <td class="num">2.48</td>
+      <td class="num cell-good-2">1.74&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>256 &times; 512</code></td>
+      <td class="num">4.0</td>
+      <td class="num cell-warn-1">+576</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">262.1</td>
+      <td class="num">2.70</td>
+      <td class="num">4.88</td>
+      <td class="num cell-good-3">1.81&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>512 &times; 512</code></td>
+      <td class="num">4.0</td>
+      <td class="num cell-warn-2">+1,152</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">520.2</td>
+      <td class="num">5.24</td>
+      <td class="num">9.70</td>
+      <td class="num cell-good-3">1.85&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>64 &times; 1024</code></td>
+      <td class="num">16.0</td>
+      <td class="num cell-warn-1">+544</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">145.1</td>
+      <td class="num">2.56</td>
+      <td class="num">4.43</td>
+      <td class="num cell-good-2">1.73&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>256 &times; 1024</code></td>
+      <td class="num">16.0</td>
+      <td class="num cell-warn-2">+2,176</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">532.2</td>
+      <td class="num">9.79</td>
+      <td class="num">17.44</td>
+      <td class="num cell-good-3">1.78&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>512 &times; 1024</code></td>
+      <td class="num">16.0</td>
+      <td class="num cell-warn-2">+4,352</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">1,048.5</td>
+      <td class="num">19.44</td>
+      <td class="num">34.99</td>
+      <td class="num cell-good-3">1.80&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>256 &times; 2048</code></td>
+      <td class="num">64.0</td>
+      <td class="num cell-bad-1">+8,448</td>
+      <td class="num cell-good-1">{{< yes "+0.0" >}}</td>
+      <td class="num">1,096.5</td>
+      <td class="num">68.66</td>
+      <td class="num">76.98</td>
+      <td class="num cell-good-1">1.12&times;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>512 &times; 2048</code></td>
+      <td class="num">64.0</td>
+      <td class="num cell-bad-2">{{< no "OOM" "needs 16 GiB" >}}</td>
+      <td class="num cell-good-2">{{< yes "+0.0" >}}</td>
+      <td class="num cell-good-3"><strong>2,129.0</strong><br><span class="cmp-note">13.4% of 16 GB</span></td>
+      <td class="num cell-good-2"><strong>137.93</strong></td>
+      <td class="num cell-bad-2">{{< no "OOM" >}}</td>
+      <td class="num cell-good-3">{{< yes "fits" >}}</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+Three things stand out on this 16 GB card:
+
+- **Faster *and* zero-copy.** Across realistic MSA/pair sizes (`N = 64..512`, `S = 512..1024`), Sleek
+  is **`1.58x-1.85x` faster** than PyTorch SDPA's minimum-memory BF16 mask path (`expand + masked_fill +
+  SDPA`) while keeping `bias` in full FP32 and adding **`+0.0 MiB`** of extra VRAM.
+- **No OOM cliff at `S = 2048`.** At `(1, 512, 4, 2048, 64)`, PyTorch SDPA throws
+  `torch.cuda.OutOfMemoryError` trying to allocate `16,384 MiB` for the BF16 mask alone (and would need
+  `32,768 MiB` in FP32). Sleek completes the exact same workload in **`2,129 MiB` total VRAM** -- just
+  `13.4%` of a 16 GB desktop GPU.
+- **Visible hardware physics.** Through `S = 1024`, the unexpanded FP32 `bias` (`4-16 MiB`) fits inside
+  RTX 5070 Ti's `48 MiB` L2 cache, sustaining `25-28 TF/s`. At `S = 2048`, `bias` grows to `64 MiB` and
+  spills into GDDR7 (`16 TF/s`) -- whereas B200 and B300 carry `126.5 MiB` L2.
+
+## Why PyTorch OOMs -- and how Sleek avoids every copy in 25 lines
+
+In Triangle Attention, the inputs are 5-D:
 
 ```text
 q, k, v : (B, N, H, S, D)      # e.g. B=1, N=512 residues, H=4 heads, S=2048, D=64
@@ -26,23 +167,14 @@ bias    : (B, 1, H, S, S)      # FP32 pair bias shared across all N rows (64.0 M
 mask    : (B, N, 1, 1, S)      # per-row boolean key mask (1.0 MiB)
 ```
 
-Notice the sizes: `bias` is only `4.0 MiB` at `S = 512` (`64.0 MiB` at `S = 2048`), and `mask` is at
-most `1.0 MiB`.
-
-If you fold `(B, N)` into the batch dimension and call `torch.nn.functional.scaled_dot_product_attention`,
-PyTorch expects a 4-D `(B*N, H, S, S)` `attn_mask`. Because `bias` is shared across `N` while `mask`
-varies per `N`, combining them (`bias.expand(...).masked_fill(~mask, -inf)`) unavoidably materialises a
-full `(B*N, H, S, S)` tensor in HBM:
-
-- At `N = 256, S = 512`: `4.0 MiB` expands into **`512 MiB` in BF16** (`1,024 MiB` in FP32).
-- At `N = 512, S = 1024`: `16.0 MiB` expands into **`4,096 MiB` in BF16** (`8,192 MiB` in FP32).
-- At `N = 512, S = 2048`: `64.0 MiB` expands into **`16,384 MiB` in BF16** (**`32,768 MiB` in FP32**)
-  -- an immediate `OutOfMemoryError` on a 16 GB desktop GPU before a single forward pass finishes.
-
-## One integer divisor, one 1-byte key mask, zero copies in VRAM
+When you fold `(B, N)` into the batch axis for `torch.nn.functional.scaled_dot_product_attention`,
+PyTorch expects a single 4-D `(B*N, H, S, S)` `attn_mask`. Because `bias` is shared across `N` while
+`mask` varies per `N`, combining them (`bias.expand(...).masked_fill(~mask, -inf)`) forces a full
+`(B*N, H, S, S)` copy in HBM -- turning a `64 MiB` bias and `1 MiB` mask into `16 GiB` in BF16 (or
+`32 GiB` in FP32).
 
 Sleek's attention compiler (`AttentionVariant(score_bias=True, key_mask=True, score_bias_grad=True)`)
-takes both 5-D tensors natively with zero copies:
+reads both 5-D tensors natively with zero copies:
 
 1. **`score_bias (B, 1, H, S_q, S_kv)`**: at launch Sleek passes one integer scalar, `sb_b_div = N`,
    and indexes `score_bias[b // sb_b_div, h, q, k]` on the fly inside the score epilogue (keeping full
@@ -116,54 +248,86 @@ Every promise on that screen is checked mechanically on CPU before launch: `0 B`
 spills, `sleek-ptx` `fence_lint = pass`, and an exact `float64` `var.backward_oracle(...,
 return_d_score_bias=True)` you can run on a laptop.
 
-## Local RTX 5070 Ti (16 GB): 1.58x-1.85x faster, `+0.0 MiB` extra VRAM, no OOM at `S = 2048`
-
-Measured on a consumer **NVIDIA GeForce RTX 5070 Ti 16 GB** (`sm_120a`, BF16 `q/k/v`, FP32 5-D `bias`,
-ragged boolean 5-D `mask`, verified against exact FP32 SDPA reference; `regs = 248`, `stack_bytes = 0`,
-`fence_lint = pass`, plus explicit all-masked-row zero-NaN check):
-
-| Shape `(B, N, H, S, D)` | Unexpanded `bias` | PyTorch SDPA Extra VRAM (BF16) | Sleek Extra VRAM | Sleek Total VRAM | Sleek Latency | PyTorch SDPA Latency | Speedup | `rel_l2` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `(1, 32, 4, 256, 64)` | `1.0 MiB` | `+20.0 MiB` | **`+0.0 MiB`** | `17.1 MiB` | `229.8 us` | `163.1 us` | `0.71x` | `2.36e-3` |
-| `(1, 64, 4, 512, 64)` | `4.0 MiB` | `+144.0 MiB` | **`+0.0 MiB`** | `68.5 MiB` | `791.7 us` | `1,252.7 us` | **`1.58x`** | `2.32e-3` |
-| `(1, 128, 4, 512, 64)` | `4.0 MiB` | `+288.0 MiB` | **`+0.0 MiB`** | `133.1 MiB` | `1,425.8 us` | `2,478.4 us` | **`1.74x`** | `2.41e-3` |
-| `(1, 256, 4, 512, 64)` | `4.0 MiB` | `+576.0 MiB` | **`+0.0 MiB`** | `262.1 MiB` | `2,702.0 us` | `4,877.2 us` | **`1.81x`** | `2.42e-3` |
-| `(1, 512, 4, 512, 64)` | `4.0 MiB` | `+1,152.0 MiB` | **`+0.0 MiB`** | `520.2 MiB` | `5,243.7 us` | `9,701.7 us` | **`1.85x`** | `2.36e-3` |
-| `(1, 64, 4, 1024, 64)` | `16.0 MiB` | `+544.0 MiB` | **`+0.0 MiB`** | `145.1 MiB` | `2,562.5 us` | `4,428.3 us` | **`1.73x`** | `2.41e-3` |
-| `(1, 256, 4, 1024, 64)` | `16.0 MiB` | `+2,176.0 MiB` | **`+0.0 MiB`** | `532.2 MiB` | `9,793.9 us` | `17,439.5 us` | **`1.78x`** | `2.37e-3` |
-| `(1, 512, 4, 1024, 64)` | `16.0 MiB` | `+4,352.0 MiB` | **`+0.0 MiB`** | `1,048.5 MiB` | `19,443.2 us` | `34,987.9 us` | **`1.80x`** | `2.38e-3` |
-| `(1, 256, 4, 2048, 64)` | `64.0 MiB` | `+8,448.0 MiB` | **`+0.0 MiB`** | `1,096.5 MiB` | `68,656.2 us` | `76,982.2 us` | **`1.12x`** | `2.37e-3` |
-| `(1, 512, 4, 2048, 64)` | `64.0 MiB` | **OOM** (`16,384 MiB` BF16) | **`+0.0 MiB`** | **`2,129.0 MiB`** | **`137,930.6 us`** | **OOM** | -- | `2.36e-3` |
-
-Three things stand out on this 16 GB card:
-
-- **Faster *and* zero-copy.** Across realistic MSA/pair sizes (`N = 64..512`, `S = 512..1024`), Sleek
-  is **`1.58x-1.85x` faster** than PyTorch SDPA's minimum-memory BF16 mask path (`expand + masked_fill +
-  SDPA`) while keeping `bias` in full FP32 and adding **`+0.0 MiB`** of extra VRAM.
-- **No OOM cliff at `S = 2048`.** At `(1, 512, 4, 2048, 64)`, PyTorch SDPA throws
-  `torch.cuda.OutOfMemoryError` trying to allocate `16,384 MiB` for the BF16 mask alone (and would need
-  `32,768 MiB` in FP32). Sleek completes the exact same workload in **`2,129 MiB` total VRAM** -- just
-  `13.4%` of a 16 GB desktop GPU.
-- **Visible hardware physics.** Through `S = 1024`, the unexpanded FP32 `bias` (`4-16 MiB`) fits inside
-  RTX 5070 Ti's `48 MiB` L2 cache, sustaining `25-28 TF/s`. At `S = 2048`, `bias` grows to `64 MiB` and
-  spills into GDDR7 (`16 TF/s`) -- whereas B200 and B300 carry `126.5 MiB` L2.
-
 ## Live B200 and B300: fused `dBias`, `key_mask`, and `D = 128` at `0 B` spills
 
 Beyond forward-only pair bias, real structure-prediction training needs three harder pieces: fused
 `dBias` gradient reduction, zero-copy per-`N` `key_mask`, and spill-free `D = 128`
-`BlockMask + score_bias` backward. All three compile to `0 B` local-memory spills and are verified live
-on both **NVIDIA B200** and **NVIDIA B300 SXM6 AC** using **one single `sm_100f` bundle** compiled
-offline on CPU (`$0.00`) and executed unchanged on both cards:
+`BlockMask + score_bias` backward. All three compile to **`0 B` local-memory spills across all four
+stages** (`fwd`, `preprocess`, `main_bwd`, `dq_postprocess`) and are verified live on both **NVIDIA
+B200** and **NVIDIA B300 SXM6 AC** using **one single `sm_100f` bundle** compiled offline on CPU
+(`$0.00`) and executed unchanged on both cards:
 
-| Pipeline (CUDA-graph timed) | GPU | Forward | 3-Kernel Backward | Combined Fwd + Bwd | `dBias` `rel_l2` | `STACK` (all 4 stages) |
-|---|---|---:|---:|---:|---:|---:|
-| `tri_attn_5d_km_dbias_d64` (`B=64, H=4, S=512, D=64`) | **NVIDIA B200** | **`339.0 us`** (`50.7 TF/s`) | **`229.7 us`** (`+45.2 us` for `dBias`) | `560.4 us` | `1.87e-4` | **`0 B`** |
-| `tri_attn_5d_km_dbias_d64` (`B=64, H=4, S=512, D=64`) | **NVIDIA B300** | **`324.8 us`** (`52.9 TF/s`) | **`221.2 us`** (`+43.3 us` for `dBias`) | `537.5 us` | `1.87e-4` | **`0 B`** |
-| `tri_attn_5d_km_nobgrad_d64` (`B=64, H=4, S=512, D=64`) | **NVIDIA B200** | `339.7 us` | `184.5 us` (`232.8 TF/s`) | `515.3 us` | -- | **`0 B`** |
-| `tri_attn_5d_km_nobgrad_d64` (`B=64, H=4, S=512, D=64`) | **NVIDIA B300** | `324.6 us` | `177.9 us` (`241.5 TF/s`) | `493.9 us` | -- | **`0 B`** |
-| `flex_d128_bm_sb_dbias_2cta` (`B=2, Hq=8, Hkv=2, S=1024, D=128`) | **NVIDIA B200** | **`222.8 us`** | **`194.0 us`** | `409.6 us` | `6.65e-4` | **`0 B`** |
-| `flex_d128_bm_sb_dbias_2cta` (`B=2, Hq=8, Hkv=2, S=1024, D=128`) | **NVIDIA B300** | **`217.0 us`** | **`186.4 us`** | `397.2 us` | `6.65e-4` | **`0 B`** |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Pipeline<br><span class="th-unit">CUDA-graph timed</span></th>
+      <th>GPU</th>
+      <th class="num">Forward<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">3-Kernel Bwd<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">Combined<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">dBias<br><span class="th-unit">rel_l2</span></th>
+      <th class="num">Stack<br><span class="th-unit">4 stages</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>tri_attn_5d_km_dbias_d64</code><br><span class="cmp-note"><code>B=64, H=4, S=512, D=64</code></span></td>
+      <td class="nowrap"><strong>B200</strong></td>
+      <td class="num"><strong>339.0</strong><br><span class="cmp-note">50.7 TF/s</span></td>
+      <td class="num cell-good-1"><strong>229.7</strong><br><span class="cmp-note">+45.2 for dBias</span></td>
+      <td class="num">560.4</td>
+      <td class="num cell-good-1">1.87e-4</td>
+      <td class="num cell-good-2">{{< yes "0 B" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>tri_attn_5d_km_dbias_d64</code><br><span class="cmp-note"><code>B=64, H=4, S=512, D=64</code></span></td>
+      <td class="nowrap"><strong>B300</strong></td>
+      <td class="num"><strong>324.8</strong><br><span class="cmp-note">52.9 TF/s</span></td>
+      <td class="num cell-good-2"><strong>221.2</strong><br><span class="cmp-note">+43.3 for dBias</span></td>
+      <td class="num">537.5</td>
+      <td class="num cell-good-1">1.87e-4</td>
+      <td class="num cell-good-2">{{< yes "0 B" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>tri_attn_5d_km_nobgrad_d64</code><br><span class="cmp-note"><code>B=64, H=4, S=512, D=64</code></span></td>
+      <td class="nowrap"><strong>B200</strong></td>
+      <td class="num">339.7</td>
+      <td class="num cell-good-2"><strong>184.5</strong><br><span class="cmp-note">232.8 TF/s</span></td>
+      <td class="num">515.3</td>
+      <td class="num">&mdash;</td>
+      <td class="num cell-good-2">{{< yes "0 B" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>tri_attn_5d_km_nobgrad_d64</code><br><span class="cmp-note"><code>B=64, H=4, S=512, D=64</code></span></td>
+      <td class="nowrap"><strong>B300</strong></td>
+      <td class="num">324.6</td>
+      <td class="num cell-good-3"><strong>177.9</strong><br><span class="cmp-note">241.5 TF/s</span></td>
+      <td class="num">493.9</td>
+      <td class="num">&mdash;</td>
+      <td class="num cell-good-2">{{< yes "0 B" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>flex_d128_bm_sb_dbias_2cta</code><br><span class="cmp-note"><code>B=2, Hq=8, Hkv=2, S=1024, D=128</code></span></td>
+      <td class="nowrap"><strong>B200</strong></td>
+      <td class="num"><strong>222.8</strong></td>
+      <td class="num cell-good-1"><strong>194.0</strong></td>
+      <td class="num">409.6</td>
+      <td class="num cell-good-1">6.65e-4</td>
+      <td class="num cell-good-3">{{< yes "0 B" "was 120 B" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>flex_d128_bm_sb_dbias_2cta</code><br><span class="cmp-note"><code>B=2, Hq=8, Hkv=2, S=1024, D=128</code></span></td>
+      <td class="nowrap"><strong>B300</strong></td>
+      <td class="num"><strong>217.0</strong></td>
+      <td class="num cell-good-2"><strong>186.4</strong></td>
+      <td class="num">397.2</td>
+      <td class="num cell-good-1">6.65e-4</td>
+      <td class="num cell-good-3">{{< yes "0 B" "was 120 B" >}}</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Key takeaways from live silicon:
 
@@ -205,13 +369,56 @@ kernels.
 
 Sleek flips that cost curve by splitting **development** from **data-centre qualification**:
 
-| Stage | Where it runs | Measured time | Measured cost | What it proves |
-|---|---|---:|---:|---|
-| Algebraic contract + `float64` `fwd/bwd` oracle | Laptop / workstation CPU | `< 2 s` | **`$0.00`** | Exact `o, lse, dq, dk, dv, dBias` maths & zero-NaN empty rows |
-| Offline `sm_100f` AOT compile + `0 B` spill + `fence_lint` | Laptop / workstation CPU | `~16 s` | **`$0.00`** | Zero local-memory spills & barrier soundness across all 4 kernels |
-| Local `bias + key_mask` forward & OOM-boundary testing (`S` up to `2048`) | Desktop RTX 5070 Ti 16 GB (`~$750` one-time) | `0.79 ms` (`N=64, S=512`) to `137.9 ms` (`N=512, S=2048`) | **`$0.00`** incremental | Live GPU accuracy (`rel_l2 ~ 2.3e-3`), zero-copy VRAM fit (`2.1 GiB` vs PyTorch OOM) |
-| Live B200 qualification (all 3 pipelines, 17 oracle checks + CUDA-graph timing) | Modal **NVIDIA B200** (`$0.0021/s` = `$7.56/hr`) | `16.05 s` billed (`2.22 s` GPU) | **`$0.0337`** | Live `sm_100f` silicon verification + B200 timing |
-| Live B300 qualification (exact same `sm_100f` `.so`, zero recompile) | Modal **NVIDIA B300** (`$0.0025/s` = `$9.00/hr`) | `15.04 s` billed (`2.26 s` GPU) | **`$0.0376`** | Cross-generation B300 verification + bit-identical digests |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Stage</th>
+      <th>Hardware</th>
+      <th class="num">Measured<br>time</th>
+      <th class="num">Measured<br>cost</th>
+      <th>What it proves</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Algebraic contract + <code>float64</code> <code>fwd/bwd</code> oracle</td>
+      <td>Laptop / workstation CPU</td>
+      <td class="num">&lt; 2 s</td>
+      <td class="num cell-good-3">{{< yes "$0.00" >}}</td>
+      <td>Exact <code>o, lse, dq, dk, dv, dBias</code> maths &amp; zero-NaN empty rows</td>
+    </tr>
+    <tr>
+      <td>Offline <code>sm_100f</code> AOT compile + <code>0 B</code> spill + <code>fence_lint</code></td>
+      <td>Laptop / workstation CPU</td>
+      <td class="num">~16 s</td>
+      <td class="num cell-good-3">{{< yes "$0.00" >}}</td>
+      <td>Zero local-memory spills &amp; barrier soundness across all 4 kernels</td>
+    </tr>
+    <tr>
+      <td>Local <code>bias + key_mask</code> forward &amp; OOM sweep (<code>S</code> up to 2048)</td>
+      <td>Desktop RTX 5070 Ti 16 GB<br><span class="cmp-note">~$750 one-time</span></td>
+      <td class="num">0.79&ndash;137.9 ms<br><span class="cmp-note">N=64..512, S=512..2048</span></td>
+      <td class="num cell-good-3">{{< yes "$0.00" "incremental" >}}</td>
+      <td>Live GPU accuracy (<code>rel_l2 ~ 2.3e-3</code>), zero-copy VRAM fit (2.1 GiB vs PyTorch OOM)</td>
+    </tr>
+    <tr>
+      <td>Live B200 qualification (3 pipelines, 17 oracle checks + timing)</td>
+      <td>Modal <strong>NVIDIA B200</strong><br><span class="cmp-note">$0.0021/s = $7.56/hr</span></td>
+      <td class="num">16.05 s billed<br><span class="cmp-note">2.22 s GPU</span></td>
+      <td class="num cell-good-2">{{< yes "$0.0337" >}}</td>
+      <td>Live <code>sm_100f</code> silicon verification + B200 timing</td>
+    </tr>
+    <tr>
+      <td>Live B300 qualification (same <code>sm_100f</code> <code>.so</code>, zero recompile)</td>
+      <td>Modal <strong>NVIDIA B300</strong><br><span class="cmp-note">$0.0025/s = $9.00/hr</span></td>
+      <td class="num">15.04 s billed<br><span class="cmp-note">2.26 s GPU</span></td>
+      <td class="num cell-good-2">{{< yes "$0.0376" >}}</td>
+      <td>Cross-generation B300 verification + bit-identical digests</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Look at how narrow the gap is between a desk GPU and a `$40,000` server card for everyday development:
 

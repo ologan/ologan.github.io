@@ -99,11 +99,46 @@ Here is what that exact 3-kernel batch measured on a live Modal NVIDIA B200 (`sm
 built `0.1.0` wheels -- zero PyTorch, zero remote CuTe DSL compiler, **11.0 seconds wall time, `$0.0231`
 total GPU bill**:
 
-| kernel (`sm_100f`) | oracle pass | `max_abs_err` | B200 median | local memory | deterministic |
-|---|---:|---:|---:|---:|---:|
-| `rms_norm_bf16` | true | `0.006692` | `8.432 us` | `0 B` | true |
-| `residual_add_bf16` | true | `0.0` | `7.744 us` | `0 B` | true |
-| `bf16_gemm` (`1024^3`, `tcgen05`) | true | `0.03088` | `16.384 us` | `0 B` | true |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Kernel <span class="th-unit">(sm_100f)</span></th>
+      <th class="num">Oracle</th>
+      <th class="num">max_abs_err</th>
+      <th class="num">B200 median<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">Local<br>memory</th>
+      <th class="num">Deterministic</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>rms_norm_bf16</code></td>
+      <td class="num cell-good-1">{{< yes "pass" >}}</td>
+      <td class="num">0.006692</td>
+      <td class="num"><strong>8.432</strong></td>
+      <td class="num cell-good-1">{{< yes "0 B" >}}</td>
+      <td class="num cell-good-1">{{< yes "yes" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>residual_add_bf16</code></td>
+      <td class="num cell-good-1">{{< yes "pass" >}}</td>
+      <td class="num cell-good-2">0.0</td>
+      <td class="num"><strong>7.744</strong></td>
+      <td class="num cell-good-1">{{< yes "0 B" >}}</td>
+      <td class="num cell-good-1">{{< yes "yes" >}}</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>bf16_gemm</code> <span class="cmp-note">(1024&sup3;, tcgen05)</span></td>
+      <td class="num cell-good-1">{{< yes "pass" >}}</td>
+      <td class="num">0.03088</td>
+      <td class="num"><strong>16.384</strong></td>
+      <td class="num cell-good-1">{{< yes "0 B" >}}</td>
+      <td class="num cell-good-1">{{< yes "yes" >}}</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 All three Schema-3 verification records stamped cleanly from the remote B200 verdicts.
 
