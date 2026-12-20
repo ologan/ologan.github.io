@@ -19,13 +19,13 @@ linting with zero dependencies, you can install **`sleek-ptx`** on its own:
   </thead>
   <tbody>
     <tr>
-      <td><code>ologan-sleek</code><span class="pkg-ver">0.1.0</span></td>
+      <td><code>ologan-sleek</code><span class="pkg-ver">0.1.1</span></td>
       <td><code>sleek</code></td>
-      <td>3.15 MB</td>
-      <td>Rust/PyO3 runtime, Schema-3 records, CuTe DSL generator, FlexAttention, Modal <code>.so</code> runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
+      <td>3.23 MB</td>
+      <td>Rust/PyO3 runtime, Schema-3 records, CuTe DSL generator, FlexAttention, static-slab autograd, bundled Agent Skills, Modal <code>.so</code> runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
     </tr>
     <tr>
-      <td><code>sleek-ptx</code><span class="pkg-ver">0.1.0</span></td>
+      <td><code>sleek-ptx</code><span class="pkg-ver">0.1.1</span></td>
       <td><code>sleek_ptx</code><br><code>sleek-ptx</code></td>
       <td>30 KB</td>
       <td>Standalone static PTX sync checker and fingerprinter (pure Python, stdlib only).</td>
@@ -69,10 +69,24 @@ pip install "ologan-sleek[all]"
 Verify from the command line without touching a GPU:
 
 ```bash
+sleek --version
 sleek doctor --no-gpu
 sleek explain bf16_gemm --target sm_100f
 sleek audit path/to/kernel.ptx --target sm_100f
 ```
+
+## Agent Skills
+
+`ologan-sleek` bundles two Agent Skills (`sleek-kernels` and `sleek-autograd-runtime`) version-locked to your installed wheel:
+
+```bash
+sleek skills install             # installs into .agents/skills/ (default)
+sleek skills install --claude    # installs into .claude/skills/
+sleek skills install --all       # installs into both .agents/skills/ and .claude/skills/
+sleek skills install --global    # installs into user home (~/.agents/skills/ or ~/.claude/skills/)
+```
+
+You can also install them directly from GitHub via `npx skills add ologan/sleek`.
 
 Or build wheels locally (see [Building wheels](/docs/building-wheels/)) and install from `dist/`:
 

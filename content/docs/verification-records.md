@@ -11,7 +11,7 @@ compiled kernel cannot launch through the guarded host unless a matching Schema-
 
 ## What a Record Proves
 
-Each JSON record under `baselines/<target>/<program>.json` (and bundled inside the `sleek` `0.1.0` wheel under
+Each JSON record under `baselines/<target>/<program>.json` (and bundled inside the `ologan-sleek` `0.1.1` wheel under
 `_dsl_data/`) captures:
 
 | Field | Meaning |

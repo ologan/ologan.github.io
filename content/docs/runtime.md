@@ -16,7 +16,9 @@ What it gives you:
   - `cpu` &mdash; host NumPy arrays (page-locked when `pin_memory=True`).
   - `meta` &mdash; shapes, dtypes, and strides only, with zero memory allocated.
 - **DLPack** both ways, without copies: torch, NumPy, and kernels compiled with the CuTe DSL take Sleek tensors, and
-  Sleek takes torch's and NumPy's.
+  Sleek takes torch's and NumPy's. `sleek.from_dlpack(obj)` honours producer `DLPACK_FLAG_BITMASK_READ_ONLY` flags and
+  automatically marks tensors with `requires_grad=True` read-only by default (preventing silent PyTorch autograd
+  version-counter corruption; pass `readonly=False` only when intentionally mutating a writable buffer).
 - **Streams, events, and CUDA graphs** (`sleek.cuda`): explicit stream control, zero-overhead kernel binding
   (`PreparedCall` / `CEntryBatch`), graph upload and batched replay (`replay_n`), plus native L2 persistence and
   cluster-occupancy queries.
@@ -76,8 +78,10 @@ integer array of the same byte width (`uint16` or `uint8`). Calling `.numpy()` r
 silent conversion, and `.view(dtype)` reinterprets bits of the same width.
 
 An operation that would need a kernel Sleek does not have raises `NoKernelError` instead of doing something slow: a
-dtype conversion on the device, a copy between two strided layouts that is not a 2-D pitched copy, gathering with an
-index tensor. Do such work in your own kernel, or on the host with NumPy, where you can see it.
+dtype conversion on the device, a copy between two strided layouts that is not a 2-D pitched copy, a non-contiguous
+device `reshape()`, or gathering with an index tensor. Calling `bool(tensor)` on a CUDA tensor raises `TypeError`
+(preventing hidden device-to-host syncs), and `bool(tensor)` on a multi-element host tensor raises `RuntimeError`. Do
+such work in your own kernel, or on the host with NumPy, where you can see it.
 
 The `meta` device has shapes, dtypes, and strides and no memory, for checking a layout before anything is allocated:
 
@@ -114,8 +118,10 @@ assert y.cpu().numpy().tolist() == list(range(8))
 
 `sleek.cuda.graph` captures what the block issues into a `CUDAGraph`; `replay()` runs it again on the current stream.
 A graph keeps alive every tensor its work touches, so dropping your references cannot free memory a replay still uses.
-Allocating during a capture raises `CaptureError` (allocate first, then capture); frees during a capture wait for its
-end.
+Allocating, compiling an uncached kernel (`sleek.compile` / `sleek.hosted`), or performing synchronous host/device
+transfers (`cpu()`, `item()`, `tolist()`, `numpy(force=True)`, or synchronous `copy_()`) during a capture raises
+`CaptureError` (allocate, warm up, and transfer before capturing, or use pinned memory with `non_blocking=True`);
+frees during a capture wait for its end.
 
 ```python
 # Needs a GPU
@@ -141,6 +147,13 @@ arguments once so calls launch with zero Python conversion overhead. `CUDAGraph.
 replay launch latency, while `l2_persist_window(...)` and GPC-aware `max_active_clusters(cm, cn)` expose Blackwell
 hardware controls directly from Rust.
 
+To keep captured graphs inspectable rather than opaque blobs, wrap logical stages in
+`with sleek.cuda.graph_region(name):` during capture: `g.regions`, `g.explain()`, and `g.to_dict()` report exact node ranges per region
+(via `cuStreamGetCaptureInfo_v2`) alongside `private_pool_bytes = 0`, `g.debug_dot("step.dot", verbose=True)` exports
+the Graphviz topology via `cuGraphDebugDotPrint`, and optional NVTX markers (`sleek.cuda.nvtx_range`) bridge
+automatically to `nvtx` or `libnvToolsExt.so.1` for `nsys --cuda-graph-trace=node`. Set `SLEEK_LINEINFO=1` during kernel
+compilation to forward `CUTE_DSL_LINEINFO=1` for Nsight Compute (`ncu`) source correlation.
+
 ## Static-slab autograd
 
 <div class="zone-row">{{< zone "cpu" "Trace & precompile: Local CPU" >}} {{< zone "gpu" "Train: Local GPU" >}} {{< zone "remote" "Train: Modal B200 / B300" >}}</div>
@@ -150,14 +163,14 @@ hardware controls directly from Rust.
 - **Static VRAM slab &amp; checkpointing:**
   - `ag.Trainer` and pure-functional `value_and_grad` pack all activations into one liveness-planned device slab
     (`76.1%`&ndash;`80.6%` VRAM savings on 1&ndash;2 layer causal Transformers).
-  - The full forward, backward, and optimizer step captures into a single CUDA graph.
+  - The full forward, backward, and optimiser step captures into a single CUDA graph.
   - `ag.checkpoint` recomputes selected subgraphs during backward, cutting peak slab VRAM a further `60%` on 4-layer
     Transformers (`39/39` bit-exact across B200 and B300).
 - **Fused Blackwell ops:**
   - **Attention:** 2-CTA `tcgen05` FlashAttention (forward + deterministic 3-kernel backward).
   - **Norms, activations &amp; loss:** `layer_norm`, `rms_norm`, `swiglu`, `softmax`, `rope`, `transpose`, `cross_entropy`.
   - **Embeddings:** `embedding` with deterministic `ex.segsum` backward.
-- **Optimizer &amp; gradient accumulation:**
+- **Optimiser &amp; gradient accumulation:**
   - 100% CUDA-graph-capturable `AdamW` with global `max_grad_norm` clipping and `cosine_lr`.
   - Static-arena `micro_steps` gradient accumulation with zero per-step allocations.
 - **Offline CPU cross-compilation:**
@@ -261,21 +274,23 @@ assert arena.view("grad", "w1").shape == (32, 8)
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 (no GPU required)" >}}</div>
 
 Inside `sleek.memory_plan.planning(device)`, every request for GPU memory returns a planned tensor at an address that
-is not memory, and the plan records the request, its caller, and its lifetime: the peak of a program is known before a
-byte is allocated, and without a GPU. `device` describes the GPU planned for (`memory_plan.device_record()` reads it
-on a machine that has one).
+is not memory, and the plan records the request, its caller, its active `sleek.cuda.graph_region`, and its lifetime:
+the peak of a program is known before a byte is allocated, and without a GPU. `device` describes the GPU planned for
+(`memory_plan.device_record()` reads exact numbers on a GPU host, or pick a nominal Blackwell preset via
+`memory_plan.device_preset("b200" | "b300" | "rtx6000pro" | "rtx5090" | "rtx5070ti")` on a laptop CPU). Inspect
+headroom and regions with `plan.by_region()`, `plan.summary()`, and `plan.explain()`.
 
 ```python
 import sleek
 from sleek import memory_plan
 
-gpu = {"name": "a planned GPU", "major": 12, "minor": 0, "total_memory": 16 << 30, "multi_processor_count": 70,
-       "L2_cache_size": 48 << 20, "max_threads_per_multi_processor": 1536, "shared_memory_per_block_optin": 101376,
-       "warp_size": 32, "clock_rate": 2482000}
-with memory_plan.planning(gpu) as plan:
-    a = sleek.empty(1000, dtype=sleek.float32, device="cuda")
-    b = sleek.zeros(256, 4, dtype=sleek.bfloat16, device="cuda")
+with memory_plan.planning(memory_plan.device_preset("b200")) as plan:
+    with sleek.cuda.graph_region("weights"):
+        a = sleek.empty(1000, dtype=sleek.float32, device="cuda")
+    with sleek.cuda.graph_region("activations"):
+        b = sleek.zeros(256, 4, dtype=sleek.bfloat16, device="cuda")
 assert plan.peak_bytes == 1000 * 4 + 256 * 4 * 2
+assert plan.summary()["fits"] and plan.summary()["cuda_graph_private_pool_bytes"] == 0
 ```
 
 ## Timing
@@ -294,5 +309,5 @@ rounds. A candidate that allocates during capture is reported with an error and 
 | `NoKernelError` | An operation on a GPU tensor that Sleek has no kernel for |
 | `CudaError` | A driver call that failed; `args` is `(message, driver error name, code)` |
 | `OutOfMemoryError` | A `CudaError` for GPU or page-locked host memory exhaustion |
-| `CaptureError` | Something not allowed while a CUDA graph is captured (allocation) |
+| `CaptureError` | Something not allowed while a CUDA graph is captured (allocation, synchronous host/device copy, or uncached kernel compilation) |
 | `sleek.io.FlatFileError` | A flat file whose header, names, dtypes, shapes, or size are not as they must be |

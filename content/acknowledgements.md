@@ -75,7 +75,7 @@ external framework dependencies.
 ### Rust, PyO3, Maturin &amp; uv
 
 Sleek's native runtime (`sleek._native`) is written in [Rust](https://www.rust-lang.org/) using
-[PyO3](https://pyo3.rs/) and packaged with [Maturin](https://www.maturin.rs/) into a 3.15 MB `0.1.0` `abi3` wheel that loads
+[PyO3](https://pyo3.rs/) and packaged with [Maturin](https://www.maturin.rs/) into a 3.23 MB `0.1.1` `abi3` wheel that loads
 `libcuda.so.1` dynamically at run time &mdash; requiring no CUDA toolkit to build or install.
 [uv](https://docs.astral.sh/uv/) makes multi-package development environments and wheel testing fast and reproducible.
 

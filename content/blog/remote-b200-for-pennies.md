@@ -3,6 +3,7 @@ title: "Verify and benchmark on B200 and B300 for pennies: sleek CLI and sleek.r
 slug: "remote-b200-for-pennies"
 date: 2026-12-21
 draft: false
+wave: 3
 description: "Compile Blackwell kernels once locally on CPU into a content-addressed `.so` cache, lint PTX statically, and execute on local GPU (**$0.00**) or Modal B200/B300 for pennies (**$0.0231** for a 3-kernel batch)."
 tags: ["blackwell", "modal", "cli", "runtime"]
 ---
@@ -95,8 +96,8 @@ for v in sess.verdicts:
 To run the exact same script locally with zero changes, swap `"modal:B200"` to `"local"`.
 
 Here is what that exact 3-kernel batch measured on a live Modal NVIDIA B200 (`sm_100f`, 148 SMs) using the freshly
-built `public` `0.1.0` wheels -- zero PyTorch, zero remote CuTe DSL compiler, **11.0 seconds wall time, `$0.0231`
-total GPU bill** (`R40-L1`):
+built `0.1.0` wheels -- zero PyTorch, zero remote CuTe DSL compiler, **11.0 seconds wall time, `$0.0231`
+total GPU bill**:
 
 | kernel (`sm_100f`) | oracle pass | `max_abs_err` | B200 median | local memory | deterministic |
 |---|---:|---:|---:|---:|---:|

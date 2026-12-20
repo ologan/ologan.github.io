@@ -4,7 +4,7 @@
     <div class="hero-copy">
       <div class="hero-kicker">NVIDIA Blackwell &middot; BSD-3-Clause</div>
       <h1>The lightweight, fast PyTorch alternative.</h1>
-      <p class="hero-lead">A 3.15&nbsp;MB verified GPU stack for NVIDIA Blackwell.</p>
+      <p class="hero-lead">A 3.23&nbsp;MB verified GPU stack for NVIDIA Blackwell.</p>
       <ul class="hero-points">
         <li>5-line fused GEMM &amp; FlexAttention kernels</li>
         <li>Static PTX fence auditing</li>
@@ -47,8 +47,8 @@ variant = <span class="t-fn">AttentionVariant</span>(
     mask_mod=<span class="t-kw">lambda</span> q, k, h, h_q: (k &lt; <span class="t-num">256</span>) | (k &lt;= q),
 )
 fn = sleek.<span class="t-fn">compile</span>(variant)            <span class="t-dim"># CPU AOT .so &middot; 0 B stack &middot; fwd + symbolic bwd</span>
-bm = <span class="t-fn">prefix_lm_block_mask</span>(B=<span class="t-num">2</span>, H=<span class="t-num">8</span>, T=<span class="t-num">4096</span>, prefix_len=<span class="t-num">256</span>, block_q=<span class="t-num">256</span>, block_kv=<span class="t-num">128</span>)
-out, lse = <span class="t-fn">fn</span>(q, k, v, block_mask=bm)  <span class="t-dim"># accepts sleek.Tensor or CUDA torch.Tensor</span></code></pre>
+bm = <span class="t-fn">prefix_lm_block_mask</span>(<span class="t-num">256</span>, <span class="t-num">4096</span>, batch=<span class="t-num">2</span>, heads=<span class="t-num">8</span>, q_block_size=<span class="t-num">256</span>, kv_block_size=<span class="t-num">128</span>)
+out, lse = <span class="t-fn">fn</span>(q, k, v, block_mask=bm, return_lse=<span class="t-kw">True</span>)  <span class="t-dim"># accepts sleek.Tensor or CUDA torch.Tensor</span></code></pre>
     <div class="code-frame-foot">
       <span>Works standalone or inside <code>torch.compile(fullgraph=True)</code> with zero graph breaks.</span>
       <a href="/docs/guides/first-kernel/">First kernel guide &rarr;</a>

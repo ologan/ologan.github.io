@@ -3,6 +3,7 @@ title: "Memory without a caching allocator: pin_memory=True, staging pools and C
 slug: "memory-without-a-caching-allocator"
 date: 2026-12-19
 draft: false
+wave: 3
 description: "Why PyTorch's `pin_memory=True` takes up to **2× host RAM** (`3 us` cached reuse for dynamic shapes), and why Sleek bets on exact `cuMemHostAlloc`, a **128 MiB** H2D staging ring, and CPU memory plans."
 tags: ["pytorch", "memory", "runtime", "blackwell"]
 ---

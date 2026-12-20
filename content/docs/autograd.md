@@ -104,9 +104,18 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
   (no global tape, no monkey-patched tensor wrappers).
 - `SlabPlan` computes exact birth and death intervals for every transient activation and packs non-overlapping buffers
   into **one contiguous VRAM slab** (`76–81%` smaller than naive unpacked buffers on 1–2 layer causal Transformers).
-- Wrapping a block in `ag.checkpoint(fn, *args)` frees its internal activations immediately after the block's forward
-  pass and rematerializes only the intermediates actually needed by backward &mdash; trimming peak slab VRAM a further
-  `60%` on a 4-layer Transformer (`16.79 MB` vs. `41.98 MB`).
+- Label source-aligned regions with `with ag.region(name, recompute=...):` or wrap blocks in
+  `ag.checkpoint(fn, *args, name=..., recompute=True)` to free internal activations immediately after the block's
+  forward pass and rematerialise only the intermediates actually needed by backward (with automatic early-stop pruning
+  and nested `recompute=False` save sub-regions, e.g. save attention while recomputing MLP) &mdash; trimming peak slab
+  VRAM a further `60%` on a 4-layer Transformer (`16.79 MB` vs. `41.98 MB`).
+- Call `step.liveness_report()` (or `tr.liveness_report()`) on CPU (`$0.00`) to see **why** every transient tensor stays
+  alive (`CHECKPOINT_INPUT`, `SAVED_FOR_BACKWARD`, `RECOMPUTE_TEMP`, `BACKWARD_GRAD`, `FWD_TEMP`), what drives peak
+  VRAM, how many ops early-stop pruning skipped, and automatic bloat warnings if a checkpoint keeps more boundary inputs
+  than it frees.
+- Predict a data-centre run on a laptop CPU with `ag.Trainer.plan_memory(..., device="b200")` &mdash; accounting for 100%
+  of bytes (parameters, gradients, static slabs, `AdamW` moments/master weights, accumulation arena, batch slots, and
+  `cuda_graph_private_pool_bytes = 0`).
 - To prove no live buffer is ever overwritten, `poison_freed=True` fills every freed slab slice with `0xFF` (`NaN`)
   immediately upon release and verifies `0`-bit diff against unpoisoned execution.
 
@@ -124,10 +133,26 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
 <div class="zone-row">{{< zone "gpu" "Local GPU · $0.00" >}} {{< zone "remote" "Remote · Modal B200 / B300" >}}</div>
 
 - `ag.Trainer` captures the entire training step &mdash; forward, backward, global `max_grad_norm` gradient clipping,
-  `cosine_lr`, and `AdamW` weight update &mdash; into a single `CUDAGraph`.
+  `cosine_lr`, and `AdamW` weight update &mdash; into a single `CUDAGraph`, automatically annotating each named region
+  (`fwd/layer_0`, `recompute/layer_0`, `bwd/layer_0`, `adamw_step`) in `CUDAGraph.regions`, `g.explain()`, Graphviz
+  `g.debug_dot("step.dot")`, and optional NVTX traces (`nsys --cuda-graph-trace=node`).
+- Call `tr.verify_graph_parity(batch)` to zero GPU output buffers between eager and captured replay and verify `0`-bit
+  diff without mutating weights, or `tr.runner.profile_regions()` to compare per-region CUDA-event latencies against
+  full-graph `replay_n`.
 - For `micro_steps > 1`, gradient accumulation reuses a static arena with zero allocations per micro-step.
 - `tr.save()` and `tr.load()` write and restore zero-pickle `.npz` checkpoints directly into the existing GPU buffers
   in place, so the captured `CUDAGraph` resumes with `0`-bit divergence and no recapture.
+
+## PyTorch footguns eliminated by design
+
+Because the training step is traced once on CPU into an immutable static graph before any GPU memory is allocated, common silent dynamic-autograd failures are either impossible structurally or caught immediately at trace time:
+
+- **No forgotten `zero_grad()` or `loss.item()` memory leaks:** `ag.Trainer` owns and overwrites its static gradient slabs every step (accumulation requires explicit `micro_steps=K`), returns plain Python `float` losses, and attaches no dynamic tape to tensors.
+- **No silent in-place history corruption or `eval()` / `no_grad()` split:** Traced `Var` handles are immutable SSA values (buffer reuse belongs exclusively to `SlabPlan`, verifiable with `poison_freed=True`), and training plans (`ag.Trainer`) stay separate from stateless compiled kernels.
+- **Disconnected parameters fail loudly:** `ag.Trainer` checks at trace time that every tensor in `params` contributes to the loss (opt out explicitly with `allow_unused_params=True`).
+- **No silent outer-product broadcasts:** `(N, 1) + (N,) -> (N, N)` raises `ValueError` at CPU trace time while standard bias/row broadcasts (`(M, N) + (N,) -> (M, N)`) remain allowed.
+- **No probabilities into `cross_entropy`:** Passing `ag.softmax(...)` or `ag.sigmoid(...)` into `ag.cross_entropy` (or its explicit alias `ag.cross_entropy_from_logits`) raises `ValueError` at CPU trace time instead of silently double-normalising.
+- **Replay-safe checkpointing &amp; stateless RNG:** Marking a custom op `ag.custom_vjp(..., deterministic=False)` refuses placement inside a `recompute=True` checkpoint region at CPU trace time unless wrapped in `recompute=False`. Guard Python side effects with `ag.is_recomputing()`, and derive region-independent randomness with stateless counter keys (`ag.rng_key`, `ag.fold_in`, `ag.split_key`).
 
 ## When to use which
 
@@ -162,6 +187,7 @@ def loss_fn(x, targets, w_head, **layer_params):
             mlp_block, h,
             layer_params[f"gamma_{i}"], layer_params[f"w_gate_{i}"],
             layer_params[f"w_up_{i}"], layer_params[f"w_down_{i}"],
+            name=f"layer_{i}",
         )
     return ag.cross_entropy(ag.linear(h, w_head), targets)
 
@@ -173,7 +199,8 @@ tr = ag.Trainer(
     warmup_steps=10, total_steps=1000, micro_steps=2,   # static-arena grad accum, 0 loop allocs
 )
 
-info = tr.summary()                                     # exact slab_peak_bytes known before step 0
+info = tr.summary()                                     # 100% VRAM breakdown + graph_pool == 0
+print(tr.liveness_report().explain())                   # why each transient tensor is alive at peak
 loss = tr.step([micro_batch_0, micro_batch_1])          # single CUDAGraph replay on GPU
 ckpt = tr.save("step.npz", meta={"step": tr.step_count})
 tr.load(ckpt)                                           # in-place restore, 0-bit CUDAGraph resume
@@ -187,7 +214,7 @@ Before ever touching a GPU, verify analytical gradients against central finite d
 
 ```python
 step = ag.value_and_grad(
-    mlp_block,
+    lambda x, gamma, w_gate, w_up, w_down: ag.mean_all(mlp_block(x, gamma, w_gate, w_up, w_down)),
     specs={"x": ((8, 16), "float32"), "gamma": ((16,), "float32"),
            "w_gate": ((32, 16), "float32"), "w_up": ((32, 16), "float32"), "w_down": ((16, 32), "float32")},
     argnums=(0, 1, 2, 3, 4),

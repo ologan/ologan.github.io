@@ -14,7 +14,7 @@ GeForce GPUs ({{< term "sm_120a" >}}) and B200 / B300 data-centre GPUs ({{< term
     <div class="metric-label"><code>sleek-ptx</code><br>wheel, stdlib only</div>
   </div>
   <div class="metric">
-    <div class="metric-val">3.15 MB</div>
+    <div class="metric-val">3.23 MB</div>
     <div class="metric-label"><code>ologan-sleek</code><br>wheel (runtime + compiler + CLI)</div>
   </div>
   <div class="metric">
@@ -81,15 +81,15 @@ interfaces may change.
   <tbody>
     <tr>
       <td><code>sleek</code> runtime &amp; records</td>
-      <td><span class="badge badge-ok">in place (0.1.0)</span> Tensors, DLPack, streams, events, CUDA graphs, flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
+      <td><span class="badge badge-ok">in place (0.1.1)</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA graphs, flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
     </tr>
     <tr>
       <td><code>sleek-ptx</code> checks</td>
-      <td><span class="badge badge-ok">in place (0.1.0)</span> <code>sleek-ptx lint</code>, <code>fingerprint</code>, <code>diff</code>, <code>sass</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
+      <td><span class="badge badge-ok">in place (0.1.1)</span> <code>sleek-ptx lint</code>, <code>fingerprint</code>, <code>diff</code>, <code>sass</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
     </tr>
     <tr>
       <td>Generator, CLI &amp; <code>sleek.remote</code></td>
-      <td><span class="badge badge-ok">in place (0.1.0)</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek</code> CLI, and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
+      <td><span class="badge badge-ok">in place (0.1.1)</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek</code> CLI with bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -104,7 +104,7 @@ interfaces may change.
 ## Zero-copy DLPack with PyTorch
 
 Sleek implements the {{< term "dlpack" >}} protocol both ways (`__dlpack__` and `sleek.from_dlpack`), without importing `torch`. Keep
-your training loop, dataloader, and optimizer in PyTorch, hand tensors into a Sleek-hosted kernel at zero copy, and
+your training loop, dataloader, and optimiser in PyTorch, hand tensors into a Sleek-hosted kernel at zero copy, and
 hand them straight back:
 
 {{< visual name="dlpack-bridge" num="4" caption="Zero-copy DLPack bridge sharing the same GPU memory buffer between PyTorch and Sleek without importing `torch`." >}}
@@ -114,7 +114,7 @@ import torch
 import sleek
 
 t = torch.randn(1024, 1024, device="cuda", dtype=torch.bfloat16)
-s = sleek.from_dlpack(t)       # zero-copy view over the same GPU buffer
+s = sleek.from_dlpack(t)       # zero-copy view over the same GPU buffer (auto read-only if t.requires_grad)
 # ... launch a verified kernel on sleek.cuda.current_stream() ...
 back = torch.from_dlpack(s)    # zero-copy back to PyTorch
 ```
@@ -153,11 +153,11 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
       <td class="cell-win">
         <div class="cmp-metric">
           <div class="cmp-num-row">
-            <span class="cmp-num cmp-num-win">3.15 MB</span>
-            <span class="bar-mult">1,580&times; smaller</span>
+            <span class="cmp-num cmp-num-win">3.23 MB</span>
+            <span class="bar-mult">1,543&times; smaller</span>
           </div>
           <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill cmp-mini-fill-win" style="width: 1.4%;"></span></div>
-          <span class="cmp-sub"><code>0.1.0</code> wheel &middot; 69 MB unpacked w/ <code>numpy</code> (72&times; smaller)<br>+354 MB with CuTe DSL compiler</span>
+          <span class="cmp-sub"><code>0.1.1</code> wheel &middot; 69 MB unpacked w/ <code>numpy</code> (72&times; smaller)<br>+354 MB with CuTe DSL compiler</span>
         </div>
       </td>
     </tr>

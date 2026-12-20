@@ -209,8 +209,17 @@ def main() -> int:
                 if frag not in parsed_pages[target].ids:
                     errors.append(f"{rel}: broken anchor {href!r} (no id={frag!r} in {target.relative_to(ROOT)})")
 
-    # 4. Blog cadence rule (max 1 published post per day)
+    # 4. Blog cadence rule (max 1 published post per day) & published source comment leak guard
     errors.extend(check_blog_cadence())
+    for md in sorted((ROOT / "content").rglob("*.md")):
+        raw_md = md.read_text(encoding="utf-8")
+        if re.search(r"(?m)^draft:\s*true\s*$", raw_md):
+            continue
+        for marker in ("Source draft:", "Owner, before this is published", "sleek-studies/", "Rewrite in your own words"):
+            if marker.lower() in raw_md.lower():
+                errors.append(
+                    f"{md.relative_to(ROOT)}: published Markdown contains internal editorial marker {marker!r} (would leak into public ologan.github.io)"
+                )
 
     # 5. CSS custom property integrity (no undefined var(--...))
     css_dir = ROOT / "assets" / "css"
