@@ -354,8 +354,10 @@ Two practical caveats are worth keeping front and centre:
    GeForce) ran native zero-copy forward while Sleek's 3-kernel `tcgen05` backward targeted
    data-centre Blackwell (`sm_100f` / `sm_103f`). Native `sm_120a` deterministic 3-kernel attention
    backward has since shipped (beating PyTorch `1.38×` on Triangle Attention backward on an RTX 5070
-   Ti), alongside the full `sleek.equivariance` suite (`triangle_multiplicative_update` and
-   `attention_pair_bias` forward + backward). You can still verify backward maths against Sleek's
+   Ti), alongside the companion [`sleek-experiments/cuequivariance`](https://github.com/ologan/sleek-experiments/tree/main/cuequivariance)
+   suite (`triangle_multiplicative_update`, `attention_pair_bias`, `spherical_harmonics`, and
+   `SegmentedTensorProduct` forward + backward, built strictly on public Sleek APIs). You can still
+   verify backward maths against Sleek's
    `float64` `backward_oracle(..., return_d_score_bias=True)` and check `0 B` spills +
    `fence_lint = pass` on CPU before qualifying on cloud B200/B300 (see [Benchmarks](/benchmarks/)
    and the [Changelog](/changelog/)).

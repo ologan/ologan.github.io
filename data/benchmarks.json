@@ -1,27 +1,27 @@
 {
   "schema": "sleek.release_benchmarks.v1",
-  "generated_utc": "2026-12-21T15:28:43Z",
-  "sleek_version": "0.1.3",
-  "git_sha": "b9570211",
+  "generated_utc": "2026-12-21T17:48:46Z",
+  "sleek_version": "0.1.4",
+  "git_sha": "ad3851de",
   "environment": {
     "python": "3.14.10",
     "numpy": "2.5.5",
-    "sleek_ptx": "0.1.3",
+    "sleek_ptx": "0.1.4",
     "cutlass_dsl": "4.9.0",
     "os": "Linux 7.3.9-300.fc45.x86_64 (x86_64)",
     "torch_imported_in_sleek_bench": false
   },
   "footprint_and_startup": {
-    "wheel_ologan_sleek_mb": 3.73,
+    "wheel_ologan_sleek_mb": 3.7,
     "wheel_sleek_ptx_kb": 35,
     "unpacked_sleek_numpy_mb": 66,
     "unpacked_sleek_cutlass_mb": 355,
     "reference_pytorch_stack_mb": 4983,
     "startup_ms": {
-      "import_sleek_ms": 37.7,
-      "import_sleek_cuda_ms": 68.7,
-      "import_sleek_ptx_ms": 70.2,
-      "import_sleek_tensor_numpy_ms": 171.7
+      "import_sleek_ms": 37.4,
+      "import_sleek_cuda_ms": 67.2,
+      "import_sleek_ptx_ms": 68.7,
+      "import_sleek_tensor_numpy_ms": 175.7
     }
   },
   "local_blackwell": {
@@ -33,16 +33,16 @@
         "name": "bf16_gemm (2048x2048x2048)",
         "shape": "2048x2048x2048",
         "dtype": "bfloat16",
-        "median_us": 191.46,
-        "tflops": 89.7,
+        "median_us": 192.8,
+        "tflops": 89.1,
         "repro": "sleek bench bf16_gemm --backend local --dims M=2048,N=2048,K=2048"
       },
       {
         "name": "bf16_gemm (4096x4096x4096)",
         "shape": "4096x4096x4096",
         "dtype": "bfloat16",
-        "median_us": 1409.56,
-        "tflops": 97.5,
+        "median_us": 1417.13,
+        "tflops": 97.0,
         "repro": "sleek bench bf16_gemm --backend local --dims M=4096,N=4096,K=4096"
       }
     ],
@@ -51,8 +51,8 @@
         "name": "sleek.attention Prefix-LM(256)+Softcap(30) D=64",
         "shape": "B=2, Hq=8, Hkv=2, T=2048, D=64",
         "dtype": "bfloat16",
-        "median_us": 158.3,
-        "effective_tflops": 58.1,
+        "median_us": 159.3,
+        "effective_tflops": 57.7,
         "regs": 240,
         "stack_bytes": 0,
         "fence_lint": "pass",
@@ -62,8 +62,8 @@
         "name": "sleek.attention Prefix-LM(256)+Softcap(30) D=128",
         "shape": "B=2, Hq=8, Hkv=2, T=2048, D=128",
         "dtype": "bfloat16",
-        "median_us": 288.46,
-        "effective_tflops": 62.1,
+        "median_us": 290.99,
+        "effective_tflops": 61.6,
         "regs": 242,
         "stack_bytes": 0,
         "fence_lint": "pass",
@@ -75,28 +75,28 @@
         "name": "ag.rms_norm (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 79.9,
+        "median_us": 80.72,
         "slab_kib": 18436.0
       },
       {
         "name": "ag.add_rms_norm fused (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 91.34,
+        "median_us": 93.5,
         "slab_kib": 22532.0
       },
       {
         "name": "ag.layer_norm (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 112.96,
+        "median_us": 114.77,
         "slab_kib": 18440.0
       },
       {
         "name": "ag.cross_entropy saved-LSE (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[256, 4096]",
         "dtype": "bfloat16",
-        "median_us": 87.71,
+        "median_us": 94.19,
         "slab_kib": 6145.2
       }
     ],
@@ -107,8 +107,8 @@
         "model_type": "llama",
         "weights_mib": 256.6,
         "decode_kernels_per_tok": 213,
-        "prefill_512_ms": 5.48,
-        "prefill_tok_s": 93431.0,
+        "prefill_512_ms": 5.53,
+        "prefill_tok_s": 92586.0,
         "decode_128_ms": 107.11,
         "decode_tok_s": 1195.0,
         "decode_ms_per_tok": 0.837
@@ -119,20 +119,20 @@
         "model_type": "llama4_text",
         "weights_mib": 267.5,
         "decode_kernels_per_tok": 138,
-        "prefill_512_ms": 4.04,
-        "prefill_tok_s": 126733.0,
-        "decode_128_ms": 87.62,
-        "decode_tok_s": 1460.9,
-        "decode_ms_per_tok": 0.685
+        "prefill_512_ms": 4.07,
+        "prefill_tok_s": 125799.0,
+        "decode_128_ms": 88.06,
+        "decode_tok_s": 1453.6,
+        "decode_ms_per_tok": 0.688
       }
     ],
     "parameterized_graphs": [
       {
         "name": "Rotating-pool BF16 TMA SwiGLU MLP (9 TMA patches, L2 flush)",
         "shape": "M=512, K=1024, F=2048",
-        "eager_us": 599.0,
-        "pg_us": 155.4,
-        "speedup_x": 3.85,
+        "eager_us": 600.8,
+        "pg_us": 156.5,
+        "speedup_x": 3.84,
         "bit_exact": true,
         "repro": "python scripts/run_release_benchmarks.py"
       }
@@ -423,42 +423,42 @@
   },
   "pytorch_head_to_head": {
     "torch_version": "2.13.0+cu130",
-    "import_torch_ms": 2346.3,
+    "import_torch_ms": 2371.0,
     "workloads": [
       {
         "workload": "Add+RMSNorm fwd+bwd (BF16)",
         "shape": "[2048, 1024]",
-        "sleek_us": 48.49,
-        "pytorch_eager_us": 44.48,
+        "sleek_us": 48.78,
+        "pytorch_eager_us": 44.67,
         "speedup_vs_eager": 0.92
       },
       {
         "workload": "SwiGLU fwd+bwd (BF16)",
         "shape": "[2048, 2048]",
-        "sleek_us": 68.06,
-        "pytorch_eager_us": 87.8,
-        "speedup_vs_eager": 1.29
+        "sleek_us": 70.82,
+        "pytorch_eager_us": 89.63,
+        "speedup_vs_eager": 1.27
       },
       {
         "workload": "Cross-Entropy from logits fwd+bwd (BF16)",
         "shape": "[512, 8192]",
-        "sleek_us": 15.56,
-        "pytorch_eager_us": 43.53,
+        "sleek_us": 15.64,
+        "pytorch_eager_us": 43.86,
         "speedup_vs_eager": 2.8
       },
       {
         "workload": "Causal GQA Attention fwd+bwd (BF16)",
         "shape": "B=2, Hq=8, Hkv=2, T=1024, D=128",
-        "sleek_us": 414.02,
-        "pytorch_eager_us": 300.28,
-        "speedup_vs_eager": 0.73
+        "sleek_us": 417.09,
+        "pytorch_eager_us": 307.77,
+        "speedup_vs_eager": 0.74
       },
       {
         "workload": "Triangle Attention zero-copy bias + fused dBias fwd+bwd (BF16)",
         "shape": "B=64, H=4, T=256, D=64",
-        "sleek_us": 748.43,
-        "pytorch_eager_us": 681.42,
-        "speedup_vs_eager": 0.91,
+        "sleek_us": 759.71,
+        "pytorch_eager_us": 686.83,
+        "speedup_vs_eager": 0.9,
         "sleek_peak_mib": 175.5,
         "pytorch_peak_mib": 245.1
       }

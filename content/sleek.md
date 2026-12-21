@@ -14,7 +14,7 @@ GeForce GPUs ({{< term "sm_120a" >}}) and B200 / B300 data-centre GPUs ({{< term
     <div class="metric-label"><code>sleek-ptx</code><br>wheel, stdlib only</div>
   </div>
   <div class="metric">
-    <div class="metric-val">3.73 MB</div>
+    <div class="metric-val">3.70 MB</div>
     <div class="metric-label"><code>ologan-sleek</code><br>wheel (runtime + compiler + CLI)</div>
   </div>
   <div class="metric">
@@ -81,15 +81,15 @@ interfaces may change.
   <tbody>
     <tr>
       <td><code>sleek</code> runtime &amp; records</td>
-      <td><span class="badge badge-ok">in place (0.1.3)</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
+      <td><span class="badge badge-ok">in place (0.1.4)</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
     </tr>
     <tr>
       <td><code>sleek-ptx</code> checks</td>
-      <td><span class="badge badge-ok">in place (0.1.3)</span> <code>sleek-ptx lint</code> (including <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
+      <td><span class="badge badge-ok">in place (0.1.4)</span> <code>sleek-ptx lint</code> (including <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
     </tr>
     <tr>
       <td>Generator, CLI &amp; <code>sleek.remote</code></td>
-      <td><span class="badge badge-ok">in place (0.1.3)</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek.attention</code> (fwd &amp; deterministic bwd + <code>PagedKVCache</code> + zero-copy <code>score_bias</code>/<code>dBias</code>), <code>sleek.equivariance</code>, <code>sleek.quant</code>, static-slab autograd (<code>linear_cross_entropy</code>, masterless BF16-SR <code>AdamW</code>, <code>StaticArenaOptimizer</code>), differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
+      <td><span class="badge badge-ok">in place (0.1.4)</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek.attention</code> (fwd &amp; deterministic bwd + <code>PagedKVCache</code> + zero-copy <code>score_bias</code>/<code>dBias</code>), <code>sleek.ptx</code>, <code>sleek.quant</code>, static-slab autograd (<code>linear_cross_entropy</code>, masterless BF16-SR <code>AdamW</code>, <code>StaticArenaOptimizer</code>), differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -153,11 +153,11 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
       <td class="cell-win">
         <div class="cmp-metric">
           <div class="cmp-num-row">
-            <span class="cmp-num cmp-num-win">3.73 MB</span>
+            <span class="cmp-num cmp-num-win">3.70 MB</span>
             <span class="bar-mult">1,336&times; smaller</span>
           </div>
           <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill cmp-mini-fill-win" style="width: 1.33%;"></span></div>
-          <span class="cmp-sub"><code>0.1.3</code> wheel &middot; 66 MB unpacked w/ <code>numpy</code> (75&times; smaller)<br>+354 MB with CuTe DSL compiler</span>
+          <span class="cmp-sub"><code>0.1.4</code> wheel &middot; 66 MB unpacked w/ <code>numpy</code> (75&times; smaller)<br>+354 MB with CuTe DSL compiler</span>
         </div>
       </td>
     </tr>

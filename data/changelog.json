@@ -1,9 +1,52 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.1.3",
-  "release_count": 4,
+  "latest_version": "0.1.4",
+  "release_count": 5,
   "releases": [
+    {
+      "version": "0.1.4",
+      "tag": "v0.1.4",
+      "date": "2026-12-21",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Promoted <code>sleek._ptx_runtime</code> to public Layer-2 <code>sleek.ptx</code> (<code>NativeKernel</code>, <code>compile_ptx_to_cubin</code>, <code>get_native_kernel</code>, <code>resolve_target</code>, <code>resolve_stream</code>, <code>find_ptxas</code>, <code>parse_ptxas_version</code>, <code>parse_ptxas_verbose</code>, <code>resolve_acf_provenance</code>, and reusable zero-spill PTX 8.8+ codegen helpers <code>f32_hex</code>, <code>emit_ld_elem</code>, <code>emit_st_elem</code>, <code>emit_warp_reduce_sum</code>, <code>emit_cta_reduce_sum_256</code>)."
+                },
+                {
+                  "html": "Added framework-preserving zero-<code>import torch</code> helpers <code>sleek.ptx.alloc_like</code> and <code>sleek.ptx.dtype_name</code> (deduplicating internal <code>_alloc_like</code> implementations in <code>_compile.py</code> and <code>paged_kv.py</code>) and re-exported <code>f32_to_bf16_u16</code> / <code>bf16_u16_to_f32</code> from <code>sleek.quant</code>."
+                }
+              ],
+              "html": "<strong>Public Layer-2 <code>sleek.ptx</code> Runtime &amp; <code>sleek.quant</code> BF16 Helpers (<code>python/sleek/ptx.py</code>, <code>python/sleek/quant.py</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Removed <code>sleek.equivariance</code>, <code>sleek.torch.{spherical_harmonics, segmented_tensor_product, triangle_multiplicative_update, attention_pair_bias}</code>, and <code>showcases/09-cuequivariance-blackwell/</code> from core <code>ologan-sleek</code> (cutting <code>sleek.torch</code> by 33% and keeping core focused on general-purpose Blackwell compilation, runtime, attention, and static-slab autograd)."
+                },
+                {
+                  "html": "Extracted the full clean-room Blackwell <code>cuEquivariance</code> suite (<code>spherical_harmonics</code>, <code>o3_clebsch_gordan</code>, <code>SegmentedTensorProduct</code> / <code>ChannelWiseTensorProduct</code>, <code>triangle_multiplicative_update</code>, <code>attention_pair_bias</code>, and optional <code>torch.library.custom_op</code> bindings) into standalone <code>ologan/sleek-experiments/cuequivariance/</code> built strictly on public <code>sleek.ptx</code> + <code>sleek.compile</code> APIs with zero private <code>sleek._*</code> imports."
+                }
+              ],
+              "html": "<strong>Extracted Domain-Specific <code>cuEquivariance</code> Suite Out of Core Sleek (<code>-5,983 LOC</code>):</strong>"
+            }
+          ],
+          "slug": "changed"
+        }
+      ],
+      "item_count": 2
+    },
     {
       "version": "0.1.3",
       "tag": "v0.1.3",

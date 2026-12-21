@@ -17,7 +17,7 @@ Run the torch-free Sleek release benchmark suite on any NVIDIA Blackwell GPU (`s
 Pass `--with-torch` in an environment with PyTorch to include the opt-in head-to-head `sleek.torch` comparison table:
 
 ```bash
-pip install "ologan-sleek[compile]>=0.1.3"
+pip install "ologan-sleek[compile]>=0.1.4"
 git clone https://github.com/ologan/sleek.git && cd sleek
 python scripts/run_release_benchmarks.py --out results/benchmarks/local.json
 ```
