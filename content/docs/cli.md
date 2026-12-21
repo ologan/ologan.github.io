@@ -54,6 +54,9 @@ All commands below accept `--dry-run` to estimate bundle size and worst-case USD
 | `SLEEK_DSL_BUILD` | Overrides the DSL build directory directly. |
 | `SLEEK_MODAL_MAX_USD` | Default hard USD spend cap for `--backend modal:...` when `--max-usd` is omitted (default `$0.50`). |
 | `SLEEK_AOT_OFFLINE` | Set to `1` to enforce offline `.so` cache execution only (refuses any runtime JIT compilation). |
+| `SLEEK_PTX_CUBIN_CACHE` | Directory path for caching precompiled pure-PTX `.cubin` + stats `.json` files used by `sleek.compile_ptx_to_cubin`. |
+| `SLEEK_PTX_OFFLINE` | Set to `1` to load pure-PTX cubins exclusively from `SLEEK_PTX_CUBIN_CACHE` without invoking `ptxas` (raises on cache miss). |
+| `SLEEK_PTXAS_ACF` | Path to a CompileIQ Advanced Controls File (`.acf`) forwarded to `ptxas --apply-controls=...`; its SHA-256 is folded into cache keys and toolchain provenance (missing paths fail loudly). |
 | `SLEEK_LINEINFO` | Set to `1` during kernel compilation to forward `CUTE_DSL_LINEINFO=1` for Nsight Compute (`ncu`) SASS/PTX source-line correlation. |
 | `SLEEK_DSL_BLOCK` | Optional comma-separated module names blocked from import (for example `SLEEK_DSL_BLOCK=torch` to assert zero PyTorch imports). |
 | `SLEEK_CPU_LIMIT` | Optional ceiling on parallel CPU worker processes during multi-program checks. |
@@ -63,4 +66,4 @@ All commands below accept `--dry-run` to estimate bundle size and worst-case USD
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · stdlib only" >}}</div>
 
-See [PTX checks](/docs/ptx/) for `sleek-ptx lint`, `sleek-ptx fingerprint`, `sleek-ptx diff`, and `sleek-ptx sass`.
+See [PTX checks](/docs/ptx/) for `sleek-ptx lint`, `sleek-ptx fingerprint`, `sleek-ptx diff`, `sleek-ptx sass` (including `--symbols`), and `sleek-ptx symbols`.

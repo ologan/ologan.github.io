@@ -22,11 +22,34 @@ B300 measurement had to run on rented Modal GPUs at `$0.0021/s` (B200) and `$0.0
 Here is the unedited Modal spend ledger for the entire FA4 effort (including B200 `ncu` profiling, B300 bring-up, and
 every failed run or timeout retry):
 
-| spend slice | what it covers | Modal spend |
-|---|---|---:|
-| Strictly FA4 & attention launches | fwd v2-v5.4, bwd v2.1-v2.6, B200 `ncu`, B300 zero-recompile & native `sm_103f`, upstream PR A/B | **$3.80** (`$3.7964`) |
-| All launches across the six FA4 engineering sprints | every FA4 run plus unrelated training/B300 smoke checks and three `$0.51`-`$0.61` timeout retries | **$4.55** (`$4.5455`) |
-| Every Modal launch across the full ten-sprint Blackwell cycle | all FA4 work plus MoE v2, 11 CODA kernels, `0`-refusal catalog stamps, and live B200 training | **$5.97** (`$5.9690`) |
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Spend slice</th>
+      <th>What it covers</th>
+      <th class="num">Modal spend</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Strictly FA4 &amp; attention launches</strong></td>
+      <td>fwd v2&ndash;v5.4, bwd v2.1&ndash;v2.6, B200 <code>ncu</code>, B300 zero-recompile &amp; native <code>sm_103f</code>, upstream PR A/B</td>
+      <td class="num cell-good-2"><strong>$3.80</strong><br><span class="cmp-note"><code>$3.7964</code></span></td>
+    </tr>
+    <tr>
+      <td><strong>All launches across the six FA4 engineering sprints</strong></td>
+      <td>every FA4 run plus unrelated training/B300 smoke checks and three <code>$0.51</code>&ndash;<code>$0.61</code> timeout retries</td>
+      <td class="num"><strong>$4.55</strong><br><span class="cmp-note"><code>$4.5455</code></span></td>
+    </tr>
+    <tr>
+      <td><strong>Every Modal launch across the full ten-sprint Blackwell cycle</strong></td>
+      <td>all FA4 work plus MoE v2, 11 CODA kernels, <code>0</code>-refusal catalogue stamps, and live B200 training</td>
+      <td class="num"><strong>$5.97</strong><br><span class="cmp-note"><code>$5.9690</code></span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 The reason the bill stayed around $4 is the same split we use everywhere in Sleek:
 
@@ -46,7 +69,7 @@ When you benchmark carefully with B200 `ncu`, you quickly see how close to the h
 FlashAttention-4 already is:
 
 - On `16k_mha_causal` forward, upstream `flash_attn.cute` achieved a **90.20 % L2 hit rate** (`331 GB/s` DRAM
-  traffic), whereas our `v5.3` pure head-fastest grid sat at 78.42 % (`684 GB/s`, 2.07x the DRAM traffic). Adding an
+  traffic), whereas our `v5.3` pure head-fastest grid sat at 78.42 % (`684 GB/s`, 2.07× the DRAM traffic). Adding an
   L2 head-group swizzle (`tcgen05.attn_l2_group=4`) closed that gap immediately (`+3.2 %` on B200; `+4.6 %` on B300
   to `1,455.2 TF/s`).
 - On `T=8192` pure-FP32 backward, upstream FA4's `dQ_reduce_ncol=8, sdQaccum_stage=4` 4-stage shared-memory ring
@@ -155,7 +178,7 @@ and B300 (`sm_100f` zero-recompile and native `sm_103f` `tcgen05.ld.red` + `KV_S
 
 ## Try the CPU checks locally right now
 
-With Sleek `0.1.0`, you can plan, Peled-POR verify, and audit Showcase 04 on any laptop with zero PyTorch and no
+With Sleek (`0.1.2`, originally verified on `0.1.0`), you can plan, Peled-POR verify, and audit Showcase 04 on any laptop with zero PyTorch and no
 GPU:
 
 ```console
@@ -163,6 +186,8 @@ $ SLEEK_DSL_BLOCK=torch python3 showcases/04-fa4-on-sleek/run.py --cpu-only
 ```
 
 For the underlying workflow -- CPU AOT `.so` caching, `$0.00` dry-run estimates, and hard-capped Modal runs -- see
-[B200 and B300 for pennies](/blog/remote-b200-for-pennies/), the
-[remote Modal guide](/docs/guides/remote-modal/), [verification records](/docs/guides/verification-records/), and
-[PTX checks](/docs/ptx/).
+[B200 and B300 for pennies](/blog/remote-b200-for-pennies/),
+[Zero-copy Triangle Attention on Blackwell](/blog/triangle-attention-on-sleek/) (built on the same Blackwell attention
+compiler), the [remote Modal guide](/docs/guides/remote-modal/),
+[verification records](/docs/guides/verification-records/), [PTX checks](/docs/ptx/), [Benchmarks](/benchmarks/), and
+the [Changelog](/changelog/).

@@ -1,0 +1,63 @@
+{{- $cl := hugo.Data.changelog -}}
+{{- if not $cl -}}
+<p class="cl-empty">No changelog data found. Run <code>make import-changelog</code> to populate <code>data/changelog.json</code>.</p>
+{{- else -}}
+<div class="cl-wrap">
+  <nav class="cl-jump" aria-label="Jump to release">
+    <span class="cl-jump-label">Releases ({{ $cl.release_count }})</span>
+    <div class="cl-jump-pills">
+      {{- range $idx, $rel := $cl.releases -}}
+      <a class="cl-pill{{ if eq $idx 0 }} cl-pill-latest{{ end }}" href="#v{{ $rel.version | urlize }}">
+        <span class="cl-pill-ver">{{ if $rel.tag }}{{ $rel.tag }}{{ else }}{{ $rel.version }}{{ end }}</span>
+        <span class="cl-pill-date">{{ $rel.date }}</span>
+      </a>
+      {{- end -}}
+    </div>
+  </nav>
+
+  {{- range $idx, $rel := $cl.releases -}}
+  <article class="cl-release" id="v{{ $rel.version | urlize }}">
+    <header class="cl-release-head">
+      <div class="cl-release-title-row">
+        <h2 class="cl-version">
+          {{- if $rel.tag }}{{ $rel.tag }}{{ else }}{{ $rel.version }}{{ end -}}
+        </h2>
+        {{- if eq $idx 0 -}}
+        <span class="cl-badge cl-badge-latest">Latest</span>
+        {{- end -}}
+        <time class="cl-date" datetime="{{ $rel.date }}">{{ $rel.date }}</time>
+      </div>
+      {{- if not $rel.unreleased -}}
+      <div class="cl-release-links">
+        <a href="https://github.com/ologan/sleek/releases/tag/{{ $rel.tag }}" target="_blank" rel="noopener noreferrer">GitHub tag</a>
+        <span class="cl-sep" aria-hidden="true">&middot;</span>
+        <a href="https://pypi.org/project/ologan-sleek/{{ $rel.version }}/" target="_blank" rel="noopener noreferrer">PyPI {{ $rel.version }}</a>
+      </div>
+      {{- end -}}
+    </header>
+
+    {{- range $sec := $rel.sections -}}
+    <section class="cl-section">
+      <h3 class="cl-sec-heading">
+        <span class="cl-cat cl-cat-{{ $sec.slug }}">{{ $sec.title }}</span>
+      </h3>
+      <ul class="cl-items">
+        {{- range $item := $sec.items -}}
+        <li class="cl-item">
+          <span class="cl-item-body">{{ $item.html | safeHTML }}</span>
+          {{- if $item.children -}}
+          <ul class="cl-subitems">
+            {{- range $child := $item.children -}}
+            <li>{{ $child.html | safeHTML }}</li>
+            {{- end -}}
+          </ul>
+          {{- end -}}
+        </li>
+        {{- end -}}
+      </ul>
+    </section>
+    {{- end -}}
+  </article>
+  {{- end -}}
+</div>
+{{- end -}}

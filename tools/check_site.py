@@ -136,6 +136,7 @@ def main() -> int:
         "blog/index.xml",
         "sleek/index.html",
         "benchmarks/index.html",
+        "changelog/index.html",
         "docs/index.html",
         "policy/index.html",
         "company/index.html",
@@ -201,7 +202,7 @@ def main() -> int:
                 if frag not in parsed_pages[target].ids:
                     errors.append(f"{rel}: broken anchor {href!r} (no id={frag!r} in {target.relative_to(ROOT)})")
 
-    # 4. Blog cadence rule (max 1 published post per day) & published source comment leak guard
+    # 4. Blog front matter / date validation (multiple posts per day permitted) & published source comment leak guard
     errors.extend(check_blog_cadence())
     for md in sorted((ROOT / "content").rglob("*.md")):
         raw_md = md.read_text(encoding="utf-8")

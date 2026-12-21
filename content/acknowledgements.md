@@ -75,7 +75,7 @@ external framework dependencies.
 ### Rust, PyO3, Maturin &amp; uv
 
 Sleek's native runtime (`sleek._native`) is written in [Rust](https://www.rust-lang.org/) using
-[PyO3](https://pyo3.rs/) and packaged with [Maturin](https://www.maturin.rs/) into a 3.62 MB `0.1.2` `abi3` wheel that loads
+[PyO3](https://pyo3.rs/) and packaged with [Maturin](https://www.maturin.rs/) into a 3.73 MB `0.1.3` `abi3` wheel that loads
 `libcuda.so.1` dynamically at run time &mdash; requiring no CUDA toolkit to build or install.
 [uv](https://docs.astral.sh/uv/) makes multi-package development environments and wheel testing fast and reproducible.
 
@@ -86,6 +86,23 @@ Sleek's native runtime (`sleek._native`) is written in [Rust](https://www.rust-l
 The systems write-ups and open kernels from [Hazy Research's ThunderKittens](https://github.com/HazyResearch/ThunderKittens)
 contributed practical lessons on Blackwell memory-model reasoning, warp-group scheduling, and honest benchmarking
 protocols for power- and thermal-limited data-centre GPUs such as the B200.
+
+### Preconditioner-Space 4-Bit AdamW &amp; ZipSR-AdamW (Li et al. &amp; A2O Labs)
+
+Our independent Blackwell reproduction in [`sleek-experiments/zipsr-adamw`](https://github.com/ologan/sleek-experiments/tree/main/zipsr-adamw)
+builds directly on **Hanyang Li, Shao Tang, Daniel Thomas Braithwaite, Gregory Dexter, Leonardo Neves, Aman Gupta,
+Hiroto Udagawa, Abhishek Shivanna, Daniel Silva, and Rohan Ramanath**
+(*[Rounding in Preconditioner Space: Redesigning 4-bit AdamW Optimizer-State Quantization](https://arxiv.org/abs/2610.12444)*,
+[`nubank/adamw4bit`](https://github.com/nubank/adamw4bit)) and **Lngel Kyo / A2O Labs**
+([`a2o-labs/zipsr-adamw`](https://github.com/a2o-labs/zipsr-adamw),
+[`lngel/zipsr-adamw-benchmarks`](https://huggingface.co/datasets/lngel/zipsr-adamw-benchmarks)), who brought masterless
+BF16 stochastic rounding and 4-bit ZIP-SR together in the open with vendor-neutral Triton kernels and public convergence
+benchmarks.
+
+### Community experiment suggestions
+
+Thank you to [Javier Burroni](https://jburroni.github.io) ([@JavierBurroni](https://x.com/JavierBurroni)), who suggested
+our zero-copy Blackwell [Triangle Attention](/blog/triangle-attention-on-sleek/) experiment.
 
 ---
 

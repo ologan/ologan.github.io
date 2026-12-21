@@ -1,10 +1,10 @@
 ---
 title: "Zero-copy Triangle Attention on Blackwell in 25 lines of Sleek"
 slug: "triangle-attention-on-sleek"
-date: 2026-12-22
+date: 2026-12-20
 draft: false
 wave: 5
-description: "Zero-copy 5-D Triangle Attention in 25 lines: **1.58x-1.85x faster** on a 16 GB RTX 5070 Ti (no OOM at S = 2048), fused `dBias`, verified on **B200 & B300 for 7 cents**."
+description: "Zero-copy 5-D Triangle Attention in 25 lines: **1.58×–1.85× faster** on a 16 GB RTX 5070 Ti (no OOM at S = 2048), fused `dBias`, verified on **B200 & B300 for 7 cents**."
 tags: ["blackwell", "attention", "modal", "pytorch"]
 ---
 **AlphaFold 2, AlphaFold 3, OpenFold, Boltz, and Chai-1 -- the deep learning models used to predict the
@@ -12,11 +12,11 @@ tags: ["blackwell", "attention", "modal", "pytorch"]
 primitive: Triangle Attention. Standard PyTorch attention cannot combine a 5-D pair bias
 `(B, 1, H, S, S)` with a per-row MSA mask `(B, N, 1, 1, S)` without materialising a giant
 `(B*N, H, S, S)` copy in VRAM -- crashing a 16 GB GPU at `S = 2048`. In Sleek, the complete zero-copy
-operation takes 25 lines, adds `0.0 MiB` of extra VRAM, runs `1.58x-1.85x` faster than PyTorch SDPA on
+operation takes 25 lines, adds `0.0 MiB` of extra VRAM, runs `1.58×–1.85×` faster than PyTorch SDPA on
 a desktop RTX 5070 Ti, and compiles offline on CPU to a zero-spill, deterministic forward + 3-kernel
 `tcgen05` backward with fused `dBias` that qualifies live on both B200 and B300 for 7 cents.**
 
-## On a 16 GB desktop GPU: 1.58x-1.85x faster, no OOM at `S = 2048`
+## On a 16 GB desktop GPU: 1.58×–1.85× faster, no OOM at `S = 2048`
 
 Before diving into how it works, here is the full NVIDIA `cuequivariance_torch.triangle_attention`
 workload (`q/k/v: (B, N, H, S, D)` BF16, shared 5-D FP32 pair `bias: (B, 1, H, S, S)`, and ragged
@@ -147,7 +147,7 @@ exact FP32 SDPA:
 Three things stand out on this 16 GB card:
 
 - **Faster *and* zero-copy.** Across realistic MSA/pair sizes (`N = 64..512`, `S = 512..1024`), Sleek
-  is **`1.58x-1.85x` faster** than PyTorch SDPA's minimum-memory BF16 mask path (`expand + masked_fill +
+  is **`1.58×–1.85×` faster** than PyTorch SDPA's minimum-memory BF16 mask path (`expand + masked_fill +
   SDPA`) while keeping `bias` in full FP32 and adding **`+0.0 MiB`** of extra VRAM.
 - **No OOM cliff at `S = 2048`.** At `(1, 512, 4, 2048, 64)`, PyTorch SDPA throws
   `torch.cuda.OutOfMemoryError` trying to allocate `16,384 MiB` for the BF16 mask alone (and would need
@@ -232,7 +232,7 @@ Before touching a data-centre GPU, `sleek.explain(var, target="sm_100f")` prints
 backward, masking, and spill-free compilation contract on a CPU:
 
 ```text
-FlexAttention: sleek_triangle_attention_d64  [target=sm_100f, layout=4-D (B,H,T,D)]
+Attention: sleek_triangle_attention_d64  [target=sm_100f, layout=4-D (B,H,T,D)]
   schedule      : tcgen05 unified-ring (1-CTA, 512 threads, kv_stages=3)
   physical tiles: Br=256, Bc=128, D=64  (plan_hash=f9150fc00e7d)
   score pipeline: s = (Q @ K^T) * scale -> s = s + score_bias[b // sb_b_div, h, q, k]  (broadcast zero-copy)
@@ -331,7 +331,7 @@ B200** and **NVIDIA B300 SXM6 AC** using **one single `sm_100f` bundle** compile
 
 Key takeaways from live silicon:
 
-- **Fused `dBias` costs `+45.2 us` on B200 (`+43.3 us` on B300) and `+0.0 MiB` VRAM.** Exact A/B
+- **Fused `dBias` costs `+45.2 µs` on B200 (`+43.3 µs` on B300) and `+0.0 MiB` VRAM.** Exact A/B
   against the `nobgrad` pipeline shows fused FP32 L2 `red.global.add` adds just `~24%` to `main_bwd`
   while achieving `rel_l2 = 1.87e-4` (`max_abs = 1.2e-5`) against the `float64` oracle across
   `sb_b_div = 8`.
@@ -339,7 +339,7 @@ Key takeaways from live silicon:
   backward throughput.** Rebalancing the 65,536-register CTA budget when `score_bias` is active from
   `(136, 144, 144, 96)` to `(88, 184, 184, 56)` gave the compute warpgroups 40 extra registers,
   dropping `D = 128` `BlockMask + score_bias + dBias` from `120 B` of stack spill to **`0 B`** and
-  delivering **`184.5 us` (`232.8 TF/s`)** on B200 `D = 64` backward (`229.7 us` with fused `dBias`).
+  delivering **`184.5 µs` (`232.8 TF/s`)** on B200 `D = 64` backward (`229.7 µs` with fused `dBias`).
 - **Bit-identical cross-generation portability.** All 5 core outputs (`o, lse, dq, dk, dv`) matched
   bit-for-bit between B200 (CC 10.0) and B300 (CC 10.3) from the exact same `sm_100f` binary
   (`o: 3afd7a5c1fcccb64`, `dq: f3e379d8697d29a4`, `dk: 81d35786883153ef`, `dv: 61c7a307d1193595`) -- and
@@ -350,11 +350,15 @@ Key takeaways from live silicon:
 
 Two practical caveats are worth keeping front and centre:
 
-1. **Backward hardware target:** `sm_120a` (desktop Blackwell GeForce) runs native zero-copy forward
-   today, while Sleek's 3-kernel `tcgen05` backward targets data-centre Blackwell (`sm_100f` /
-   `sm_103f`). On a desk machine, you verify backward maths against Sleek's `float64`
-   `backward_oracle(..., return_d_score_bias=True)` and verify `0 B` spills + `fence_lint = pass` on
-   CPU before running on cloud B200/B300.
+1. **Backward hardware target (updated):** At initial publication, `sm_120a` (desktop Blackwell
+   GeForce) ran native zero-copy forward while Sleek's 3-kernel `tcgen05` backward targeted
+   data-centre Blackwell (`sm_100f` / `sm_103f`). Native `sm_120a` deterministic 3-kernel attention
+   backward has since shipped (beating PyTorch `1.38×` on Triangle Attention backward on an RTX 5070
+   Ti), alongside the full `sleek.equivariance` suite (`triangle_multiplicative_update` and
+   `attention_pair_bias` forward + backward). You can still verify backward maths against Sleek's
+   `float64` `backward_oracle(..., return_d_score_bias=True)` and check `0 B` spills +
+   `fence_lint = pass` on CPU before qualifying on cloud B200/B300 (see [Benchmarks](/benchmarks/)
+   and the [Changelog](/changelog/)).
 2. **`dBias` determinism when broadcast across `N > 1`:** `o`, `lse`, `dq`, `dk`, and `dv` are 100%
    bit-deterministic (semaphore-ordered). When `score_bias` is broadcast across `N > 1`, `dBias` uses
    FP32 L2 `red.global.add` (same design as cuEquivariance, avoiding a `512+ MiB` reduction buffer), so
@@ -362,12 +366,14 @@ Two practical caveats are worth keeping front and centre:
 
 ## A desk GPU is enough to build on -- and data-centre Blackwell costs pennies to qualify
 
-Most structural-biology labs, PhD students, and independent researchers do not sit next to an 8xB200
+Most structural-biology labs, PhD students, and independent researchers do not sit next to an 8× B200
 cluster. Renting a dedicated cloud B200 VM while iterating on attention variants burns `$7.56/hr` (or
 `$60+/hr` for an 8-GPU node) largely while you edit Python, wait on container cold starts, and recompile
 kernels.
 
-Sleek flips that cost curve by splitting **development** from **data-centre qualification**:
+Sleek flips that cost curve by splitting **development** from **data-centre qualification** (see
+[B200 and B300 for pennies](/blog/remote-b200-for-pennies/) and the
+[remote Modal guide](/docs/guides/remote-modal/)):
 
 <div class="table-wrap">
 <table class="data-table">
@@ -423,8 +429,8 @@ Sleek flips that cost curve by splitting **development** from **data-centre qual
 Look at how narrow the gap is between a desk GPU and a `$40,000` server card for everyday development:
 
 - **Your desk card is plenty fast for prototyping.** On the exact same `(1, 64, 4, 512, 64)` `bias +
-  key_mask` workload, RTX 5070 Ti runs forward in **`791.7 us`** vs **`339.0 us`** on B200 (**`2.34x`**)
-  and **`324.8 us`** on B300 (**`2.44x`**). And because Sleek eliminates the `16 GiB` mask copy, a 16 GB
+  key_mask` workload, RTX 5070 Ti runs forward in **`791.7 µs`** vs **`339.0 µs`** on B200 (**`2.34×`**)
+  and **`324.8 µs`** on B300 (**`2.44×`**). And because Sleek eliminates the `16 GiB` mask copy, a 16 GB
   desk card can run `S = 2048` forward passes (`2.1 GiB` total) that crash PyTorch SDPA outright.
 - **Switching to B200 and B300 costs 7 cents, not a cluster allocation.** Because Sleek ships an
   offline-compiled `.so` bundle with zero PyTorch install and zero remote compilation, Modal bills only
@@ -441,7 +447,10 @@ Look at how narrow the gap is between a desk GPU and a `$40,000` server card for
 Every benchmark, oracle check, and Modal dispatch script behind this post lives in the standalone BSD-3
 [`github.com/ologan/sleek-experiments`](https://github.com/ologan/sleek-experiments) repository (see
 [`triangle-attention/`](https://github.com/ologan/sleek-experiments/tree/main/triangle-attention);
-`key_mask` and `score_bias_grad` are on Sleek `dev` and ship in `ologan-sleek 0.1.2`):
+`key_mask` and `score_bias_grad` shipped in `ologan-sleek 0.1.2` — see [Benchmarks](/benchmarks/),
+the [Changelog](/changelog/), and our
+[ZipSR-AdamW Blackwell reproduction](/blog/zipsr-adamw-blackwell-reproduction/) for another end-to-end
+Blackwell study built on the same local-to-B200/B300 workflow):
 
 ```bash
 pip install ologan-sleek

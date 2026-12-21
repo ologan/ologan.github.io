@@ -1,0 +1,452 @@
+{
+  "schema": "ologan.changelog.v1",
+  "source": "CHANGELOG.md",
+  "latest_version": "0.1.3",
+  "release_count": 4,
+  "releases": [
+    {
+      "version": "0.1.3",
+      "tag": "v0.1.3",
+      "date": "2026-12-21",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added cohesive spatial-locality runtime around <code>sleek.cuda.GreenContext</code> (isolated SM partitions + balanced workqueues + matching localized memory pools), <code>sleek.cuda.locality_info()</code> (uniform vs supplemental-SM discovery), <code>partition_by_locality(mode=&quot;uniform&quot; | &quot;max&quot;)</code>, <code>discover_sm_split(...)</code>, <code>split_sms(...)</code>, localized <code>MemoryPool</code>, <code>localized_mempool()</code>, <code>locality_domain=...</code> on <code>sleek.{empty,zeros,full,empty_like}</code> / <code>Arena</code> / <code>VmmArena</code>, and fail-loud <code>audit_locality(..., strict=True)</code> (<code>LocalityMismatchError</code>)."
+                },
+                {
+                  "html": "Integrated retained-locality fork/join CUDA Graphs (<code>sleek.cuda.fork_join(...)</code>), <code>ParameterizedGraph(..., green_ctx=gc, check_locality=True)</code> with automatic <code>cuCtxFromGreenCtx</code> materialization and unified <code>cuGraphExecNodeSetParams</code> updates (<code>17/17</code> CUDA 13.5 graph capabilities active), unified <code>BuiltGraph</code> in-place updates (<code>update_memcpy_1d</code>, <code>update_memset_1d</code>, <code>update_child_graph</code>, <code>update_event_record</code>, <code>update_event_wait</code>, <code>set_node_enabled</code>), per-Green-Context Perfetto trace swimlanes, and <code>sleek doctor</code> locality/MPS reporting."
+                },
+                {
+                  "html": "Added PTX ISA 9.5 capabilities in <code>sleek.dsl.arch</code> (<code>has_ptx95_trig_2pi</code>, <code>has_ptx95_locality_sregs</code>, <code>has_atom_b16</code>, <code>has_atom_b128</code>, <code>has_cp_wait_sync_restrict</code>), <code>sleek-ptx</code> PTX 9.5 fingerprinting / <code>fence_lint</code> / human-readable <code>cuobjdump --dump-elf-symbols</code> (<code>sleek-ptx symbols</code>, <code>sleek-ptx sass --symbols</code>), and provenance-hashed CompileIQ ACF (<code>--apply-controls</code> via <code>acf_path</code> or <code>SLEEK_PTXAS_ACF</code>)."
+                },
+                {
+                  "html": "Added torch-free <code>showcases/10-locality-green-graphs/</code> and <code>docs/dsl/CUDA_135_LOCALITY_AND_PTX95.md</code>, verified across RTX 5070 Ti (<code>1</code> domain <code>[70]</code>, <code>12.23x</code> noisy-neighbor latency isolation), NVIDIA B200 (<code>2</code> domains, uniform <code>[70, 70]</code>, max <code>[76, 72]</code>, hardware <code>driver_locality_domain</code> <code>0</code>/<code>1</code>, <code>24.38x</code> latency isolation), and NVIDIA B300 (<code>2</code> domains, uniform <code>[70, 70]</code>, max <code>[74, 74]</code>, <code>22.62x</code> latency isolation) using one portable <code>sm_100f</code> cubin bundle (<code>0 B</code> spills)."
+                }
+              ],
+              "html": "<strong>CUDA 13.4 / 13.5 Locality Domains, Green Contexts, Unified Graphs, &amp; PTX ISA 9.5 (<code>crates/sleek-native</code>, <code>sleek.cuda</code>, <code>sleek.graph</code>, <code>sleek-ptx</code>, Showcase 10):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added Layer-2 <code>sleek.quant</code> with generic reusable Blackwell quantization &amp; stochastic-rounding primitives: <code>NF4_CODEBOOK</code>, <code>supports_hw_bf16_sr(target)</code> (empirical <code>ptxas 13.5</code> guard enabling native hardware <code>cvt.rs.bf16x2.f32</code> on <code>sm_100a</code>/<code>sm_103a</code> and exact IEEE-safe software bit-add SR on <code>sm_120a</code>/<code>sm_121a</code>/<code>sm_100f</code>/<code>sm_103f</code>), deterministic bijective counter PRNG <code>lowbias32_np</code> / <code>emit_ptx_lowbias32</code>, <code>sr_f32_to_bf16_u16_np</code> / <code>emit_ptx_bf16_round</code>, register-only <code>0 B</code>-spill 16-entry codebook emitters <code>emit_ptx_decode16</code> / <code>emit_ptx_bracket16</code>, and predicated load/store emitters <code>emit_ptx_load_elem</code> / <code>emit_ptx_store_param</code>."
+                },
+                {
+                  "html": "Promoted <code>ag.StaticArenaOptimizer</code> as a public base class (static 16-byte-aligned scalar arena, fused GPU L2 grad-norm clipping, pure-PTX GPU <code>tick_u32</code>, <code>set_lr</code>, <code>grad_norm</code>, <code>reset_step_state</code>, <code>bytes_per_param</code>, <code>locality_domain</code>, and <code>CUDAGraph</code>-safe state serialization), upgraded <code>ag.Trainer</code> to accept custom optimizer instances / factories (<code>callable(params) -&gt; optimizer</code>) and <code>Trainer.plan_memory(..., optimizer=..., optimizer_state_bytes_per_param=...)</code>, and added masterless BF16-SR mode on <code>ag.AdamW(..., master_weights=False, stochastic_rounding=True)</code> (<code>optimizer=&quot;adamw_sr&quot;</code>) and PyTorch drop-in <code>sleek.torch.AdamW</code> (<code>CUDAGraph</code>-capturable). (4-bit <code>ZipSR-AdamW</code> is built standalone on these public primitives in <code>sleek-experiments/zipsr-adamw/</code>.)"
+                }
+              ],
+              "html": "<strong>Generic Blackwell Quantization Primitives, <code>StaticArenaOptimizer</code>, &amp; Masterless BF16 Stochastic Rounding (<code>sleek.quant</code>, <code>sleek.autograd</code>, <code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>ag.linear_cross_entropy(hidden, weight, targets, chunk_size=&quot;auto&quot;, ignore_index=-100, label_smoothing=0.0, z_loss=0.0, softcap=0.0)</code> and <code>sleek.torch.linear_cross_entropy</code> avoiding <code>[M, V]</code> logits/d_logits materialisation (<code>-64.8%</code> VRAM at <code>V=65,536</code>, <code>-82.5%</code> / <code>5.72x</code> less VRAM at <code>V=128,256</code>; verified <code>1.027 ms</code> fwd+bwd on B200 with <code>8.01 MiB</code> slab peak at <code>[512, 512, 32768]</code>)."
+                },
+                {
+                  "html": "Added automatic pass-3.5 graph fusion in <code>optimize_traced_ops</code> (<code>cross_entropy(linear(h, w), targets) -&gt; linear_cross_entropy</code>) when <code>optimize=True</code>."
+                }
+              ],
+              "html": "<strong>Fused Chunked Linear Cross-Entropy (<code>sleek.autograd</code>, <code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>sleek.equivariance</code>: <code>spherical_harmonics</code> (<code>l_max in 0..4</code>, <code>16.17 µs</code> on B200 / <code>34.8 µs</code> on RTX 5070 Ti for <code>[65536, 3-&gt;25]</code>), clean-room <code>o3_clebsch_gordan</code> + sparse-CG PTX compiler <code>SegmentedTensorProduct</code> / <code>ChannelWiseTensorProduct</code> (<code>30.81 µs</code> on B200 for <code>[8192, 64, 9-&gt;9]</code>), <code>triangle_multiplicative_update</code> (outgoing &amp; incoming, Blackwell Tensor Core <code>mma.sync.aligned.m16n8k16</code> batched GEMM, <code>367.1 µs</code> on B200 for <code>[1, 128, 128, 64]</code>), and <code>attention_pair_bias</code> (unexpanded 5-D <code>[B, 1, H, N, N]</code> bias shared across diffusion replicas). All 4 ops include exact analytic backward, <code>0 B</code> spills across <code>sm_120a</code>/<code>sm_100f</code>/<code>sm_103f</code>, bit-exact determinism, <code>sleek.torch</code> autograd wrappers, and torch-free <code>showcases/09-cuequivariance-blackwell/run.py</code>."
+                }
+              ],
+              "html": "<strong>Complete NVIDIA <code>cuEquivariance</code>-Class Ops Suite (<code>sleek.equivariance</code>, <code>sleek.torch</code>, Showcase 09):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>docs/dsl/CUTLASS_49_PRIMITIVES_AUDIT.md</code>, <code>sleek.dsl.arch.capability_matrix()</code>, <code>Target.{has_cvt_rs_bf16, has_redux_f32, has_block_scaled_fp4, has_tma_reduce_store}</code>, and <code>sleek.explain(Target)</code>."
+                },
+                {
+                  "html": "Added <code>sleek_ptx.pdl_lint_text</code>, <code>griddepcontrol</code> PTX fingerprinting, PDL stats in <code>CompiledKernel.inspect()</code> / <code>sleek.explain(ck)</code>, DSL <code>pins={&quot;pdl&quot;: True}</code> (<code>map</code>, <code>map_cols</code>, <code>cta_rows</code>), and <code>ParameterizedGraph(..., upgrade_pdl=True)</code> (<code>1.15x–1.17x</code> speedup across dynamic shapes on B200 with 0-bit parity and 1 variant)."
+                }
+              ],
+              "html": "<strong>End-to-End PDL (<code>griddepcontrol</code>), Blackwell Capability Matrix, &amp; CUTLASS 4.9.0 Audit:</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>export_chrome_trace(path)</code> on <code>CUDAGraph</code>, <code>ParameterizedGraph</code>, <code>GpuAutogradRunner</code>, and <code>ag.Trainer</code> (valid Perfetto JSON with real CUDA-event region durations and static-slab live-VRAM <code>&quot;ph&quot;: &quot;C&quot;</code> counter tracks, zero Kineto/PyTorch)."
+                },
+                {
+                  "html": "Added pure-PTX zero-spill Blackwell Paged-KV GQA Decode + <code>PagedKVCache</code> (<code>python/sleek/paged_kv.py</code>, <code>D in {64, 128}</code>, <code>block_size in {16, 32, 64}</code>, GQA/MQA/MHA, <code>softcap</code>, empty-row finite <code>0.0</code> + <code>-inf</code> LSE guard, <code>1,015.7 GB/s</code> on B200 / <code>508.0 GB/s</code> on RTX 5070 Ti, zero-recompile <code>CUDAGraph</code> replay as <code>kv_lens</code> grows in-place) wired directly into <code>sleek.attention(..., page_table=..., kv_lens=...)</code>."
+                },
+                {
+                  "html": "Added compile-time footgun diagnostics: BF16 masterless non-SR weight-stalling warning in <code>ag.Trainer</code> &amp; <code>Trainer.plan_memory</code>, large-vocab materialized logits warning in <code>AutogradStep</code>, and non-contiguous / overlapping dynamic-input storage guards in <code>ParameterizedGraph</code>."
+                },
+                {
+                  "html": "Added <code>SLEEK_PTX_CUBIN_CACHE</code> and <code>SLEEK_PTX_OFFLINE=1</code> for offline precompiled cubin reuse on bare cloud GPU containers without <code>ptxas</code>."
+                }
+              ],
+              "html": "<strong>Zero-PyTorch Chrome/Perfetto Traces, Unified Paged-KV Decode, &amp; Footgun Guardrails Wave 2:</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Upgraded <code>cta_rows</code> single-pass emitter (<code>rmean</code> + 1-D <code>col_in</code>), lifting Snowflake FastKernels geomean on RTX 5070 Ti from <code>1.23x / 1.00x</code> to <code>1.62x</code> vs eager / <code>1.32x</code> vs <code>torch.compile</code> (<code>9/9 PASS</code>)."
+                },
+                {
+                  "html": "Added 24 vectorized 4-BF16 pure-PTX <code>[Add+]RMSNorm</code>, <code>cross_entropy</code>, and GQA fold backward kernels (<code>_fast_norms.py</code>, wired into both pure-Sleek <code>sleek.autograd</code> and <code>sleek.torch</code>) plus wave-pipelined <code>sm12x_attn_bwd v3</code>, accelerating RTX 5070 Ti fwd+bwd head-to-head vs PyTorch 2.13: <code>Add+RMSNorm</code> <code>2.12x</code> faster (<code>1.57x</code> faster than PyTorch), <code>Cross-Entropy</code> <code>10.35x</code> faster (<code>5.13x</code> faster than PyTorch), <code>Causal GQA</code> det <code>1.67x</code> faster, and <code>Triangle Attention</code> det <code>1.38x</code> faster."
+                }
+              ],
+              "html": "<strong>Closed Local Blackwell (<code>sm_120a</code>) Performance Gaps:</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Decomposed Rust <code>crates/sleek-native</code> monoliths (<code>driver.rs</code> &rarr; <code>driver/</code> 10 modules, <code>graph_ops.rs</code> &rarr; <code>graph_ops/</code> 7 modules + <code>vmm.rs</code>), removed 7 dead optional FFI symbols, replaced raw magic integers with named <code>CU_*</code> constants, and aligned <code>crates/sleek-host-verify</code> metadata with the workspace version."
+                },
+                {
+                  "html": "Extracted shared Layer-2 <code>sleek._ptx_runtime</code> (<code>NativeKernel</code>, thread-safe <code>compile_ptx_to_cubin</code>, unified <code>resolve_target</code> / <code>resolve_stream</code>, shared PTX emitter primitives; lazily exported <code>NativeKernel</code> &amp; <code>compile_ptx_to_cubin</code> at top-level <code>sleek</code>), split <code>sleek.torch</code> into a 7-module package (migrating <code>triangle_multiplicative_update</code> &amp; <code>attention_pair_bias</code> to <code>@torch.library.custom_op</code> for <code>torch.compile(fullgraph=True)</code> parity and wiring <code>PagedKVCache</code> / <code>page_table</code> / <code>kv_lens</code> into <code>sleek.torch.attention</code>), split <code>sleek.equivariance</code> (zero <code>sleek.autograd</code> imports), extracted <code>_cuda_locality.py</code> &amp; shared <code>ChromeTraceBuilder</code> (<code>_cuda_trace.py</code>), and modularised <code>sleek_ptx</code> (<code>_parse.py</code>, <code>_cfg.py</code>, rule modules)."
+                },
+                {
+                  "html": "Canonicalised <code>cross_entropy</code> across both <code>sleek.autograd</code> and <code>sleek.torch</code> (removing <code>cross_entropy_from_logits</code> and misleading <code>autograd.grad</code> alias), removed deprecated shims (<code>sleek.dsl._tools</code>, <code>sleek.compat</code>, <code>sleek.remote.{b200_runner,fa4_harness,modal_harness}</code>), pruned redundant <code>sleek.algorithms</code> legacy aliases/constants, moved internal remote dev harnesses under <code>sleek.remote._dev/</code>, aligned <code>pyproject.toml [tool.maturin] exclude</code>, and consolidated chronological test files into feature-oriented test modules with complete <code>@pytest.mark.{gpu,compile}</code> coverage."
+                }
+              ],
+              "html": "<strong>Codebase Modularisation, Unified Layer-2 PTX Runtime, &amp; API Consistency (Clean Break):</strong>"
+            }
+          ],
+          "slug": "changed"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [],
+              "html": "Fixed 4 native Rust bugs: intermediate VRAM / <code>LIVE_BYTES</code> leak on OOM in <code>NativePatchExecutor::execute</code> (RAII <code>TempDeviceAllocs</code>), 10 PyO3 <code>.unwrap()</code> panics in <code>NativePatchExecutor::new</code> (<code>dict_req</code>), partial-init pinned buffer/event leaks in <code>files.rs</code> (RAII <code>StagingBuffers</code>), and <code>&lt; 16 B</code> tensor copy crash in <code>crates/sleek-host-verify/src/cuda.rs</code>."
+            },
+            {
+              "children": [],
+              "html": "Fixed silent <code>sm_120a</code> fallback in <code>_resolve_target</code> (<code>cuda.compute_capability()</code> &rarr; <code>cuda.get_device_capability()</code>), 10 broken <code>Stream.from_external</code> call sites silently dropping CUDA streams (including removing an illicit <code>import torch</code> in <code>_compile.py</code>), <code>int</code> stream crash in <code>paged_kv</code>, permanent 2-tuple cache miss in <code>sleek.models.attention</code>, stale <code>AdamW.state_dict()</code> step count after <code>CUDAGraph.replay()</code>, <code>AdamW.precompile_kernels(stochastic_rounding=...)</code>, NumPy BF16-SR <code>AdamW.step()</code>, unbounded <code>_STP_REGISTRY</code> / <code>_ATTN_REGISTRY</code> caches in <code>sleek.torch</code>, <code>scripts/build_wheel.py</code> dead code, and <code>scripts/test_wheel_outside.py</code> <code>ologan_sleek-*.whl</code> glob."
+            },
+            {
+              "children": [],
+              "html": "Fixed <code>_lower_mse_loss</code> GPU backward lowering in <code>sleek.autograd._gpu_lower</code>."
+            },
+            {
+              "children": [],
+              "html": "Fixed inline-brace <code>.entry foo(...) {</code> function header parsing in <code>sleek_ptx.fence_lint.functions()</code>."
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 12
+    },
+    {
+      "version": "0.1.2",
+      "tag": "v0.1.2",
+      "date": "2026-12-21",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added symbolic host-side tracing (<code>SymInt</code>, <code>SymPtr</code>, <code>SymTensor</code>, <code>SymFloat</code>, <code>strict_trace=True</code> <code>UnsafeConcretizationError</code> detection, and <code>LocalDispatchScope</code> / <code>local_dispatch</code> per-node <code>CUfunction</code> switching) feeding a two-phase Rust bytecode evaluator (<code>NativePatchExecutor</code>) in <code>sleek._native</code>."
+                },
+                {
+                  "html": "Added <code>ParameterizedGraph</code> with static interval-coloured <code>memory_mode=&quot;liveness_arena&quot;</code> (512-byte aligned single-arena intermediates, <code>-60.8%</code> to <code>-68.8%</code> peak VRAM savings, zero intermediate Python <code>Tensor</code> objects) and <code>memory_mode=&quot;caching_allocator&quot;</code>, progressive runtime graph chunking (<code>chunking=&quot;auto&quot;</code>, <code>4 -&gt; 8 -&gt; 16</code>), post-launch <code>Tensor</code> wrapping, <code>StaticAddress</code> <code>address_pinned=True</code> / <code>t.pin_address()</code> invariants for RDMA/NVSHMEM/NCCL buffers, and Tier 1–3 multi-backend integration (<code>NativeKernel</code>, Sleek <code>@kernel</code> + <code>ctx.call_attention(...)</code> with official <code>cuTensorMapReplaceAddress</code> 128-byte TMA descriptor patching, and opt-in Tier-3 <code>opaque_call</code> ABI-padding-aware <code>dual_capture_diff</code> byte-diffing)."
+                },
+                {
+                  "html": "Added CUDA 13.5 native graph APIs with graceful optional <code>dlsym</code> fallback on older drivers: <code>sleek.cuda.driver_version()</code>, <code>sleek.cuda.graph_capabilities()</code>, <code>sleek.cuda.memcpy_batch(...)</code> (<code>CU_GRAPH_NODE_TYPE_MEMCPY_BATCH = 14</code>, with automatic non-NULL stream-0 ordering), <code>GraphBuilder</code> / <code>BuiltGraph</code> (<code>MEMCPY_BATCH</code>, <code>CONDITIONAL</code> <code>IF</code>/<code>WHILE</code>/<code>SWITCH</code>, <code>add_child_graph_node</code>, Programmatic Dependent Launch <code>pdl_deps</code> / <code>CUDAGraph.edges()</code> / <code>CUDAGraph.upgrade_pdl_edges()</code>, and <code>device_updatable</code> nodes), zero-<code>nvcc</code> pure-PTX 8.4 <code>WhileGraphRunner</code> / <code>DecodeWhileRunner</code> (<code>build_while_graph</code>, <code>build_decode_while_graph</code>), and capture-safe deferred teardown (<code>memory::run_or_defer</code>) preventing <code>CUDA_ERROR_STREAM_CAPTURE_INVALIDATED</code> during Python GC."
+                },
+                {
+                  "html": "Added <code>docs/guides/parameterized-graphs.md</code> and verified portable <code>sm_100f</code> binaries across RTX 5070 Ti (<code>sm_120a</code>), B200 (<code>sm_100f</code>), and B300 (<code>sm_103f</code>)."
+                }
+              ],
+              "html": "<strong>Parameterized Dynamic-Shape CUDA Graphs &amp; CUDA 13.5 Native Graph Engine (<code>sleek.graph</code>, <code>sleek.cuda</code>, <code>crates/sleek-native</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Promoted one cohesive attention surface across <code>sleek.attention(...)</code>, <code>sleek.torch.attention(...)</code>, and <code>sleek.autograd.attention(...)</code> (with shared compile/BlockMask caches, <code>variant=...</code> support, and algebraic <code>score_mod</code> simplification + joint forward/backward CSE)."
+                },
+                {
+                  "html": "Implemented native <code>sm_120a</code>/<code>sm_121a</code> warp-MMA deterministic 3-kernel attention backward (<code>D=64/128</code>), closing the workstation-vs-datacenter backward gap."
+                },
+                {
+                  "html": "Added zero-copy 5-D broadcast <code>score_bias</code> with fused FP32 L2-atomic <code>dBias</code> backward (<code>score_bias_grad=True</code>) and zero-copy <code>key_mask</code> (<code>uint8</code>/<code>bool</code>) across <code>sm_120a</code>, <code>sm_100f</code>, and <code>sm_103f</code> (powering zero-copy AlphaFold / Boltz Triangle Attention without expanding <code>[B, H, T, T]</code> bias tensors)."
+                }
+              ],
+              "html": "<strong>Unified Blackwell Attention (<code>sleek.attention</code>) with Full Local (<code>sm_120a</code>) &amp; Datacenter (<code>sm_100f</code>/<code>sm_103f</code>) Backward:</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added a <code>&lt; 2 ms</code> static graph optimization pass (<code>optimize=True</code> by default, opt-out <code>optimize=False</code>, proofs in <code>sleek.explain(step)</code> / <code>step.optimizations</code>) that automatically fuses <code>rms_norm(x + r, w) -&gt; add_rms_norm</code>, <code>silu(g) * u -&gt; swiglu</code>, scale chains, and dead pure ops without crossing checkpoint boundaries."
+                },
+                {
+                  "html": "Added fused <code>ag.add_rms_norm</code>, cached forward <code>rstd</code> in <code>rms_norm</code> / <code>layer_norm</code> and <code>lse</code> in <code>cross_entropy</code>, dead saved-tensor pruning, and GPU-backed <code>ag.custom_vjp(..., fwd_gpu=..., bwd_gpu=...)</code>."
+                },
+                {
+                  "html": "Added <code>ag.Trainer(..., post_step_fn=...)</code> folding custom post-optimizer ops (e.g., <code>nGPT</code> hyperspherical retractions) into the same single training <code>CUDAGraph</code>, automatic CUDA 13.5 <code>MEMCPY_BATCH</code> batch loading (<code>&gt;= 2</code> contiguous CUDA batch tensors), and Showcase 08 <code>--mode transformer</code> (full Transformer block with <code>ag.attention</code> fwd+bwd)."
+                }
+              ],
+              "html": "<strong>Transparent Static Autograd Fusion, Cached Forward Stats, GPU <code>custom_vjp</code>, &amp; <code>post_step_fn</code> (<code>sleek.autograd</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added drop-in <code>sleek.torch.{attention, rms_norm, add_rms_norm, swiglu, cross_entropy_from_logits}</code> and differentiable <code>sleek.torch.wrap_kernel(..., outputs=..., backward=...)</code> registered via <code>torch.library.custom_op</code> + <code>register_fake</code> + <code>register_autograd</code> for <code>torch.compile(fullgraph=True)</code> + <code>loss.backward()</code> + <code>CUDAGraph</code> compatibility while keeping core <code>sleek</code> 100% torch-free."
+                }
+              ],
+              "html": "<strong>Differentiable Zero-Copy PyTorch Bridge (<code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added nearest-shape <code>TuneCache</code> lookup (<code>sleek.compile(..., use_tuned=True)</code>), successive-halving multi-shape autotuner (<code>sleek.autotune</code>), and 1-line CUDA-graphed CUDA-event timing (<code>sleek.cuda.time_graph(fn, flush_l2_mb=...)</code> returning <code>TimingReport</code> with <code>.explain()</code> / <code>.to_dict()</code>)."
+                },
+                {
+                  "html": "Upgraded top-level <code>sleek.explain(...)</code> to dispatch polymorphically across <code>Program</code>, <code>AttentionVariant</code>, <code>CompiledAttention</code>, <code>CompiledKernel</code>, <code>ExternalKernel</code>, <code>BlockMask</code>, <code>AutogradStep</code>, <code>Trainer</code>, <code>CUDAGraph</code>, <code>ParameterizedGraph</code>, <code>Plan</code>, <code>TimingReport</code>, and autotune reports."
+                },
+                {
+                  "html": "Expanded zero-PyTorch Hugging Face <code>sleek.models.CausalLM</code> (<code>Qwen2</code>, <code>Qwen3</code>, <code>SmolLM3</code>, <code>Mistral</code>, <code>Llama4</code> incl. <code>MobileLLM-R1-140M</code>), adding single-launch zero-overshoot GPU <code>WHILE</code> EOS decode (<code>use_while_graph=True</code>), verified-safe PDL edge upgrades, and opt-in graphed prefill."
+                },
+                {
+                  "html": "Added thread-safe AOT <code>.so</code> caching (<code>sleek.remote.aot_cache</code>), <code>ExternalKernel</code> FP4/N-D launches, remote <code>score_bias</code> forwarding, and reproducible <code>scripts/run_release_benchmarks.py</code>."
+                }
+              ],
+              "html": "<strong>Autotuner v2, Polymorphic <code>sleek.explain(...)</code>, <code>sleek.cuda.time_graph(...)</code>, &amp; Expanded <code>sleek.models</code>:</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>Unified <code>sleek.attention</code> API (clean break):</strong> Replaced <code>sleek.flex_attention</code> / <code>sleek.torch.flex_attention</code> / <code>sleek.autograd.flex_attention</code> and the redundant <code>attn_bias</code> alias with canonical <code>sleek.attention</code> / <code>sleek.torch.attention</code> / <code>sleek.autograd.attention</code> and <code>score_bias</code>."
+            },
+            {
+              "children": [],
+              "html": "<strong>Modal default base image:</strong> Aligned <code>sleek.remote.modal_backend</code> default container image to <code>nvidia/cuda:13.5.1-base-ubuntu24.04</code>."
+            }
+          ],
+          "slug": "changed"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>CUDA 13.5 (<code>ptxas 13.5.79</code>) SM10x attention backward register rebalance:</strong> Rebalanced <code>attn_bwd_reg_budget()</code> CTAPOOL warpgroup register splits so all <code>sm_100f</code> and <code>sm_103f</code> attention backward variants (<code>plain</code>, <code>softcap</code>, <code>alibi</code>, <code>block_mask+doc_id</code>, <code>score_bias+dBias+key_mask+softcap</code>, 1-CTA &amp; 2-CTA) compile with <code>0 B</code> local stack spills and <code>fence_lint=pass</code> under CUDA 13.5."
+            },
+            {
+              "children": [],
+              "html": "Fixed <code>sleek init attention</code> duplicate program export, <code>sleek explain</code> on <code>ExternalKernel</code> / <code>AttentionVariant</code>, <code>_attn_bwd_fake</code> frozen <code>score_bias</code> shape handling, TorchDynamo <code>_tensor_ndim</code> <code>callable()</code> trap under <code>torch.compile(fullgraph=True)</code>, <code>ag.attention(..., mask_mod=...)</code> pre-capture <code>BlockMask</code> materialisation (<code>0</code> graph allocs), <code>BlockMask.adapt()</code> doc-causal/window preservation, unclosed file handle in <code>models/config.py</code>, and falsy <code>tuned_pins={}</code> overwrite in <code>CompiledKernel.__init__</code>."
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 9
+    },
+    {
+      "version": "0.1.1",
+      "tag": "v0.1.1",
+      "date": "2026-12-20",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>Bundled Agent Skills &amp; <code>sleek skills</code> CLI:</strong> Ships <code>sleek-kernels</code> and <code>sleek-autograd-runtime</code> both in <code>.agents/skills/</code> (for <code>npx skills add ologan/sleek</code> and repository checkouts) and version-locked inside <code>ologan-sleek</code> wheels (<code>sleek/_dsl_data/skills/</code>). Added <code>sleek skills [list|path|install]</code> supporting default <code>.agents/skills/</code>, <code>--claude</code>, <code>--all</code>, <code>--global</code>, <code>--dest</code>, <code>--skill</code>, <code>--force</code>, <code>--dry-run</code>, and <code>--json</code>."
+            },
+            {
+              "children": [
+                {
+                  "html": "Upgraded <code>ag.checkpoint(fn, *args, name=None, recompute=True)</code> and added nestable <code>with ag.region(name, recompute=...)</code> supporting explicit <code>recompute=False</code> save sub-regions inside <code>recompute=True</code> layers (e.g., save attention, recompute MLP), automatic dead-recomputation pruning, and <code>~60%</code>–<code>81%</code> transient slab VRAM reductions inside the same static <code>StepGraph</code> and <code>CUDAGraph</code>."
+                },
+                {
+                  "html": "Added replay-safety guards and stateless RNG helpers: <code>ag.custom_vjp(..., deterministic=False)</code> fails loudly at CPU trace time inside <code>recompute=True</code> regions; added <code>ag.is_recomputing()</code>, <code>ag.in_checkpoint_region()</code>, <code>ag.current_region()</code>, and stateless counter RNG keys (<code>ag.rng_key</code>, <code>ag.fold_in</code>, <code>ag.split_key</code>)."
+                },
+                {
+                  "html": "Added <code>SlabPlan.liveness_report()</code> / <code>AutogradStep.liveness_report()</code> / <code>Trainer.liveness_report()</code> (and <code>step.explain(liveness=True)</code>) answering &quot;why is this tensor alive?&quot; (<code>CHECKPOINT_INPUT</code>, <code>SAVED_FOR_BACKWARD</code>, <code>RECOMPUTE_TEMP</code>, <code>BACKWARD_GRAD</code>, <code>FWD_TEMP</code>), peak-watermark breakdowns, early-stop pruned-op counts, and automatic checkpoint-bloat warnings."
+                }
+              ],
+              "html": "<strong>Region-based checkpointing (<code>ag.region</code> / <code>ag.checkpoint</code>), replay safety &amp; liveness introspection:</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>cuGraphDebugDotPrint</code> (<code>CUDAGraph.debug_dot(path, verbose=False)</code>) and <code>cuStreamGetCaptureInfo_v2</code> live node counting in <code>sleek._native</code> (zero build-time CUDA header dependency)."
+                },
+                {
+                  "html": "Added <code>sleek.cuda.graph_region(name)</code> and zero-dependency optional <code>sleek.cuda.nvtx_range(name)</code> bridging to <code>nvtx</code> / <code>libnvToolsExt.so.1</code>; <code>CUDAGraph.regions</code>, <code>CUDAGraph.explain()</code>, and <code>CUDAGraph.to_dict()</code> report exact node ranges per named region (<code>fwd/layer_0</code>, <code>recompute/layer_0</code>, <code>bwd/layer_0</code>, <code>adamw_step</code>) with <code>private_pool_bytes = 0</code>."
+                },
+                {
+                  "html": "Added zero-mutation, zero-fill-isolated <code>verify_graph_parity()</code> (<code>0</code>-bit diff check between eager <code>fwd+bwd</code> and captured <code>CUDAGraph</code> replay), <code>GpuAutogradRunner.profile_regions()</code> CUDA-event timing breakdown vs. <code>replay_n</code>, and <code>SLEEK_LINEINFO=1</code> → <code>CUTE_DSL_LINEINFO=1</code> forwarding for Nsight Compute (<code>ncu</code>) source correlation."
+                },
+                {
+                  "html": "Added 100% VRAM breakdown to <code>ag.Trainer.summary()</code> (and human-readable <code>ag.Trainer.explain()</code>), pure-CPU <code>ag.Trainer.plan_memory(..., device=&quot;b200&quot;)</code>, and nominal Blackwell hardware presets in <code>sleek.memory_plan.device_preset(...)</code> plus <code>Plan.by_region()</code>, <code>Plan.summary()</code>, and <code>Plan.explain()</code>."
+                }
+              ],
+              "html": "<strong>CUDA Graph observability, parity self-check &amp; <code>$0.00</code> CPU hero-run planning:</strong>"
+            },
+            {
+              "children": [],
+              "html": "<strong>Fused row <code>sleek.autograd.softmax</code>:</strong> Added numerically stable fused row softmax forward and backward kernels."
+            },
+            {
+              "children": [
+                {
+                  "html": "<code>ag.Trainer</code> refuses disconnected/unused entries in <code>params</code> at CPU trace time (<code>ValueError</code>, opt-out via <code>allow_unused_params=True</code>)."
+                },
+                {
+                  "html": "<code>sleek.autograd</code> refuses implicit outer-product broadcasts (<code>(N, 1) + (N,) -&gt; (N, N)</code>) at CPU trace time while keeping standard bias/row broadcasts (<code>(M, N) + (N,) -&gt; (M, N)</code>)."
+                },
+                {
+                  "html": "<code>ag.cross_entropy</code> rejects inputs produced by <code>ag.softmax</code> or <code>ag.sigmoid</code> at CPU trace time (<code>ValueError</code>), and exports the explicit alias <code>ag.cross_entropy_from_logits</code>."
+                },
+                {
+                  "html": "<code>sleek.Tensor.__bool__</code> refuses CUDA tensors (<code>TypeError</code>, preventing hidden device-to-host syncs) and multi-element CPU/meta tensors (<code>RuntimeError</code>)."
+                },
+                {
+                  "html": "Synchronous host/device transfers (<code>cpu()</code>, <code>item()</code>, <code>tolist()</code>, <code>numpy(force=True)</code>, synchronous <code>copy_()</code>, and 8-byte host-staged <code>fill_()</code>) and uncached kernel compilation (<code>sleek.compile</code>, <code>sleek.hosted</code> cache misses) raise <code>CaptureError</code> during active <code>sleek.cuda.graph(...)</code> capture (async pinned <code>non_blocking=True</code> DMA remains supported)."
+                },
+                {
+                  "html": "<code>sleek.from_dlpack(obj, *, readonly=None)</code> automatically marks tensors with <code>requires_grad=True</code> read-only so in-place writes cannot silently bypass PyTorch&#x27;s autograd version counter, and refuses to drop producer-mandated <code>DLPACK_FLAG_BITMASK_READ_ONLY</code> flags."
+                }
+              ],
+              "html": "<strong>Explicit PyTorch footgun guardrails:</strong>"
+            },
+            {
+              "children": [],
+              "html": "<strong>CLI ergonomics:</strong> Added <code>sleek --version</code> / <code>-V</code>, <code>sleek doctor --json</code> (with bundled Agent Skills summary), and <code>sleek init autograd &lt;path&gt;</code> zero-PyTorch static-slab training starter."
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>Unified inspection &amp; reporting APIs:</strong> Standardised human-readable reports on <code>.explain() -&gt; str</code> (and <code>__str__</code>) and structured dictionaries on <code>.to_dict() -&gt; dict</code> / <code>.summary() -&gt; dict</code> across <code>LivenessReport</code>, <code>GradCheckReport</code>, <code>GraphParityReport</code>, <code>CUDAGraph</code>, <code>Trainer</code>, <code>AutogradStep</code>, and <code>memory_plan.Plan</code>."
+            },
+            {
+              "children": [],
+              "html": "<strong>Codebase modularisation &amp; hygiene:</strong> Split oversized orchestration modules (<code>autograd/_gpu.py</code> + <code>_gpu_lower.py</code>, <code>__main__.py</code> + <code>_cli/{local,remote}.py</code>, <code>remote/runner.py</code> + <code>_cuda_driver.py</code> + <code>_worker.py</code>) below 1,000 LOC, consolidated BF16/graph/lfam helpers, enforced SPDX headers across <code>python/sleek/</code>, and cleared all Ruff lint errors across <code>python/sleek</code>, <code>packages/sleek-ptx</code>, and <code>showcases</code>."
+            }
+          ],
+          "slug": "changed"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [],
+              "html": "Fixed <code>sleek doctor</code> GPU name lookup (<code>_native.device_name()</code> takes 0 arguments) and made <code>sleek doctor --no-gpu</code> skip CUDA driver probing completely."
+            },
+            {
+              "children": [],
+              "html": "Improved <code>sleek explain</code> error output for unknown catalog names (actionable stderr message and exit status <code>2</code> instead of a raw traceback)."
+            },
+            {
+              "children": [],
+              "html": "Fixed <code>scripts/stamp_dev_version.py</code> for workspace-versioned <code>Cargo.toml</code>, <code>__version__</code> strings in <code>python/sleek/__init__.py</code> and <code>packages/sleek-ptx/src/sleek_ptx/__init__.py</code>, and rolling <code>dev</code> <code>sleek-ptx&gt;=</code> pins (<code>--bump-patch</code> in <code>.github/workflows/wheels.yml</code>)."
+            },
+            {
+              "children": [],
+              "html": "Added <code>sleek-ptx</code> source distribution (<code>.tar.gz</code>) builds alongside wheels and <code>Changelog</code> PyPI project URLs for both <code>ologan-sleek</code> and <code>sleek-ptx</code>."
+            },
+            {
+              "children": [],
+              "html": "Added missing <code>@pytest.mark.gpu</code> marker to <code>test_live_gpu_max_active_clusters_and_runner_parity</code> so sequential CPU-only pytest runs never initialize CUDA."
+            },
+            {
+              "children": [],
+              "html": "Fixed the FlexAttention <code>causal_block_mask</code> / <code>return_lse=True</code> quickstart snippet, PyPI-safe documentation URLs, trailing Markdown table formatting in <code>docs/dsl/FIELD_CLASSES.md</code>, and <code>sleek-ptx</code> PyPI install instructions."
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 14
+    },
+    {
+      "version": "0.1.0",
+      "tag": "v0.1.0",
+      "date": "2026-12-18",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>PTX static checks (<code>sleek-ptx</code>):</strong> Pure-Python, zero-dependency PTX fence lint (<code>fence.proxy.async</code>, <code>cp.async</code>, 1-D bulk TMA, <code>tcgen05</code> TMEM lifecycle, PDL entry-wait contracts, barrier count checks), structural PTX fingerprinting (<code>raw</code>, <code>norm</code>, <code>bag</code>), instruction-bag diffs, SASS statistics, and the <code>sleek-ptx</code> CLI."
+            },
+            {
+              "children": [],
+              "html": "<strong>Lean CUDA runtime (<code>sleek</code>, <code>crates/sleek-native</code>):</strong> Portable <code>manylinux_2_28</code> <code>abi3</code> Rust/PyO3 native runtime (<code>dlopen(&quot;libcuda.so.1&quot;)</code>, no CUDA toolkit needed to build) with tensors, DLPack, streams, events, async slab pool (<code>cuMemAllocAsync</code> / <code>cuMemFreeAsync</code>), cached <code>CUDAGraph</code> replay pool, static <code>Arena</code> with <code>0xA5</code> poison checking, memory planning (<code>StepGraph</code> / <code>SlabPlan</code>), flat tensor I/O, and timing — zero PyTorch required."
+            },
+            {
+              "children": [
+                {
+                  "html": "Targets <code>sm_120a</code> (GeForce RTX 50xx), <code>sm_121a</code> (DGX Spark), <code>sm_100f</code> / <code>sm_100a</code> (B200), and <code>sm_103f</code> / <code>sm_103a</code> (B300, with automatic <code>sm_103f -&gt; sm_103a</code> block-scaled resolution) with 100% catalog planning coverage and zero-recompile <code>sm_100f</code> portability across B200 and B300."
+                },
+                {
+                  "html": "Declarative mathform, explainable provenance-checked plans, declarative <code>TmemPacker</code> + <code>Tcgen05Spec</code> Peled-POR verified warp specialization (including <code>emit_skeleton()</code> export), pure-NumPy exact &amp; float64-bound oracle, and Schema-3 verification records bundled inside the wheel."
+                },
+                {
+                  "html": "Native <code>tcgen05</code> FlashAttention-4-class forward (1-CTA &amp; 2-CTA, <code>D=64/128/256</code>, <code>sm_103f</code> <code>tcgen05.ld.red</code> row-max) and backward (deterministic &amp; non-deterministic), full Blackwell FlexAttention parity (4-D batched <code>(B, H, T, D)</code> CSR <code>BlockMask</code> O(1) sparse skipping, symbolic <code>score_mod</code>/<code>mask_mod</code>, <code>doc_id</code>, <code>head_bias</code>), optional zero-copy <code>sleek.torch</code> bridge (<code>torch.compile(fullgraph=True)</code> + autograd), CODA fused Transformer ops, hardware mixed <code>kind::mxf8f6f4</code> GEMMs, TMA-multicast GEMM clusters up to <code>4x4</code>, 1-CTA &amp; 2-CTA (<code>256x256</code>) <code>BF16</code> / <code>MXFP8</code> / <code>MXFP4</code> / <code>NVFP4</code> ragged MoE Grouped GEMMs, CUB-class device primitives (<code>sleek.algorithms</code>), and fused expression tracing (<code>sleek.fuse</code>)."
+                }
+              ],
+              "html": "<strong>Typed Blackwell kernel generator (<code>sleek.dsl</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Functional CPU tracing (<code>value_and_grad</code>, <code>custom_vjp</code>), exact <code>float64</code> finite-difference <code>check_grad</code>, liveness-packed static transient <code>Arena</code> slabs (<code>51%+</code> VRAM savings), and Blackwell GPU lowering across <code>matmul</code>/<code>linear</code>, <code>rms_norm</code>, <code>layer_norm</code>, <code>swiglu</code>/<code>silu</code>/<code>gelu</code>/<code>relu</code>/<code>relu2</code>, <code>rope</code>/<code>rope_cos_sin</code> (2-D/3-D/4-D), deterministic <code>embedding</code> (<code>ex.segsum</code>), <code>attention</code>, and <code>cross_entropy</code>."
+                },
+                {
+                  "html": "100% CUDA-graphed <code>AdamW</code> (FP32 master weights, exact device bias correction, global <code>max_grad_norm</code> clipping, <code>cosine_lr</code>), zero-allocation static-arena micro-batch gradient accumulation (<code>capture_accum_step</code>), safe zero-pickle <code>.npz</code> checkpointing (<code>save_checkpoint</code> / <code>load_checkpoint</code> with <code>0</code>-bit <code>CUDAGraph</code> resume), and five-line <code>ag.Trainer</code>."
+                }
+              ],
+              "html": "<strong>Static zero-PyTorch autograd &amp; single-<code>CUDAGraph</code> training (<code>sleek.autograd</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Content-addressed local CPU AOT <code>.so</code> cache (<code>$SLEEK_HOME/cache/aot/</code>), <code>GLIBC &lt;= 2.39</code> portability check, <code>Executor</code>, <code>Session</code>, and <code>PipelineSpec</code> switching seamlessly between <code>--backend local</code> (zero cloud spend) and <code>--backend modal:B200</code> / <code>modal:B300</code> with hard <code>BudgetLedger</code> spend caps and zero remote compilation."
+                },
+                {
+                  "html": "Unified <code>sleek</code> console script: <code>sleek doctor</code>, <code>catalog</code>, <code>explain</code>, <code>build</code>, <code>inspect</code>, <code>audit</code>, <code>init</code>, <code>run</code>, <code>verify</code>, <code>bench</code>, <code>compare</code>, <code>batch</code>, <code>tune</code>, <code>cache</code>, <code>spend</code>."
+                }
+              ],
+              "html": "<strong>Cheap <code>.so</code> local &amp; Modal execution (<code>sleek.remote</code>) + unified <code>sleek</code> CLI:</strong>"
+            },
+            {
+              "children": [],
+              "html": "<strong>Showcases (<code>showcases/01</code>–<code>08</code>):</strong> Custom verified kernel, workstation-to-B200 portability &amp; determinism, dynamic MoE with CUDA Graphs, FlashAttention-4 on Sleek, custom attention research &amp; autotuning, FlexAttention parity, FP4/MXFP8 MoE grouped GEMM, and zero-PyTorch static autograd LM training."
+            }
+          ],
+          "slug": "added"
+        }
+      ],
+      "item_count": 6
+    }
+  ]
+}

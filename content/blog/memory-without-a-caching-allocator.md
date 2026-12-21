@@ -4,14 +4,14 @@ slug: "memory-without-a-caching-allocator"
 date: 2026-12-19
 draft: false
 wave: 3
-description: "Why PyTorch's `pin_memory=True` takes up to **2× host RAM** (`3 us` cached reuse for dynamic shapes), and why Sleek bets on exact `cuMemHostAlloc`, a **128 MiB** H2D staging ring, and CPU memory plans."
+description: "Why PyTorch's `pin_memory=True` takes up to **2× host RAM** (`3 µs` cached reuse for dynamic shapes), and why Sleek bets on exact `cuMemHostAlloc`, a **128 MiB** H2D staging ring, and CPU memory plans."
 tags: ["pytorch", "memory", "runtime", "blackwell"]
 ---
-**Someone recently remarked that PyTorch's `pin_memory=True` can allocate up to 2x more host RAM than you asked for.
+**Someone recently remarked that PyTorch's `pin_memory=True` can allocate up to 2× more host RAM than you asked for.
 We measured it on our Linux box: a 130 MiB pinned tensor took 256.3 MiB of RSS, and kept holding it after `del`.
-PyTorch has a very good reason for doing that -- and Sleek makes the opposite tradeoff.**
+PyTorch has a very good reason for doing that -- and Sleek makes the opposite trade-off.**
 
-## Why PyTorch's `pin_memory=True` takes up to 2x RAM
+## Why PyTorch's `pin_memory=True` takes up to 2× RAM
 
 In PyTorch, page-locked host memory goes through `CachingHostAllocator`. Like a slab allocator, it rounds allocations
 up to powers of two and keeps freed blocks in a cache so the next request of a similar size returns without calling
@@ -72,13 +72,13 @@ And if you already hold a pageable CPU tensor and call `t.pin_memory()`, both fr
 copy into it, so both copies briefly coexist in host RAM. To avoid that peak in either framework, allocate pinned up
 front (`empty(..., pin_memory=True)`).
 
-## The honest tradeoff in Sleek
+## The honest trade-off in Sleek
 
 Sleek does not ship a host caching allocator. `sleek.empty(..., pin_memory=True)` calls `cuMemHostAlloc` directly for
 the exact byte count and `cuMemFreeHost` on drop (deferred only if a CUDA graph capture is active, because
 `cuMemFreeHost` synchronises the device).
 
-That means Sleek uses 1.00x the bytes you asked for and returns them immediately -- **and it is ~6,600x slower if you
+That means Sleek uses 1.00× the bytes you asked for and returns them immediately -- **and it is ~6,600× slower if you
 allocate and drop pinned tensors in a tight loop**:
 
 <div class="table-wrap">
@@ -92,7 +92,7 @@ allocate and drop pinned tensors in a tight loop**:
   <tbody>
     <tr>
       <td>PyTorch <code>torch.empty(..., pin_memory=True)</code> + <code>del</code></td>
-      <td class="num cell-good-3">{{< yes "0.003" "3 us, cached" >}}</td>
+      <td class="num cell-good-3">{{< yes "0.003" "3 µs, cached" >}}</td>
     </tr>
     <tr>
       <td>Sleek <code>sleek.empty(..., pin_memory=True)</code> + <code>del</code></td>
@@ -100,7 +100,7 @@ allocate and drop pinned tensors in a tight loop**:
     </tr>
     <tr>
       <td>Sleek pre-allocated pinned buffer reused (<code>buf[:]</code>)</td>
-      <td class="num cell-good-2">{{< yes "0.017" "17 us, zero driver calls" >}}</td>
+      <td class="num cell-good-2">{{< yes "0.017" "17 µs, zero driver calls" >}}</td>
     </tr>
   </tbody>
 </table>
@@ -160,10 +160,10 @@ print(f"{mode:5s} 16 MiB alloc+del median: {statistics.median(ts):.3f} ms")
 ## Don't pin the whole tensor just to copy it once
 
 Often you don't actually want a permanently pinned 260 MiB tensor -- you just want a fast host-to-device copy from a
-NumPy array or checkpoint without taking a 2x host RAM hit.
+NumPy array or checkpoint without taking a 2× host RAM hit.
 
 For contiguous pageable CPU-to-GPU copies of **8 MiB or larger**, Sleek automatically streams chunks through a single
-reusable **128 MiB** (`8 x 16 MiB`) page-locked staging pool in Rust, overlapping 4 CPU copy threads with DMA. You
+reusable **128 MiB** (`8 × 16 MiB`) page-locked staging pool in Rust, overlapping 4 CPU copy threads with DMA. You
 never pin the source tensor at all:
 
 <div class="table-wrap">
@@ -207,7 +207,8 @@ stream-ordered default memory pool (`cuMemAllocAsync` / `cuMemFreeAsync`, 512-by
 allocator). For real workloads, it gives you four static tools instead:
 
 1. **Know your peak on CPU before touching a GPU (`sleek.memory_plan`).**
-   Wrap your build code in `sleek.memory_plan.planning(gpu)` with `CUDA_VISIBLE_DEVICES=""`: Sleek returns planned
+   Wrap your build code in `sleek.memory_plan.planning(gpu)` with `CUDA_VISIBLE_DEVICES=""` — or run
+   `ag.Trainer.plan_memory(..., device="b200")` directly on a static training step — and Sleek returns planned
    tensors with distinct synthetic addresses, never initialises CUDA, tracks lifetimes via weak references, and
    reports exact `peak_bytes`, `live_bytes`, `pinned_bytes`, and a per-call-site breakdown (`plan.by_site()`).
 2. **Pack parameters into contiguous slabs (`sleek.arena`).**
@@ -218,7 +219,9 @@ allocator). For real workloads, it gives you four static tools instead:
    In Sleek's static graph and [static-slab autograd](/docs/guides/autograd/) layer (`sleek.graph.StepGraphRunner` and
    `sleek.autograd`), transient tensors are packed into disjoint byte slabs with `verify_no_overlap()`, checked up front
    by `check_step_graph_budget()`, and can optionally poison freed slices with `0xFF` bytes (NaN in FP32/BF16/FP8) to
-   catch use-after-free bugs in tests.
+   catch use-after-free bugs in tests. For dynamic-shape graphs that reuse a single interval-coloured arena across
+   variable sequence lengths (`-60.8%` to `-68.8%` peak VRAM), see
+   [shared liveness arenas in ParameterizedGraph](/blog/parameterized-cuda-graphs-cuda-135/#liveness-arena).
 4. **Refuse silent allocations during capture (`CaptureError`).**
    Inside `with sleek.cuda.graph(g):`, any allocation raises `CaptureError` immediately instead of silently spinning
    up a private graph memory pool.
@@ -253,5 +256,7 @@ hidden copies, exact pinned RSS, and a byte-exact peak known on the CPU before l
 of clarity.
 
 For the API and runnable examples, see the [runtime memory model](/docs/runtime/#memory-model),
-[arenas](/docs/runtime/#arenas), [memory plans](/docs/runtime/#memory-plans), and
-[CUDA graphs](/docs/runtime/#cuda-graphs) documentation.
+[arenas](/docs/runtime/#arenas), [memory plans](/docs/runtime/#memory-plans),
+[CUDA graphs](/docs/runtime/#cuda-graphs) documentation, the [Changelog](/changelog/), and our
+[ZipSR-AdamW Blackwell reproduction](/blog/zipsr-adamw-blackwell-reproduction/) for a full
+static-slab training memory study on Blackwell.

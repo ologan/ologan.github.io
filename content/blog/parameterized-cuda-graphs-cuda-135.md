@@ -115,7 +115,7 @@ architecture snaps into focus:
 <figure class="figure-plate figure-plate-wide">
   <div class="figure-plate-frame" style="padding: 1rem 0;">
     <a href="/images/parameterized-cuda-graphs.webp" target="_blank" rel="noopener" title="Open full-resolution Before vs. After diagram">
-      <img class="figure-plate-img" src="/images/parameterized-cuda-graphs.webp" width="1600" height="900" alt="Before vs. After comparison of static-shape bucketed CUDA graphs versus parameterized dynamic-shape CUDA graphs: collapsing 250+ static buckets into 1 to 3 reusable symbolic templates with exact-fit execution, sub-microsecond per-node patching, and unified shared VRAM">
+      <img class="figure-plate-img" src="/images/parameterized-cuda-graphs.webp" width="1600" height="900" alt="Before vs. After comparison of static-shape bucketed CUDA graphs versus parameterised dynamic-shape CUDA graphs: collapsing 250+ static buckets into 1 to 3 reusable symbolic templates with exact-fit execution, sub-microsecond per-node patching, and unified shared VRAM">
     </a>
   </div>
   <figcaption class="figure-caption"><strong>Fig. 1</strong> &mdash; Before vs. After: how parameterised dynamic CUDA graphs eliminate combinatorial shape buckets, padding waste, and locked private memory pools. Click to view full resolution.</figcaption>
@@ -1241,6 +1241,12 @@ No single graph strategy wins every workload:
 - **Legacy `copy_()` inside a `WHILE` body on 620.x drivers:** use `sleek.cuda.memcpy_batch(...)`
   inside `WHILE` loops (or `graph.replay_n(count)`) until NVIDIA patches `cuGraphInstantiateWithFlags`.
 
+**What came next:** In our follow-up post,
+[A Dual-Die GPU Is Not a Flat Box of SMs](/blog/blackwell-locality-domains-green-contexts-cuda-135/),
+we extend `ParameterizedGraph` with `green_ctx=` spatial SM pinning, unified `cuGraphExecNodeSetParams`
+patching across Green Contexts, `ParameterizedGraph(upgrade_pdl=True)` (`1.15×–1.17×` on B200), and
+per-slice Perfetto swimlanes via `export_chrome_trace()`.
+
 ### Reproduce every number yourself
 
 Everything in this post ships in **Sleek `0.1.2`** (BSD-3-Clause) and runs torch-free (`SLEEK_DSL_BLOCK=torch`):
@@ -1265,5 +1271,6 @@ SLEEK_DSL_BLOCK=torch python scripts/run_release_benchmarks.py --out results/ben
 NVIDIA B300 SXM6 AC 268 GB (`sm_103a`), all running CUDA `13.5` (`ptxas 13.5.79`,
 `nvidia-cutlass-dsl 4.9.0`, Python 3.14); PyTorch comparisons run against `torch 2.13.0+cu130`.
 See the [Parameterised Dynamic-Shape CUDA Graphs guide](/docs/guides/parameterized-graphs/),
-the full [Benchmarks](/benchmarks/) page, and source code at
+the follow-up [Dual-Die Locality Domains &amp; Green Contexts post](/blog/blackwell-locality-domains-green-contexts-cuda-135/),
+the full [Benchmarks](/benchmarks/) and [Changelog](/changelog/) pages, and source code at
 [github.com/ologan/sleek](https://github.com/ologan/sleek).*

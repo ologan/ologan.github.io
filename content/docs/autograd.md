@@ -156,7 +156,7 @@ Because the training step is traced once on CPU into an immutable static graph b
 - **No silent in-place history corruption or `eval()` / `no_grad()` split:** Traced `Var` handles are immutable SSA values (buffer reuse belongs exclusively to `SlabPlan`, verifiable with `poison_freed=True`), and training plans (`ag.Trainer`) stay separate from stateless compiled kernels.
 - **Disconnected parameters fail loudly:** `ag.Trainer` checks at trace time that every tensor in `params` contributes to the loss (opt out explicitly with `allow_unused_params=True`).
 - **No silent outer-product broadcasts:** `(N, 1) + (N,) -> (N, N)` raises `ValueError` at CPU trace time while standard bias/row broadcasts (`(M, N) + (N,) -> (M, N)`) remain allowed.
-- **No probabilities into `cross_entropy`:** Passing `ag.softmax(...)` or `ag.sigmoid(...)` into `ag.cross_entropy` (or its explicit alias `ag.cross_entropy_from_logits`) raises `ValueError` at CPU trace time instead of silently double-normalising.
+- **No probabilities into `cross_entropy`:** Passing `ag.softmax(...)` or `ag.sigmoid(...)` into `ag.cross_entropy` raises `ValueError` at CPU trace time instead of silently double-normalising.
 - **Replay-safe checkpointing &amp; stateless RNG:** Marking a custom op `ag.custom_vjp(..., deterministic=False)` refuses placement inside a `recompute=True` checkpoint region at CPU trace time unless wrapped in `recompute=False`. Guard Python side effects with `ag.is_recomputing()`, and derive region-independent randomness with stateless counter keys (`ag.rng_key`, `ag.fold_in`, `ag.split_key`).
 
 ## When to use which

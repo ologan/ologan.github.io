@@ -20,7 +20,7 @@
       <div class="cap-copy">
         <div class="cap-head">
           <span class="cap-kicker">5 lines &rarr; 748 lines CuTe DSL</span>
-          <span class="badge badge-ok">in place (0.1.2)</span>
+          <span class="badge badge-ok">in place (0.1.3)</span>
         </div>
         <h3>Write 5 lines of math with explicit roundings</h3>
         <p>
@@ -49,7 +49,7 @@
       <div class="cap-copy">
         <div class="cap-head">
           <span class="cap-kicker">49 decisions &middot; 4 labels</span>
-          <span class="badge badge-ok">in place (0.1.2)</span>
+          <span class="badge badge-ok">in place (0.1.3)</span>
         </div>
         <h3>Every tuning choice explains why it exists</h3>
         <p>
@@ -138,7 +138,7 @@
       <div class="cap-copy">
         <div class="cap-head">
           <span class="cap-kicker">12 device-wide ops &middot; &le;1.10&times; CUB</span>
-          <span class="badge badge-ok">in place (0.1.2)</span>
+          <span class="badge badge-ok">in place (0.1.3)</span>
         </div>
         <h3>CUB-class algorithms, planned on CPU &amp; bit-verified</h3>
         <p>
@@ -176,7 +176,7 @@ out  = alg.<span class="t-fn">radix_sort</span>(keys, plan=plan, workspace=ws)</
       <div class="cap-copy">
         <div class="cap-head">
           <span class="cap-kicker">sleek.fuse &amp; epilogue fusion</span>
-          <span class="badge badge-ok">in place (0.1.2)</span>
+          <span class="badge badge-ok">in place (0.1.3)</span>
         </div>
         <h3>Compose Python expressions into one verified kernel</h3>
         <p>
@@ -208,7 +208,7 @@ out  = alg.<span class="t-fn">radix_sort</span>(keys, plan=plan, workspace=ws)</
       <div class="cap-copy">
         <div class="cap-head">
           <span class="cap-kicker">CPU memory plans &middot; 207/239 bit-exact</span>
-          <span class="badge badge-ok">in place (0.1.2)</span>
+          <span class="badge badge-ok">in place (0.1.3)</span>
         </div>
         <h3>No silent fallbacks, no hidden VRAM spikes</h3>
         <p>
@@ -217,7 +217,7 @@ out  = alg.<span class="t-fn">radix_sort</span>(keys, plan=plan, workspace=ws)</
           content-keyed records.
         </p>
         <ul class="cap-facts">
-          <li><strong>3.62 MB</strong> full <code>ologan-sleek</code> wheel + <strong>30 KB</strong> <code>sleek-ptx</code> (stdlib only)</li>
+          <li><strong>3.73 MB</strong> full <code>ologan-sleek</code> wheel + <strong>35 KB</strong> <code>sleek-ptx</code> (stdlib only)</li>
           <li><strong>ParameterizedGraph</strong> + CUDA 13.5 <code>liveness_arena</code> cuts peak VRAM <strong>&minus;61% to &minus;69%</strong> (<code>WHILE</code> EOS decode <strong>1.55&ndash;1.90&times;</strong>)</li>
           <li><strong>ag.checkpoint</strong> cuts real GPU slab VRAM <strong>-60%</strong> on 4-layer B200/B300 Transformer (39/39 bit-exact)</li>
           <li>Zero-copy DLPack in &amp; out &middot; differentiable <code>sleek.torch</code> &middot; checked safetensors I/O</li>
