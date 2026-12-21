@@ -21,17 +21,19 @@ FP32 master weights and moments before a single activation is stored. Two recent
 efforts showed how to collapse that optimiser state to 1.0625 bytes per parameter (`11.29×`
 smaller) without sacrificing convergence.**
 
-First, **Hanyang Li, Shao Tang, Daniel Thomas Braithwaite, Gregory Dexter, Leonardo Neves, Aman
-Gupta, Hiroto Udagawa, Abhishek Shivanna, Daniel Silva, and Rohan Ramanath**
-(*[Rounding in Preconditioner Space: Redesigning 4-bit AdamW Optimizer-State Quantization](https://arxiv.org/abs/2610.12444)*,
-[`nubank/adamw4bit`](https://github.com/nubank/adamw4bit)) pinpointed why naive 4-bit second-moment
-quantisation destabilises training near *v* = 0, and introduced **ZIP-SR** (Zero-Inclusive
-Preconditioner-Space Stochastic Rounding) alongside **ZE-EDEN**. Soon after, **Lngel Kyo / A2O
-Labs** ([`a2o-labs/zipsr-adamw`](https://github.com/a2o-labs/zipsr-adamw),
-[`lngel/zipsr-adamw-benchmarks`](https://huggingface.co/datasets/lngel/zipsr-adamw-benchmarks))
-synthesised masterless BF16 stochastic rounding and 4-bit ZIP-SR into an open, practical
-approx. `3 B/param` Triton optimiser — developed transparently on **AMD / ROCm** — and shared
-public convergence benchmarks for the community.
+This independent reproduction builds directly on two open efforts: the original paper
+(*[Rounding in Preconditioner Space: Redesigning 4-bit AdamW Optimizer-State Quantization](https://arxiv.org/abs/2610.12444)*
+by **Hanyang Li, Shao Tang, Daniel Thomas Braithwaite, Gregory Dexter, Leonardo Neves, Aman Gupta,
+Hiroto Udagawa, Abhishek Shivanna, Daniel Silva, and Rohan Ramanath**;
+[github.com/nubank/adamw4bit](https://github.com/nubank/adamw4bit)) and the open **ZipSR-AdamW**
+Triton repository by **Lngel Kyo / A2O Labs**
+([github.com/a2o-labs/zipsr-adamw](https://github.com/a2o-labs/zipsr-adamw);
+[Hugging Face benchmarks](https://huggingface.co/datasets/lngel/zipsr-adamw-benchmarks)).
+Li et al. pinpointed why naive 4-bit second-moment quantisation destabilises training near *v* = 0
+and introduced **ZIP-SR** (Zero-Inclusive Preconditioner-Space Stochastic Rounding) alongside
+**ZE-EDEN**; Lngel Kyo / A2O Labs then synthesised masterless BF16 stochastic rounding and 4-bit
+ZIP-SR into an open, practical approx. `3 B/param` Triton optimiser — developed transparently on
+**AMD / ROCm** — and shared public convergence benchmarks for the community.
 
 Developing an open optimiser in Triton on AMD/ROCm is a genuine strength for open science: it proves
 the maths stands independently of any single hardware vendor and invites anyone to inspect and

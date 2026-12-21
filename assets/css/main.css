@@ -353,6 +353,18 @@ code, pre, kbd {
   overflow-wrap: anywhere;
 }
 
+a > code {
+  color: var(--color-accent);
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent-border);
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+a:hover > code {
+  color: var(--color-accent-hover);
+  border-color: var(--color-accent);
+}
+
 pre {
   background: var(--color-code-bg);
   border: 1px solid var(--color-code-border);
