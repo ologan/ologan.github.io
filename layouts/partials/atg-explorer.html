@@ -1,0 +1,582 @@
+<div class="atg-lab" id="atg-lab-root">
+  <div class="atg-tabs" role="tablist" aria-label="Arithmetic Tensor Geometry modules">
+    <button type="button" class="atg-tab" role="tab" aria-selected="true" data-atg-tab="wire">1. Wire Geometry (R&sup2;)</button>
+    <button type="button" class="atg-tab" role="tab" aria-selected="false" data-atg-tab="swiglu">2. SwiGLU 3-Tensor</button>
+    <button type="button" class="atg-tab" role="tab" aria-selected="false" data-atg-tab="twoerr">3. Two-Error (Real + 2^k)</button>
+  </div>
+
+  <!-- TAB 1: WIRE GEOMETRY -->
+  <section class="atg-panel atg-active" id="atg-tab-wire">
+    <div class="atg-grid">
+      <div class="atg-card">
+        <div class="atg-controls">
+          <button type="button" class="atg-ctrl" data-atg-preset="equilateral">Equilateral Triangle</button>
+          <button type="button" class="atg-ctrl" data-atg-preset="collinear">Collinear</button>
+          <button type="button" class="atg-ctrl" data-atg-preset="obtuse">Obtuse (&gt;120&deg;)</button>
+          <button type="button" class="atg-ctrl" data-atg-preset="square">Square (Q,K,V,O)</button>
+          <button type="button" class="atg-ctrl" data-atg-preset="pentagon">Pentagon</button>
+          <button type="button" class="atg-ctrl" id="atg-add-site">+ Site</button>
+          <button type="button" class="atg-ctrl" id="atg-rem-site">&minus; Site</button>
+        </div>
+        <canvas class="atg-canvas" id="atg-cv-wire" width="560" height="400" aria-label="Draggable 2D tensor site geometry canvas"></canvas>
+        <div class="atg-legend">
+          <span><i class="atg-swatch atg-sw-accent"></i><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Convex_hull" target="_blank" rel="noopener noreferrer" data-tip="Tightest rubber-band polygon around all sites; half its perimeter sets the asymptotic ATG wire lower bound.">Convex hull</a> (half-perimeter floor)</span>
+          <span><i class="atg-swatch atg-sw-slate"></i><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Minimum_spanning_tree" target="_blank" rel="noopener noreferrer" data-tip="Minimum Spanning Tree: shortest total wire connecting sites using only direct point-to-point links.">MST</a> (pairwise wires)</span>
+          <span><i class="atg-swatch atg-sw-ok"></i><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Fermat_point" target="_blank" rel="noopener noreferrer" data-tip="Shortest 3-site wiring allowing one intermediate Fermat-Torricelli junction point (120-degree angles).">Steiner tree</a> (3 sites)</span>
+        </div>
+      </div>
+      <div class="atg-card">
+        <h3 class="atg-card-title">Drag sites to see wire floors move</h3>
+        <div class="atg-slider">
+          <label for="atg-sl-rank"><span>Shared index <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Tensor_rank_decomposition" target="_blank" rel="noopener noreferrer" data-tip="Number of distinct states carried on the shared index; sharing r states takes log2(r) bits.">rank <code>r</code></a></span><strong id="atg-lbl-rank">r = 2 (1.00 bit)</strong></label>
+          <input type="range" id="atg-sl-rank" min="1" max="8" step="1" value="1">
+        </div>
+        <div class="atg-slider">
+          <label for="atg-sl-theta"><span><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Mean_width" target="_blank" rel="noopener noreferrer" data-tip="Width of the point set's shadow along angle theta; averaging across all angles equals perimeter / pi (Cauchy's formula).">Cauchy projection sweep</a> &theta;</span><strong id="atg-lbl-theta">30&deg; (width = 1.000)</strong></label>
+          <input type="range" id="atg-sl-theta" min="0" max="180" step="1" value="30">
+        </div>
+        <div class="atg-metrics">
+          <div class="atg-metric">
+            <div class="atg-metric-k">Half-Perimeter Floor</div>
+            <div class="atg-metric-v atg-v-accent" id="atg-m-hp">1.500</div>
+          </div>
+          <div class="atg-metric">
+            <div class="atg-metric-k">MST Pairwise Wires</div>
+            <div class="atg-metric-v atg-v-slate" id="atg-m-mst">2.000</div>
+          </div>
+          <div class="atg-metric">
+            <div class="atg-metric-k">Steiner Tree (3 sites)</div>
+            <div class="atg-metric-v atg-v-ok" id="atg-m-st">1.732</div>
+          </div>
+          <div class="atg-metric">
+            <div class="atg-metric-k">Wire Cost &times; log2(r)</div>
+            <div class="atg-metric-v atg-v-accent" id="atg-m-cost">1.500</div>
+          </div>
+        </div>
+        <p class="atg-note">
+          On a unit equilateral triangle, pairwise wires (<a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Minimum_spanning_tree" target="_blank" rel="noopener noreferrer" data-tip="Minimum Spanning Tree using direct vertex-to-vertex edges only.">MST</a>) cost <code>2.000</code> and a
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Fermat_point" target="_blank" rel="noopener noreferrer" data-tip="Interior junction point minimising the sum of distances to three triangle vertices (120-degree angles).">Fermat&ndash;Torricelli Steiner</a>
+          point costs <code>&radic;3 &asymp; 1.732</code>. Algebraic cancellation lowers the asymptotic ATG wire floor
+          to half the perimeter (<code>3/2 = 1.500</code> per shared bit), and
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Linear_map" target="_blank" rel="noopener noreferrer" data-tip="Independent matrix multiplication at each tensor leg; cannot increase rank or bypass geometric wire bounds.">local linear maps</a>
+          at the vertices cannot undercut it.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SWIGLU 3-TENSOR -->
+  <section class="atg-panel" id="atg-tab-swiglu">
+    <div class="atg-grid">
+      <div class="atg-card">
+        <canvas class="atg-canvas" id="atg-cv-swiglu" width="560" height="380" aria-label="SwiGLU 3-site compression cliff plot"></canvas>
+        <div class="atg-legend">
+          <span><i class="atg-swatch atg-sw-slate"></i>2-way independent matrix <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Singular_value_decomposition" target="_blank" rel="noopener noreferrer" data-tip="Singular Value Decomposition: best low-rank approximation of each 2D weight matrix separately.">SVD</a> error</span>
+          <span><i class="atg-swatch atg-sw-accent"></i>3-way hidden-unit wire pruning error</span>
+        </div>
+      </div>
+      <div class="atg-card">
+        <h3 class="atg-card-title"><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Swish_function" target="_blank" rel="noopener noreferrer" data-tip="Swish-Gated Linear Unit: W_down(SiLU(W_gate x) * W_up x), standard MLP block in modern LLMs.">SwiGLU</a> as restricted unit tensor &langle;d<sub>ff</sub>&rangle;</h3>
+        <div class="atg-slider">
+          <label for="atg-sl-d"><span>Model width <code>d</code></span><strong id="atg-lbl-d">16</strong></label>
+          <input type="range" id="atg-sl-d" min="8" max="24" step="4" value="16">
+        </div>
+        <div class="atg-slider">
+          <label for="atg-sl-dff"><span>Hidden wires <code>d_ff</code></span><strong id="atg-lbl-dff">48</strong></label>
+          <input type="range" id="atg-sl-dff" min="16" max="72" step="8" value="48">
+        </div>
+        <div class="atg-slider">
+          <label for="atg-sl-decay"><span><span class="term-tip" tabindex="0" data-tip="Exponential rate at which hidden-unit wire norms shrink: 0 means every wire carries equal weight (hardest to compress); higher values concentrate energy in a few wires.">Wire spectrum decay</span> &alpha;</span><strong id="atg-lbl-decay">0.0 (isotropic)</strong></label>
+          <input type="range" id="atg-sl-decay" min="0" max="5" step="0.5" value="0">
+        </div>
+        <div class="atg-metrics">
+          <div class="atg-metric">
+            <div class="atg-metric-k"><span class="term-tip" tabindex="0" data-tip="Entropy-based effective dimension exp(H(sigma^2)) of the exact Khatri-Rao mode-0 flattening spectrum.">Mode-0 Eff. Rank</span></div>
+            <div class="atg-metric-v atg-v-slate" id="atg-m-er0">-</div>
+          </div>
+          <div class="atg-metric">
+            <div class="atg-metric-k">3-Site Floor &langle;d_ff&rangle;</div>
+            <div class="atg-metric-v atg-v-accent" id="atg-m-swfloor">-</div>
+          </div>
+        </div>
+        <p class="atg-note">
+          In <code>W_down(SiLU(W_gate x) &odot; W_up x)</code>, the
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Hadamard_product_(matrices)" target="_blank" rel="noopener noreferrer" data-tip="Slot-by-slot multiplication of two vectors; viewed as a 3-index tensor, it equals the diagonal unit tensor <d_ff>.">entrywise gate <code>&odot;</code></a>
+          is the diagonal unit 3-tensor <code>&langle;d_ff&rangle;</code> sandwiched between
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Linear_map" target="_blank" rel="noopener noreferrer" data-tip="Independent matrix multiplications (W_gate, W_up, W_down) applied at the three sites.">local linear maps</a>
+          at three sites. Mode-0 effective rank is computed exactly via the
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Khatri%E2%80%93Rao_product" target="_blank" rel="noopener noreferrer" data-tip="Column-wise Kronecker product whose Gram identity yields exact 3-tensor singular values without building an O(d^3) array.">Khatri&ndash;Rao</a>
+          Gram identity. Increase <strong>decay &alpha;</strong> to see heavy-tailed wire spectra compress cleanly
+          whilst isotropic layers hit a steep 3-way capacity floor.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TWO-ERROR PLAYGROUND -->
+  <section class="atg-panel" id="atg-tab-twoerr">
+    <div class="atg-grid">
+      <div class="atg-card">
+        <div class="atg-controls">
+          <button type="button" class="atg-ctrl" data-atg-tpreset="unit4">Unit &langle;4&rangle;</button>
+          <button type="button" class="atg-ctrl" data-atg-tpreset="matmul2">MatMul &langle;2,2,2&rangle;</button>
+          <button type="button" class="atg-ctrl" data-atg-tpreset="even">Even-scaled (2&middot;&langle;4&rangle;)</button>
+          <button type="button" class="atg-ctrl" id="atg-resample">Resample Noise</button>
+        </div>
+        <canvas class="atg-canvas" id="atg-cv-twoerr" width="560" height="360" aria-label="Singular value spectra under Euclidean and 2^k errors"></canvas>
+        <div class="atg-legend">
+          <span><i class="atg-swatch atg-sw-ok"></i>Exact integer tensor T</span>
+          <span><i class="atg-swatch atg-sw-slate"></i>T + E_euclid</span>
+          <span><i class="atg-swatch atg-sw-accent"></i>T + E_euclid + 2^k E_arith</span>
+        </div>
+      </div>
+      <div class="atg-card">
+        <h3 class="atg-card-title">Simultaneous <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Euclidean_distance" target="_blank" rel="noopener noreferrer" data-tip="Ordinary straight-line (L2 / Frobenius) size of a continuous perturbation.">Euclidean</a> + 2<sup>k</sup> Errors</h3>
+        <div class="atg-slider">
+          <label for="atg-sl-eps"><span>Euclidean noise &epsilon;</span><strong id="atg-lbl-eps">0.08</strong></label>
+          <input type="range" id="atg-sl-eps" min="0" max="0.5" step="0.02" value="0.08">
+        </div>
+        <div class="atg-slider">
+          <label for="atg-sl-pow"><span>Arithmetic power <code>2^k</code> (<a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Modular_arithmetic" target="_blank" rel="noopener noreferrer" data-tip="Remainder arithmetic modulo 2^k: adding any integer multiple of 2^k leaves remainders unchanged.">modular</a>)</span><strong id="atg-lbl-pow">k = 4 (mod 16)</strong></label>
+          <input type="range" id="atg-sl-pow" min="1" max="6" step="1" value="4">
+        </div>
+        <div class="atg-metrics">
+          <div class="atg-metric">
+            <div class="atg-metric-k"><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/GF(2)" target="_blank" rel="noopener noreferrer" data-tip="Binary finite field {0, 1} with arithmetic modulo 2 (XOR / AND); measures parity-level linear independence.">F<sub>2</sub> Rank</a> (Orig &rarr; +2^k E)</div>
+            <div class="atg-metric-v atg-v-ok" id="atg-m-r2">4 &rarr; 4</div>
+          </div>
+          <div class="atg-metric">
+            <div class="atg-metric-k">Surviving <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Smith_normal_form" target="_blank" rel="noopener noreferrer" data-tip="Integer diagonalisation revealing exact divisibility invariant factors d_1 | d_2 | ... modulo 2^k.">SNF mod 2^k</a></div>
+            <div class="atg-metric-v atg-v-accent" id="atg-m-snf">4 &rarr; 4</div>
+          </div>
+        </div>
+        <table class="atg-mini">
+          <thead><tr><th><a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Singular_value_decomposition" target="_blank" rel="noopener noreferrer" data-tip="Singular values of the mode-0 2D unfolding of the 4x4x4 tensor.">Mode-0 SV</a></th><th>Exact</th><th>+&epsilon;</th><th>+&epsilon;+2<sup>k</sup>E</th></tr></thead>
+          <tbody id="atg-tb-sv"></tbody>
+        </table>
+        <p class="atg-note">
+          Adding <code>2^k E_arith</code> wildly inflates the real
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Singular_value_decomposition" target="_blank" rel="noopener noreferrer" data-tip="Non-negative scale factors measuring continuous matrix strength along orthogonal directions.">singular values</a>
+          (vermilion bars), yet <strong>cannot alter the exact <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/GF(2)" target="_blank" rel="noopener noreferrer" data-tip="Rank computed modulo 2 over {0, 1}.">mod-2</a> or
+          <a class="term-tip term-tip-link" href="https://en.wikipedia.org/wiki/Smith_normal_form" target="_blank" rel="noopener noreferrer" data-tip="Count of integer Smith Normal Form diagonal factors not divisible by 2^k.">mod-2<sup>k</sup></a>
+          rank</strong> &mdash; whilst small Euclidean noise <code>&epsilon;</code> leaves the real singular values
+          tightly bounded around <code>T</code>.
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script data-purpose="interactive-lab">
+(function () {
+  "use strict";
+  const root = document.getElementById("atg-lab-root");
+  if (!root) return;
+
+  const css = getComputedStyle(document.documentElement);
+  const tok = (name, fb) => (css.getPropertyValue(name) || "").trim() || fb;
+  const C = {
+    bg: tok("--color-bg", "#F8F4EC"),
+    card: tok("--color-surface-elevated", "#FFFDF9"),
+    ink: tok("--color-text", "#1A1816"),
+    muted: tok("--color-text-muted", "#635B50"),
+    accent: tok("--color-accent", "#8B3A2B"),
+    accentTint: tok("--color-accent-tint", "rgba(139, 58, 43, 0.08)"),
+    ok: tok("--color-ok", "#1F5A38"),
+    slate: tok("--color-ink-slate", "#264966"),
+    warn: tok("--color-warn", "#8A5610"),
+    grid: tok("--color-border", "rgba(26, 24, 22, 0.11)"),
+    mono: tok("--font-mono", "ui-monospace, Menlo, monospace"),
+  };
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randn(rng) {
+    let u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  const tabBtns = root.querySelectorAll(".atg-tab");
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-atg-tab");
+      tabBtns.forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+      root.querySelectorAll(".atg-panel").forEach((p) => p.classList.toggle("atg-active", p.id === "atg-tab-" + id));
+      if (id === "wire") drawWire();
+      if (id === "swiglu") drawSwiGLU();
+      if (id === "twoerr") drawTwoErr();
+    });
+  });
+
+  // --- TAB 1: WIRE GEOMETRY ---
+  const cvWire = document.getElementById("atg-cv-wire");
+  const ctxW = cvWire.getContext("2d");
+  const slRank = document.getElementById("atg-sl-rank");
+  const slTheta = document.getElementById("atg-sl-theta");
+  const PRESETS = {
+    equilateral: () => [[0.0, 0.0], [1.0, 0.0], [0.5, Math.sqrt(3) / 2]],
+    collinear: () => [[0.0, 0.45], [0.5, 0.45], [1.0, 0.45]],
+    obtuse: () => [[0.0, 0.25], [1.0, 0.25], [-0.45, 0.48]],
+    square: () => [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+    pentagon: () => Array.from({ length: 5 }, (_, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / 5;
+      return [0.5 + 0.58 * Math.cos(a), 0.48 + 0.58 * Math.sin(a)];
+    }),
+  };
+  let sites = PRESETS.equilateral();
+  let dragIdx = -1;
+
+  const toPx = (p) => [((p[0] + 0.65) / 2.3) * cvWire.width, cvWire.height - ((p[1] + 0.32) / 1.65) * cvWire.height];
+  const toWorld = (px, py) => [
+    Math.max(-0.55, Math.min(1.55, (px / cvWire.width) * 2.3 - 0.65)),
+    Math.max(-0.22, Math.min(1.22, ((cvWire.height - py) / cvWire.height) * 1.65 - 0.32)),
+  ];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  function convexHull(pts) {
+    const u = pts.map((p) => [p[0], p[1]]).sort((a, b) => a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]);
+    if (u.length <= 2) return u;
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    for (const p of u) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 1e-9) lo.pop(); lo.push(p); }
+    for (let i = u.length - 1; i >= 0; i--) { const p = u[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 1e-9) hi.pop(); hi.push(p); }
+    return lo.slice(0, -1).concat(hi.slice(0, -1));
+  }
+  function halfPerim(hull) {
+    if (hull.length <= 1) return 0;
+    if (hull.length === 2) return dist(hull[0], hull[1]);
+    let s = 0; for (let i = 0; i < hull.length; i++) s += dist(hull[i], hull[(i + 1) % hull.length]);
+    return 0.5 * s;
+  }
+  function mstEdges(pts) {
+    const n = pts.length, used = new Array(n).fill(false), minD = new Array(n).fill(Infinity), parent = new Array(n).fill(-1);
+    minD[0] = 0; let total = 0; const edges = [];
+    for (let k = 0; k < n; k++) {
+      let u = -1; for (let i = 0; i < n; i++) if (!used[i] && (u === -1 || minD[i] < minD[u])) u = i;
+      used[u] = true; total += minD[u]; if (parent[u] !== -1) edges.push([parent[u], u]);
+      for (let v = 0; v < n; v++) if (!used[v]) { const d = dist(pts[u], pts[v]); if (d < minD[v]) { minD[v] = d; parent[v] = u; } }
+    }
+    return { total, edges };
+  }
+  function steiner3(p0, p1, p2) {
+    const ps = [p0, p1, p2];
+    for (let i = 0; i < 3; i++) {
+      const a = [ps[(i + 1) % 3][0] - ps[i][0], ps[(i + 1) % 3][1] - ps[i][1]];
+      const b = [ps[(i + 2) % 3][0] - ps[i][0], ps[(i + 2) % 3][1] - ps[i][1]];
+      const na = Math.hypot(a[0], a[1]), nb = Math.hypot(b[0], b[1]);
+      if (na < 1e-9 || nb < 1e-9) return { pt: ps[i], len: na + nb };
+      if ((a[0] * b[0] + a[1] * b[1]) / (na * nb) <= -0.5 + 1e-9) return { pt: ps[i], len: na + nb };
+    }
+    const cross = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+    const A = p0, B = cross > 0 ? p1 : p2, Cpt = cross > 0 ? p2 : p1;
+    const outer = (u, v) => { const dx = v[0] - u[0], dy = v[1] - u[1], c60 = 0.5, s60 = Math.sqrt(3) * 0.5; return [u[0] + c60 * dx + s60 * dy, u[1] - s60 * dx + c60 * dy]; };
+    const qc = outer(A, B), qa = outer(B, Cpt);
+    const d1 = [qc[0] - Cpt[0], qc[1] - Cpt[1]], d2 = [qa[0] - A[0], qa[1] - A[1]];
+    const det = d1[0] * (-d2[1]) - (-d2[0]) * d1[1], rhs = [A[0] - Cpt[0], A[1] - Cpt[1]];
+    const t = (rhs[0] * (-d2[1]) - (-d2[0]) * rhs[1]) / det;
+    const f = [Cpt[0] + t * d1[0], Cpt[1] + t * d1[1]];
+    return { pt: f, len: dist(f, p0) + dist(f, p1) + dist(f, p2) };
+  }
+
+  function drawWire() {
+    const W = cvWire.width, H = cvWire.height;
+    ctxW.clearRect(0, 0, W, H);
+    ctxW.strokeStyle = C.grid; ctxW.lineWidth = 1;
+    for (let gx = -0.5; gx <= 1.51; gx += 0.25) { const [px] = toPx([gx, 0]); ctxW.beginPath(); ctxW.moveTo(px, 0); ctxW.lineTo(px, H); ctxW.stroke(); }
+    for (let gy = -0.25; gy <= 1.26; gy += 0.25) { const [, py] = toPx([0, gy]); ctxW.beginPath(); ctxW.moveTo(0, py); ctxW.lineTo(W, py); ctxW.stroke(); }
+
+    const deg = Number(slTheta.value), rad = (deg * Math.PI) / 180, ux = Math.cos(rad), uy = Math.sin(rad);
+    const projs = sites.map((p) => p[0] * ux + p[1] * uy);
+    const pmin = Math.min(...projs), pmax = Math.max(...projs);
+    document.getElementById("atg-lbl-theta").textContent = deg + "\u00b0 (width = " + (pmax - pmin).toFixed(3) + ")";
+    ctxW.save(); ctxW.strokeStyle = C.warn; ctxW.globalAlpha = 0.35; ctxW.setLineDash([4, 4]); ctxW.lineWidth = 1.2;
+    for (const pv of [pmin, pmax]) {
+      const cx = pv * ux, cy = pv * uy, a = toPx([cx - 2 * uy, cy + 2 * ux]), b = toPx([cx + 2 * uy, cy - 2 * ux]);
+      ctxW.beginPath(); ctxW.moveTo(a[0], a[1]); ctxW.lineTo(b[0], b[1]); ctxW.stroke();
+    }
+    ctxW.restore();
+
+    const hull = convexHull(sites), hp = halfPerim(hull), mst = mstEdges(sites);
+    const log2r = Number(slRank.value), r = Math.pow(2, log2r);
+    document.getElementById("atg-lbl-rank").textContent = "r = " + r + " (" + log2r.toFixed(2) + " bits)";
+
+    if (hull.length >= 2) {
+      ctxW.beginPath();
+      hull.forEach((p, idx) => { const [x, y] = toPx(p); if (idx === 0) ctxW.moveTo(x, y); else ctxW.lineTo(x, y); });
+      ctxW.closePath(); ctxW.fillStyle = C.accentTint; ctxW.fill(); ctxW.strokeStyle = C.accent; ctxW.lineWidth = 2.2; ctxW.stroke();
+    }
+    ctxW.save(); ctxW.strokeStyle = C.slate; ctxW.lineWidth = 1.8; ctxW.setLineDash([6, 4]);
+    for (const [u, v] of mst.edges) { const a = toPx(sites[u]), b = toPx(sites[v]); ctxW.beginPath(); ctxW.moveTo(a[0], a[1]); ctxW.lineTo(b[0], b[1]); ctxW.stroke(); }
+    ctxW.restore();
+
+    let stStr = "n/a";
+    if (sites.length === 3) {
+      const st = steiner3(sites[0], sites[1], sites[2]); stStr = st.len.toFixed(3);
+      const sp = toPx(st.pt); ctxW.strokeStyle = C.ok; ctxW.lineWidth = 2.0;
+      for (const p of sites) { const pp = toPx(p); ctxW.beginPath(); ctxW.moveTo(sp[0], sp[1]); ctxW.lineTo(pp[0], pp[1]); ctxW.stroke(); }
+      ctxW.fillStyle = C.ok; ctxW.beginPath(); ctxW.arc(sp[0], sp[1], 4.5, 0, Math.PI * 2); ctxW.fill();
+    }
+
+    const labels = sites.length === 4 ? ["Q", "K", "V", "O"] : sites.map((_, i) => "p" + (i + 1));
+    sites.forEach((p, i) => {
+      const [x, y] = toPx(p);
+      ctxW.fillStyle = C.card; ctxW.strokeStyle = C.ink; ctxW.lineWidth = 2.2;
+      ctxW.beginPath(); ctxW.arc(x, y, 8, 0, Math.PI * 2); ctxW.fill(); ctxW.stroke();
+      ctxW.fillStyle = C.ink; ctxW.font = "600 12px " + C.mono;
+      ctxW.fillText(labels[i], x + 11, y - 8);
+    });
+    document.getElementById("atg-m-hp").textContent = hp.toFixed(3);
+    document.getElementById("atg-m-mst").textContent = mst.total.toFixed(3);
+    document.getElementById("atg-m-st").textContent = stStr;
+    document.getElementById("atg-m-cost").textContent = (hp * log2r).toFixed(3);
+  }
+
+  const ptrPos = (ev) => {
+    const r = cvWire.getBoundingClientRect();
+    return [((ev.clientX - r.left) / r.width) * cvWire.width, ((ev.clientY - r.top) / r.height) * cvWire.height];
+  };
+  cvWire.addEventListener("pointerdown", (ev) => {
+    const [px, py] = ptrPos(ev); let best = -1, bestD = 22;
+    sites.forEach((p, i) => { const [sx, sy] = toPx(p), d = Math.hypot(px - sx, py - sy); if (d < bestD) { bestD = d; best = i; } });
+    if (best !== -1) { dragIdx = best; cvWire.setPointerCapture(ev.pointerId); }
+  });
+  cvWire.addEventListener("pointermove", (ev) => { if (dragIdx === -1) return; const [px, py] = ptrPos(ev); sites[dragIdx] = toWorld(px, py); drawWire(); });
+  cvWire.addEventListener("pointerup", () => { dragIdx = -1; });
+  cvWire.addEventListener("pointercancel", () => { dragIdx = -1; });
+  root.querySelectorAll("[data-atg-preset]").forEach((b) => b.addEventListener("click", () => { sites = PRESETS[b.getAttribute("data-atg-preset")](); drawWire(); }));
+  document.getElementById("atg-add-site").addEventListener("click", () => { if (sites.length < 6) { const a = sites.length * 1.9; sites.push([0.5 + 0.45 * Math.cos(a), 0.45 + 0.4 * Math.sin(a)]); drawWire(); } });
+  document.getElementById("atg-rem-site").addEventListener("click", () => { if (sites.length > 2) { sites.pop(); drawWire(); } });
+  slRank.addEventListener("input", drawWire);
+  slTheta.addEventListener("input", drawWire);
+
+  // --- SHARED LINEAR ALGEBRA ---
+  function jacobiEigenvalues(sym, n) {
+    const a = sym.map((r) => r.slice());
+    for (let sw = 0; sw < 40; sw++) {
+      let mo = 0;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+        const apq = a[p][q]; if (Math.abs(apq) > mo) mo = Math.abs(apq); if (Math.abs(apq) < 1e-12) continue;
+        const tau = (a[q][q] - a[p][p]) / (2 * apq);
+        const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+        const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+        a[p][p] -= t * apq; a[q][q] += t * apq; a[p][q] = a[q][p] = 0;
+        for (let r = 0; r < n; r++) if (r !== p && r !== q) { const arp = a[r][p], arq = a[r][q]; a[r][p] = a[p][r] = c * arp - s * arq; a[r][q] = a[q][r] = s * arp + c * arq; }
+      }
+      if (mo < 1e-11) break;
+    }
+    return Array.from({ length: n }, (_, i) => Math.max(0, a[i][i])).sort((x, y) => y - x);
+  }
+  function singularValues(mat) {
+    const m = mat.length, n = mat[0].length, g = Array.from({ length: m }, () => new Array(m).fill(0));
+    for (let i = 0; i < m; i++) for (let j = i; j < m; j++) { let s = 0; for (let k = 0; k < n; k++) s += mat[i][k] * mat[j][k]; g[i][j] = g[j][i] = s; }
+    return jacobiEigenvalues(g, m).map((e) => Math.sqrt(Math.max(0, e)));
+  }
+  const matmul = (A, B) => {
+    const m = A.length, k = A[0].length, n = B[0].length, out = Array.from({ length: m }, () => new Array(n).fill(0));
+    for (let i = 0; i < m; i++) for (let t = 0; t < k; t++) { const ait = A[i][t]; for (let j = 0; j < n; j++) out[i][j] += ait * B[t][j]; }
+    return out;
+  };
+  const transpose = (A) => Array.from({ length: A[0].length }, (_, j) => Array.from({ length: A.length }, (_, i) => A[i][j]));
+  const frobNorm = (A) => { let s = 0; for (let i = 0; i < A.length; i++) for (let j = 0; j < A[0].length; j++) s += A[i][j] * A[i][j]; return Math.sqrt(s); };
+
+  // --- TAB 2: SWIGLU ---
+  const cvSw = document.getElementById("atg-cv-swiglu"), ctxS = cvSw.getContext("2d");
+  const slD = document.getElementById("atg-sl-d"), slDff = document.getElementById("atg-sl-dff"), slDecay = document.getElementById("atg-sl-decay");
+  function drawSwiGLU() {
+    const d = Number(slD.value), dff = Math.max(d, Number(slDff.value)), decay = Number(slDecay.value);
+    document.getElementById("atg-lbl-d").textContent = String(d);
+    document.getElementById("atg-lbl-dff").textContent = String(dff);
+    document.getElementById("atg-lbl-decay").textContent = decay.toFixed(1) + (decay === 0 ? " (isotropic)" : " (heavy-tail)");
+
+    const rng = mulberry32(42 + d * 7 + dff);
+    const wg = Array.from({ length: dff }, (_, m) => { const sc = Math.exp((-decay * m) / dff / 3) / Math.sqrt(d); return Array.from({ length: d }, () => randn(rng) * sc); });
+    const wu = Array.from({ length: dff }, (_, m) => { const sc = Math.exp((-decay * m) / dff / 3) / Math.sqrt(d); return Array.from({ length: d }, () => randn(rng) * sc); });
+    const wd = Array.from({ length: d }, () => Array.from({ length: dff }, (_, m) => randn(rng) * Math.exp((-decay * m) / dff / 3) / Math.sqrt(dff)));
+
+    const gu = matmul(wu, transpose(wu)), gd = matmul(transpose(wd), wd);
+    const h = gu.map((row, i) => row.map((v, j) => v * gd[i][j]));
+    const evals = jacobiEigenvalues(matmul(transpose(wg), matmul(h, wg)), d);
+    const sumE = evals.reduce((a, b) => a + b, 0) || 1;
+    let ent = 0; for (const e of evals) if (e > 1e-12) { const p = e / sumE; ent -= p * Math.log(p); }
+    document.getElementById("atg-m-er0").textContent = Math.exp(ent).toFixed(1) + " / " + d;
+    document.getElementById("atg-m-swfloor").textContent = (1.5 * Math.log2(dff)).toFixed(2) + " bits";
+
+    const X = Array.from({ length: 48 }, () => Array.from({ length: d }, () => randn(rng) / Math.sqrt(d)));
+    const silu = (z) => z / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+    const fwd = (G, U, D) => {
+      const hg = matmul(X, transpose(G)), hu = matmul(X, transpose(U));
+      return matmul(hg.map((row, i) => row.map((v, j) => silu(v) * hu[i][j])), transpose(D));
+    };
+    const yRef = fwd(wg, wu, wd), yNorm = frobNorm(yRef) || 1;
+    const scores = Array.from({ length: dff }, (_, m) => {
+      const ng = Math.hypot(...wg[m]), nu = Math.hypot(...wu[m]);
+      let nd2 = 0; for (let i = 0; i < d; i++) nd2 += wd[i][m] * wd[i][m];
+      return { m, sc: ng * nu * Math.sqrt(nd2) };
+    }).sort((a, b) => b.sc - a.sc);
+
+    function svdFactors(M, rows, cols) {
+      const tall = rows >= cols, dim = tall ? cols : rows, A = tall ? matmul(transpose(M), M) : matmul(M, transpose(M));
+      const V = Array.from({ length: dim }, (_, i) => Array.from({ length: dim }, (_, j) => (i === j ? 1 : 0)));
+      const a = A.map((r) => r.slice());
+      for (let sw = 0; sw < 30; sw++) {
+        let mo = 0;
+        for (let p = 0; p < dim; p++) for (let q = p + 1; q < dim; q++) {
+          const apq = a[p][q]; if (Math.abs(apq) > mo) mo = Math.abs(apq); if (Math.abs(apq) < 1e-11) continue;
+          const tau = (a[q][q] - a[p][p]) / (2 * apq);
+          const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+          const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+          a[p][p] -= t * apq; a[q][q] += t * apq; a[p][q] = a[q][p] = 0;
+          for (let r = 0; r < dim; r++) {
+            if (r !== p && r !== q) { const arp = a[r][p], arq = a[r][q]; a[r][p] = a[p][r] = c * arp - s * arq; a[r][q] = a[q][r] = s * arp + c * arq; }
+            const vrp = V[r][p], vrq = V[r][q]; V[r][p] = c * vrp - s * vrq; V[r][q] = s * vrp + c * vrq;
+          }
+        }
+        if (mo < 1e-10) break;
+      }
+      const order = Array.from({ length: dim }, (_, i) => i).sort((i, j) => a[j][j] - a[i][i]);
+      return { tall, Vs: order.map((col) => Array.from({ length: dim }, (_, row) => V[row][col])) };
+    }
+    const truncMat = (M, info, r) => { const Vk = info.Vs.slice(0, Math.min(r, info.Vs.length)), P = matmul(transpose(Vk), Vk); return info.tall ? matmul(M, P) : matmul(P, M); };
+    const fG = svdFactors(wg, dff, d), fU = svdFactors(wu, dff, d), fD = svdFactors(wd, d, dff);
+
+    const ptsSvd = [], ptsWire = [];
+    for (let s = 1; s <= 10; s++) {
+      const r = Math.max(2, Math.round((dff * s) / 10));
+      const keep = scores.slice(0, r).map((o) => o.m);
+      const yW = fwd(keep.map((m) => wg[m]), keep.map((m) => wu[m]), wd.map((row) => keep.map((m) => row[m])));
+      const yS = fwd(truncMat(wg, fG, r), truncMat(wu, fU, r), truncMat(wd, fD, r));
+      ptsWire.push([r, frobNorm(yW.map((row, i) => row.map((v, j) => v - yRef[i][j]))) / yNorm]);
+      ptsSvd.push([r, frobNorm(yS.map((row, i) => row.map((v, j) => v - yRef[i][j]))) / yNorm]);
+    }
+
+    const W = cvSw.width, H = cvSw.height, pad = { l: 54, r: 22, t: 24, b: 42 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    ctxS.clearRect(0, 0, W, H);
+    ctxS.strokeStyle = C.grid; ctxS.lineWidth = 1;
+    for (let g = 0; g <= 4; g++) {
+      const gy = pad.t + (ph * g) / 4; ctxS.beginPath(); ctxS.moveTo(pad.l, gy); ctxS.lineTo(W - pad.r, gy); ctxS.stroke();
+      ctxS.fillStyle = C.muted; ctxS.font = "11px " + C.mono; ctxS.fillText(((4 - g) * 0.25).toFixed(2), 10, gy + 4);
+    }
+    const xd = pad.l + (d / dff) * pw;
+    ctxS.save(); ctxS.strokeStyle = C.ok; ctxS.globalAlpha = 0.55; ctxS.setLineDash([4, 4]);
+    ctxS.beginPath(); ctxS.moveTo(xd, pad.t); ctxS.lineTo(xd, H - pad.b); ctxS.stroke();
+    ctxS.globalAlpha = 1; ctxS.fillStyle = C.ok; ctxS.font = "600 11px " + C.mono;
+    ctxS.fillText("r = d_model (" + d + ")", Math.min(W - 120, xd + 5), pad.t + 14); ctxS.restore();
+
+    const drawCurve = (pts, col) => {
+      ctxS.strokeStyle = col; ctxS.lineWidth = 2.4; ctxS.beginPath();
+      pts.forEach(([r, e], i) => { const x = pad.l + (r / dff) * pw, y = pad.t + (1 - Math.min(1, e)) * ph; if (i === 0) ctxS.moveTo(x, y); else ctxS.lineTo(x, y); });
+      ctxS.stroke(); ctxS.fillStyle = col;
+      pts.forEach(([r, e]) => { const x = pad.l + (r / dff) * pw, y = pad.t + (1 - Math.min(1, e)) * ph; ctxS.beginPath(); ctxS.arc(x, y, 3.5, 0, Math.PI * 2); ctxS.fill(); });
+    };
+    drawCurve(ptsSvd, C.slate); drawCurve(ptsWire, C.accent);
+    ctxS.fillStyle = C.ink; ctxS.font = "12px " + C.mono; ctxS.fillText("Budget r (0 .. d_ff=" + dff + ")", pad.l + 90, H - 12);
+    ctxS.save(); ctxS.translate(15, pad.t + ph * 0.65); ctxS.rotate(-Math.PI / 2); ctxS.fillText("Rel. L2 Error", 0, 0); ctxS.restore();
+  }
+  slD.addEventListener("input", drawSwiGLU);
+  slDff.addEventListener("input", drawSwiGLU);
+  slDecay.addEventListener("input", drawSwiGLU);
+
+  // --- TAB 3: TWO-ERROR ---
+  const cvTE = document.getElementById("atg-cv-twoerr"), ctxT = cvTE.getContext("2d");
+  const slEps = document.getElementById("atg-sl-eps"), slPow = document.getElementById("atg-sl-pow");
+  let tPreset = "unit4", teSeed = 11;
+
+  function makeIntUnfolding(kind) {
+    const M = Array.from({ length: 4 }, () => new Array(16).fill(0));
+    if (kind === "unit4") { for (let i = 0; i < 4; i++) M[i][i * 4 + i] = 1; }
+    else if (kind === "even") { for (let i = 0; i < 4; i++) M[i][i * 4 + i] = 2; }
+    else { for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) M[a * 2 + b][(b * 2 + c) * 4 + (a * 2 + c)] = 1; }
+    return M;
+  }
+  function rankMod2(M) {
+    const a = M.map((r) => r.map((v) => ((v % 2) + 2) % 2)), m = a.length, n = a[0].length; let rank = 0;
+    for (let c = 0; c < n && rank < m; c++) {
+      let piv = -1; for (let r = rank; r < m; r++) if (a[r][c] === 1) { piv = r; break; }
+      if (piv === -1) continue; [a[rank], a[piv]] = [a[piv], a[rank]];
+      for (let r = 0; r < m; r++) if (r !== rank && a[r][c] === 1) for (let j = c; j < n; j++) a[r][j] ^= a[rank][j];
+      rank++;
+    }
+    return rank;
+  }
+  function survivingMod2k(M, k) {
+    const a = M.map((r) => r.map((v) => BigInt(Math.round(v)))), m = a.length, n = a[0].length, factors = [];
+    const babs = (x) => (x < 0n ? -x : x); let idx = 0;
+    while (idx < m && idx < n) {
+      let bv = null, bp = null;
+      for (let i = idx; i < m; i++) for (let j = idx; j < n; j++) { const v = babs(a[i][j]); if (v !== 0n && (bv === null || v < bv)) { bv = v; bp = [i, j]; } }
+      if (!bp) break; const [pi, pj] = bp;
+      [a[idx], a[pi]] = [a[pi], a[idx]]; for (let i = 0; i < m; i++) [a[i][idx], a[i][pj]] = [a[i][pj], a[i][idx]];
+      if (a[idx][idx] < 0n) for (let j = idx; j < n; j++) a[idx][j] = -a[idx][j];
+      let ch = true;
+      while (ch) {
+        ch = false; let piv = a[idx][idx];
+        for (let i = idx + 1; i < m; i++) if (a[i][idx] !== 0n) { const q = a[i][idx] / piv; for (let j = idx; j < n; j++) a[i][j] -= q * a[idx][j]; if (a[i][idx] !== 0n) { [a[idx], a[i]] = [a[i], a[idx]]; if (a[idx][idx] < 0n) for (let j = idx; j < n; j++) a[idx][j] = -a[idx][j]; ch = true; break; } }
+        if (ch) continue; piv = a[idx][idx];
+        for (let j = idx + 1; j < n; j++) if (a[idx][j] !== 0n) { const q = a[idx][j] / piv; for (let i = idx; i < m; i++) a[i][j] -= q * a[i][idx]; if (a[idx][j] !== 0n) { for (let i = 0; i < m; i++) [a[i][idx], a[i][j]] = [a[i][j], a[i][idx]]; if (a[idx][idx] < 0n) for (let jj = idx; jj < n; jj++) a[idx][jj] = -a[idx][jj]; ch = true; break; } }
+        if (ch) continue; piv = a[idx][idx];
+        for (let i = idx + 1; i < m && !ch; i++) for (let j = idx + 1; j < n; j++) if (a[i][j] % piv !== 0n) { for (let jj = idx; jj < n; jj++) a[idx][jj] += a[i][jj]; ch = true; break; }
+      }
+      factors.push(babs(a[idx][idx])); idx++;
+    }
+    let surv = 0;
+    for (const d of factors) { let x = d, c = 0; while (x > 0n && (x & 1n) === 0n) { x >>= 1n; c++; } if (c < k) surv++; }
+    return surv;
+  }
+
+  function drawTwoErr() {
+    const eps = Number(slEps.value), k = Number(slPow.value), mod = 1 << k;
+    document.getElementById("atg-lbl-eps").textContent = eps.toFixed(2);
+    document.getElementById("atg-lbl-pow").textContent = "k = " + k + " (mod " + mod + ")";
+    const M0 = makeIntUnfolding(tPreset), rng = mulberry32(teSeed + k * 31);
+    const Eraw = M0.map((r) => r.map(() => randn(rng))), en = frobNorm(Eraw) || 1;
+    const E = Eraw.map((r) => r.map((v) => (v * eps) / en));
+    const Earith = M0.map((r) => r.map(() => (Math.floor(rng() * 3) - 1) * mod));
+    const M_euc = M0.map((r, i) => r.map((v, j) => v + E[i][j]));
+    const M_ar = M0.map((r, i) => r.map((v, j) => v + Earith[i][j]));
+    const M_both = M_ar.map((r, i) => r.map((v, j) => v + E[i][j]));
+    const sv0 = singularValues(M0), svE = singularValues(M_euc), svB = singularValues(M_both);
+
+    document.getElementById("atg-m-r2").textContent = rankMod2(M0) + " \u2192 " + rankMod2(M_ar);
+    document.getElementById("atg-m-snf").textContent = survivingMod2k(M0, k) + " \u2192 " + survivingMod2k(M_ar, k);
+    const tb = document.getElementById("atg-tb-sv"); tb.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>&sigma;<sub>" + (i + 1) + "</sub></td><td>" + sv0[i].toFixed(3) + "</td><td>" + svE[i].toFixed(3) + "</td><td>" + svB[i].toFixed(2) + "</td>";
+      tb.appendChild(tr);
+    }
+    const W = cvTE.width, H = cvTE.height, pad = { l: 54, r: 20, t: 24, b: 40 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    ctxT.clearRect(0, 0, W, H);
+    const maxV = Math.max(3, ...svB, ...svE, ...sv0), scaleY = (v) => Math.log1p(v) / Math.log1p(maxV);
+    ctxT.strokeStyle = C.grid;
+    for (const tick of [0, 1, 2, 4, 16, 64, 256]) {
+      if (tick > maxV * 1.05) continue;
+      const y = pad.t + (1 - scaleY(tick)) * ph;
+      ctxT.beginPath(); ctxT.moveTo(pad.l, y); ctxT.lineTo(W - pad.r, y); ctxT.stroke();
+      ctxT.fillStyle = C.muted; ctxT.font = "11px " + C.mono; ctxT.fillText(String(tick), 12, y + 4);
+    }
+    const groupW = pw / 4, barW = Math.min(28, (groupW - 24) / 3), cols = [C.ok, C.slate, C.accent];
+    for (let i = 0; i < 4; i++) {
+      const gx = pad.l + i * groupW + (groupW - 3 * barW - 8) / 2;
+      [sv0[i], svE[i], svB[i]].forEach((v, j) => { const bh = scaleY(v) * ph; ctxT.fillStyle = cols[j]; ctxT.fillRect(gx + j * (barW + 4), pad.t + ph - bh, barW, bh); });
+      ctxT.fillStyle = C.ink; ctxT.font = "600 12px " + C.mono; ctxT.fillText("\u03c3" + (i + 1), gx + barW + 4, H - 14);
+    }
+    ctxT.save(); ctxT.translate(15, pad.t + ph * 0.72); ctxT.rotate(-Math.PI / 2);
+    ctxT.fillStyle = C.ink; ctxT.font = "11px " + C.mono; ctxT.fillText("log(1 + singular value)", 0, 0); ctxT.restore();
+  }
+  root.querySelectorAll("[data-atg-tpreset]").forEach((b) => b.addEventListener("click", () => { tPreset = b.getAttribute("data-atg-tpreset"); drawTwoErr(); }));
+  document.getElementById("atg-resample").addEventListener("click", () => { teSeed += 17; drawTwoErr(); });
+  slEps.addEventListener("input", drawTwoErr);
+  slPow.addEventListener("input", drawTwoErr);
+
+  drawWire();
+})();
+</script>

@@ -1,0 +1,15 @@
+{
+  "bot_shield_hosts": [
+    "x.com",
+    "twitter.com"
+  ],
+  "ignore_prefixes": [
+    "https://ologan.com/",
+    "http://localhost",
+    "http://127.0.0.1"
+  ],
+  "cache_ttl_hours": 24,
+  "per_host_delay_s": 0.25,
+  "timeout_s": 12.0,
+  "user_agent": "OloganLinkChecker/1.0 (+https://ologan.com/)"
+}

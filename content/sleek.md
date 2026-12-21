@@ -10,20 +10,20 @@ GeForce GPUs ({{< term "sm_120a" >}}) and B200 / B300 data-centre GPUs ({{< term
 
 <div class="metrics-strip">
   <div class="metric">
-    <div class="metric-val">35 KB</div>
+    <div class="metric-val">{{< fact "ptx_wheel_kb_str" >}}</div>
     <div class="metric-label"><code>sleek-ptx</code><br>wheel, stdlib only</div>
   </div>
   <div class="metric">
-    <div class="metric-val">3.70 MB</div>
+    <div class="metric-val">{{< fact "wheel_mb_str" >}}</div>
     <div class="metric-label"><code>ologan-sleek</code><br>wheel (runtime + compiler + CLI)</div>
   </div>
   <div class="metric">
-    <div class="metric-val">18.8 ms</div>
-    <div class="metric-label"><code>import sleek</code> subprocess<br>(181 ms w/ <code>Tensor</code> + NumPy)</div>
+    <div class="metric-val">{{< fact "import_sleek_ms_str" >}}</div>
+    <div class="metric-label"><code>import sleek</code> subprocess<br>({{< fact "import_sleek_tensor_ms_str" >}} w/ <code>Tensor</code> + NumPy)</div>
   </div>
   <div class="metric">
-    <div class="metric-val">207 / 239</div>
-    <div class="metric-label">Production records<br>bit-exact across cards</div>
+    <div class="metric-val">{{< fact "bundled_dsl_records" >}}</div>
+    <div class="metric-label">Bundled verification<br>records &amp; locks in wheel</div>
   </div>
 </div>
 
@@ -81,15 +81,15 @@ interfaces may change.
   <tbody>
     <tr>
       <td><code>sleek</code> runtime &amp; records</td>
-      <td><span class="badge badge-ok">in place (0.1.4)</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
+      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
     </tr>
     <tr>
       <td><code>sleek-ptx</code> checks</td>
-      <td><span class="badge badge-ok">in place (0.1.4)</span> <code>sleek-ptx lint</code> (including <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
+      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> <code>sleek-ptx lint</code> (including <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
     </tr>
     <tr>
       <td>Generator, CLI &amp; <code>sleek.remote</code></td>
-      <td><span class="badge badge-ok">in place (0.1.4)</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek.attention</code> (fwd &amp; deterministic bwd + <code>PagedKVCache</code> + zero-copy <code>score_bias</code>/<code>dBias</code>), <code>sleek.ptx</code>, <code>sleek.quant</code>, static-slab autograd (<code>linear_cross_entropy</code>, masterless BF16-SR <code>AdamW</code>, <code>StaticArenaOptimizer</code>), differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
+      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek.attention</code> (fwd &amp; deterministic bwd + <code>PagedKVCache</code> + zero-copy <code>score_bias</code>/<code>dBias</code>), <code>sleek.ptx</code>, <code>sleek.quant</code>, static-slab autograd (<code>linear_cross_entropy</code>, masterless BF16-SR <code>AdamW</code>, <code>StaticArenaOptimizer</code>), differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -144,7 +144,7 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
       <td>
         <div class="cmp-metric">
           <div class="cmp-num-row">
-            <span class="cmp-num">4,983 MB</span>
+            <span class="cmp-num">{{< fact "pytorch_stack_mb_str" >}}</span>
           </div>
           <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill" style="width: 100%;"></span></div>
           <span class="cmp-sub"><code>torch</code> + CUDA libs + <code>triton</code></span>
@@ -153,11 +153,11 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
       <td class="cell-win">
         <div class="cmp-metric">
           <div class="cmp-num-row">
-            <span class="cmp-num cmp-num-win">3.70 MB</span>
-            <span class="bar-mult">1,336&times; smaller</span>
+            <span class="cmp-num cmp-num-win">{{< fact "wheel_mb_str" >}}</span>
+            <span class="bar-mult">{{< fact "wheel_ratio_x" >}}&times; smaller</span>
           </div>
-          <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill cmp-mini-fill-win" style="width: 1.33%;"></span></div>
-          <span class="cmp-sub"><code>0.1.4</code> wheel &middot; 66 MB unpacked w/ <code>numpy</code> (75&times; smaller)<br>+354 MB with CuTe DSL compiler</span>
+          <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill cmp-mini-fill-win" style="width: {{< fact "unpacked_bar_pct" >}};"></span></div>
+          <span class="cmp-sub"><code>{{< fact "version" >}}</code> wheel &middot; {{< fact "unpacked_numpy_mb_str" >}} unpacked w/ <code>numpy</code> ({{< fact "unpacked_ratio_x" >}}&times; smaller)<br>{{< fact "unpacked_cutlass_mb_str" >}} with CuTe DSL compiler ({{< fact "cutlass_ratio_x" >}}&times; smaller)</span>
         </div>
       </td>
     </tr>
@@ -166,20 +166,20 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
       <td>
         <div class="cmp-metric">
           <div class="cmp-num-row">
-            <span class="cmp-num">2,570 ms</span>
+            <span class="cmp-num">{{< fact "import_torch_ms_str" >}}</span>
           </div>
           <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill" style="width: 100%;"></span></div>
-          <span class="cmp-sub"><code>import torch, triton</code><br>(<code>import torch</code> alone: 2,424 ms)</span>
+          <span class="cmp-sub"><code>import torch</code> ({{< fact "torch_version" >}})</span>
         </div>
       </td>
       <td class="cell-win">
         <div class="cmp-metric">
           <div class="cmp-num-row">
-            <span class="cmp-num cmp-num-win">18.8 ms</span>
-            <span class="bar-mult">137&times; faster</span>
+            <span class="cmp-num cmp-num-win">{{< fact "import_sleek_ms_str" >}}</span>
+            <span class="bar-mult">{{< fact "startup_ratio_x" >}}&times; faster</span>
           </div>
-          <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill cmp-mini-fill-win" style="width: 0.7%;"></span></div>
-          <span class="cmp-sub"><code>import sleek</code> &middot; 181 ms w/ <code>Tensor</code> + NumPy (14&times; faster)<br>58.2 ms (<code>sleek_ptx</code>) &middot; <code>cutlass.cute</code> (936 ms) only on compile miss</span>
+          <div class="cmp-mini-bar" aria-hidden="true"><span class="cmp-mini-fill cmp-mini-fill-win" style="width: {{< fact "startup_bar_pct" >}};"></span></div>
+          <span class="cmp-sub"><code>import sleek</code> &middot; {{< fact "import_sleek_tensor_ms_str" >}} w/ <code>Tensor</code> + NumPy ({{< fact "startup_tensor_ratio_x" >}}&times; faster)<br>{{< fact "import_sleek_cuda_ms_str" >}} (<code>sleek.cuda</code>) &middot; {{< fact "import_sleek_ptx_ms_str" >}} (<code>sleek_ptx</code>) &middot; <code>cutlass.cute</code> only on compile miss</span>
         </div>
       </td>
     </tr>

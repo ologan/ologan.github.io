@@ -1,0 +1,39 @@
+{{- $ts := "" -}}
+{{- if eq .RelPermalink "/benchmarks/" -}}
+  {{- with hugo.Data.benchmarks.generated_utc -}}{{- $ts = . -}}{{- end -}}
+{{- else if eq .RelPermalink "/changelog/" -}}
+  {{- with hugo.Data.changelog.releases -}}
+    {{- $first := index . 0 -}}
+    {{- if and $first $first.date (ne $first.date "Unreleased") -}}
+      {{- $ts = printf "%sT00:00:00Z" $first.date -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if eq .RelPermalink "/blog/" -}}
+  {{- $posts := (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse -}}
+  {{- if gt (len $posts) 0 -}}
+    {{- $ts = (index $posts 0).Lastmod.UTC.Format "2006-01-02T15:04:05Z" -}}
+  {{- end -}}
+{{- else if .IsHome -}}
+  {{- $best := "" -}}
+  {{- with hugo.Data.sleek_facts.generated_utc -}}{{- $best = . -}}{{- end -}}
+  {{- $posts := (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse -}}
+  {{- if gt (len $posts) 0 -}}
+    {{- $p := (index $posts 0).Lastmod.UTC.Format "2006-01-02T15:04:05Z" -}}
+    {{- if gt $p $best -}}{{- $best = $p -}}{{- end -}}
+  {{- end -}}
+  {{- if not .Lastmod.IsZero -}}
+    {{- $l := .Lastmod.UTC.Format "2006-01-02T15:04:05Z" -}}
+    {{- if gt $l $best -}}{{- $best = $l -}}{{- end -}}
+  {{- end -}}
+  {{- $ts = $best -}}
+{{- end -}}
+{{- if not $ts -}}
+  {{- if not .Lastmod.IsZero -}}
+    {{- $ts = .Lastmod.UTC.Format "2006-01-02T15:04:05Z" -}}
+  {{- else if not .Date.IsZero -}}
+    {{- $ts = .Date.UTC.Format "2006-01-02T15:04:05Z" -}}
+  {{- else -}}
+    {{- $ts = hugo.Data.sleek_facts.generated_utc -}}
+  {{- end -}}
+{{- end -}}
+{{- $ts -}}

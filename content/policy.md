@@ -30,9 +30,9 @@ synchronisation defect, please report it via [GitHub](https://github.com/ologan/
 
 - **`sleek-ptx` and `sleek` never call out.** Both packages run completely offline. Neither opens network connections,
   collects usage metrics, or transmits PTX, kernels, or hardware identifiers anywhere.
-- **This website serves zero cookies and zero third-party trackers.** `ologan.com` is static HTML and CSS (plus a tiny
-  inline copy-to-clipboard button for the install command) with no analytics scripts, no external JavaScript, no
-  embedded trackers, and no third-party font or asset requests.
+- **This website serves zero cookies and zero third-party trackers.** `ologan.com` is static HTML and CSS (plus tiny
+  offline inline scripts for the install copy-to-clipboard button and client-side interactive labs) with no analytics
+  scripts, no external JavaScript, no embedded trackers, and no third-party font or asset requests.
 
 ## Copyright &amp; website licence
 

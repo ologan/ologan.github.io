@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{- $docs := slice -}}
+{{- range (where .Site.Pages "Section" "docs") -}}
+  {{- if and (in (slice "page" "section") .Kind) (not .Draft) -}}
+    {{- $docs = $docs | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- range sort $docs "RelPermalink" }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    {{- with (partial "page-lastmod.html" .) }}
+    <lastmod>{{ . }}</lastmod>
+    {{- end }}
+  </url>
+{{- end }}
+</urlset>

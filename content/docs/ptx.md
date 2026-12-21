@@ -20,10 +20,10 @@ to accept a kernel and to find the record that verified it.
 
 ## Install
 
-`sleek-ptx` is included automatically with `ologan-sleek`, or can be installed standalone with zero dependencies:
+`sleek-ptx` ({{< fact "ptx_wheel_kb_str" >}}, stdlib only) is included automatically with `ologan-sleek`, or can be installed standalone with zero dependencies:
 
 ```bash
-pip install sleek-ptx              # standalone from PyPI (35 KB, stdlib only)
+pip install sleek-ptx              # standalone from PyPI (stdlib only)
 # or from a source checkout:
 pip install ./packages/sleek-ptx
 ```

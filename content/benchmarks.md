@@ -17,7 +17,7 @@ Run the torch-free Sleek release benchmark suite on any NVIDIA Blackwell GPU (`s
 Pass `--with-torch` in an environment with PyTorch to include the opt-in head-to-head `sleek.torch` comparison table:
 
 ```bash
-pip install "ologan-sleek[compile]>=0.1.4"
+pip install "ologan-sleek[compile]"
 git clone https://github.com/ologan/sleek.git && cd sleek
 python scripts/run_release_benchmarks.py --out results/benchmarks/local.json
 ```
@@ -38,7 +38,7 @@ sleek bench attn_prefill_tc_gqa_b128_d128 --backend modal:B300 --max-usd 0.25
   timing.
 - **Where Sleek wins and where it lags in FastKernels:** With `v0.1.3`'s single-pass `cta_rows` row-reduction emitter,
   Sleek beats `torch.compile` across all `C = 4096` norms and softmaxes (`rms_norm_native` `1.52×`, `layer_norm`
-  `1.53×`, `softmax` `1.53×`, `log_softmax` `1.52×`, overall 9-task geomean **`1.62×` vs. eager / `1.32×` vs.
+  `1.53×`, `softmax` `1.53×`, `log_softmax` `1.52×`, overall {{< fact "fastkernels_total" >}}-task geomean **`{{< fact "fastkernels_geomean_eager" >}}×` vs. eager / `{{< fact "fastkernels_geomean_compile" >}}×` vs.
   `torch.compile`**, `0 B` spills). The lone task where Sleek trails is `dense_attention_causal` (`0.82×` vs. eager /
   `0.90×` vs. `torch.compile`), where Sleek's 4-line open DSL kernel is compared directly against NVIDIA's closed-source
   cuDNN 9.19 FlashAttention on `sm_120a`; on custom `sleek.attention` (Prefix-LM + logit softcapping), Sleek runs

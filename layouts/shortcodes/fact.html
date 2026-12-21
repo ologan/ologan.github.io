@@ -1,0 +1,10 @@
+{{- $key := .Get 0 -}}
+{{- $facts := hugo.Data.sleek_facts.values -}}
+{{- if not $facts -}}
+  {{- errorf "fact shortcode: data/sleek_facts.json missing or empty (run make sync-sleek) in %s" .Position -}}
+{{- end -}}
+{{- $val := index $facts $key -}}
+{{- if eq $val nil -}}
+  {{- errorf "fact shortcode: unknown key %q in %s" $key .Position -}}
+{{- end -}}
+{{- $val -}}

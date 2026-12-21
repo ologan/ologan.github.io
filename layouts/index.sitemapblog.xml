@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{- with .Site.GetPage "/blog" }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    {{- with (partial "page-lastmod.html" .) }}
+    <lastmod>{{ . }}</lastmod>
+    {{- end }}
+  </url>
+{{- end -}}
+{{- range (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    {{- with (partial "page-lastmod.html" .) }}
+    <lastmod>{{ . }}</lastmod>
+    {{- end }}
+  </url>
+{{- end }}
+</urlset>

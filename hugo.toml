@@ -3,6 +3,7 @@ locale = "en-US"
 title = "Ologan"
 publishDir = "docs"
 enableRobotsTXT = true
+enableGitInfo = true
 enableEmoji = false
 buildDrafts = false
 buildFuture = true
@@ -46,8 +47,35 @@ buildFuture = true
 [taxonomies]
   tag = "tags"
 
+[outputFormats]
+  [outputFormats.SitemapIndex]
+    mediaType = "application/xml"
+    baseName = "sitemap_index"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.SitemapPages]
+    mediaType = "application/xml"
+    baseName = "sitemap-pages"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.SitemapDocs]
+    mediaType = "application/xml"
+    baseName = "sitemap-docs"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.SitemapBlog]
+    mediaType = "application/xml"
+    baseName = "sitemap-blog"
+    isPlainText = true
+    notAlternative = true
+  [outputFormats.LLMsTxt]
+    mediaType = "text/plain"
+    baseName = "llms"
+    isPlainText = true
+    notAlternative = true
+
 [outputs]
-  home = ["HTML"]
+  home = ["HTML", "SitemapIndex", "SitemapPages", "SitemapDocs", "SitemapBlog", "LLMsTxt"]
   section = ["HTML", "RSS"]
   page = ["HTML"]
   taxonomy = ["HTML"]

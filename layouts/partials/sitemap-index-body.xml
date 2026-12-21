@@ -1,0 +1,42 @@
+{{- $pagesMax := "" -}}
+{{- range (where .Site.Pages "Kind" "in" (slice "home" "page" "section")).ByTitle -}}
+  {{- if and (ne .Section "docs") (ne .Section "blog") (not .Draft) -}}
+    {{- $t := partial "page-lastmod.html" . -}}
+    {{- if gt $t $pagesMax -}}{{- $pagesMax = $t -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $docsMax := "" -}}
+{{- range (where .Site.Pages "Section" "docs") -}}
+  {{- if and (in (slice "page" "section") .Kind) (not .Draft) -}}
+    {{- $t := partial "page-lastmod.html" . -}}
+    {{- if gt $t $docsMax -}}{{- $docsMax = $t -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $blogMax := "" -}}
+{{- range (where .Site.Pages "Section" "blog") -}}
+  {{- if and (in (slice "page" "section") .Kind) (not .Draft) -}}
+    {{- $t := partial "page-lastmod.html" . -}}
+    {{- if gt $t $blogMax -}}{{- $blogMax = $t -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" | safeHTML -}}
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>{{ "sitemap-pages.xml" | absURL }}</loc>
+    {{- with $pagesMax }}
+    <lastmod>{{ . }}</lastmod>
+    {{- end }}
+  </sitemap>
+  <sitemap>
+    <loc>{{ "sitemap-docs.xml" | absURL }}</loc>
+    {{- with $docsMax }}
+    <lastmod>{{ . }}</lastmod>
+    {{- end }}
+  </sitemap>
+  <sitemap>
+    <loc>{{ "sitemap-blog.xml" | absURL }}</loc>
+    {{- with $blogMax }}
+    <lastmod>{{ . }}</lastmod>
+    {{- end }}
+  </sitemap>
+</sitemapindex>

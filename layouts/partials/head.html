@@ -6,6 +6,9 @@
 {{- $desc := .Description | default .Summary | default .Site.Params.description | markdownify | plainify | truncate 200 -}}
 {{- $ogImg := (.Params.ogImage | default .Site.Params.ogImage) | absURL -}}
 <title>{{ $ogTitle }}</title>
+{{- if eq .Kind "404" }}
+<meta name="robots" content="noindex, follow">
+{{- end }}
 <meta name="description" content="{{ $desc }}">
 <link rel="canonical" href="{{ .Permalink }}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -30,38 +33,33 @@
 <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }} Blog RSS" href="{{ "blog/index.xml" | absURL }}">
 
 {{- if .IsHome }}
+{{- $jsonld := dict
+  "@context" "https://schema.org"
+  "@graph" (slice
+    (dict
+      "@type" "Organization"
+      "name" .Site.Params.legalName
+      "url" .Site.BaseURL
+      "logo" ("images/og-default.png" | absURL)
+      "email" .Site.Params.email
+      "sameAs" (slice .Site.Params.githubRepo .Site.Params.xUrl)
+    )
+    (dict
+      "@type" "SoftwareApplication"
+      "name" "Sleek"
+      "applicationCategory" "DeveloperApplication"
+      "operatingSystem" "Linux"
+      "softwareVersion" hugo.Data.sleek_facts.sleek_version
+      "license" "https://opensource.org/licenses/BSD-3-Clause"
+      "url" ("sleek/" | absURL)
+      "codeRepository" .Site.Params.githubRepo
+      "description" .Site.Params.description
+      "author" (dict "@type" "Organization" "name" .Site.Params.legalName)
+    )
+  )
+-}}
 <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "Organization",
-      "name": {{ .Site.Params.legalName | jsonify }},
-      "url": {{ .Site.BaseURL | jsonify }},
-      "logo": {{ "images/og-default.png" | absURL | jsonify }},
-      "email": {{ .Site.Params.email | jsonify }},
-      "sameAs": [
-        {{ .Site.Params.githubRepo | jsonify }},
-        {{ .Site.Params.xUrl | jsonify }}
-      ]
-    },
-    {
-      "@type": "SoftwareApplication",
-      "name": "Sleek",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Linux",
-      "softwareVersion": "0.1.4",
-      "license": "https://opensource.org/licenses/BSD-3-Clause",
-      "url": {{ "sleek/" | absURL | jsonify }},
-      "codeRepository": {{ .Site.Params.githubRepo | jsonify }},
-      "description": {{ .Site.Params.description | jsonify }},
-      "author": {
-        "@type": "Organization",
-        "name": {{ .Site.Params.legalName | jsonify }}
-      }
-    }
-  ]
-}
+{{ $jsonld | jsonify (dict "indent" "  ") | safeJS }}
 </script>
 {{- end }}
 

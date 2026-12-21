@@ -4,7 +4,11 @@
 {{- if $entry -}}
   {{- $label := .Get 1 | default $entry.label | default $key -}}
   {{- $isCode := $entry.code -}}
+  {{- if $entry.url -}}
+  <a class="term-tip term-tip-link" href="{{ $entry.url }}" target="_blank" rel="noopener noreferrer" data-tip="{{ $entry.def }}" aria-label="{{ $label }} (Wikipedia): {{ $entry.def }}">{{- if $isCode -}}<code>{{ $label }}</code>{{- else -}}{{ $label }}{{- end -}}</a>
+  {{- else -}}
   <span class="term-tip" tabindex="0" data-tip="{{ $entry.def }}" aria-label="{{ $label }}: {{ $entry.def }}">{{- if $isCode -}}<code>{{ $label }}</code>{{- else -}}{{ $label }}{{- end -}}</span>
+  {{- end -}}
 {{- else -}}
   {{- errorf "term shortcode: unknown glossary key %q in %s" $key .Position -}}
 {{- end -}}

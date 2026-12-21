@@ -1,0 +1,1 @@
+{{- partial "sitemap-index-body.xml" . -}}

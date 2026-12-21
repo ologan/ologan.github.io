@@ -29,8 +29,10 @@
       </div>
       {{- if not $rel.unreleased -}}
       <div class="cl-release-links">
+        {{- if $rel.has_github_release }}
         <a href="https://github.com/ologan/sleek/releases/tag/{{ $rel.tag }}" target="_blank" rel="noopener noreferrer">GitHub tag</a>
         <span class="cl-sep" aria-hidden="true">&middot;</span>
+        {{- end }}
         <a href="https://pypi.org/project/ologan-sleek/{{ $rel.version }}/" target="_blank" rel="noopener noreferrer">PyPI {{ $rel.version }}</a>
       </div>
       {{- end -}}

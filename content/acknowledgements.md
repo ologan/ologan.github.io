@@ -67,7 +67,7 @@ producing verification records.
 
 ### Hugging Face `safetensors` &amp; open models
 
-[Hugging Face `safetensors`](https://github.com/huggingface/safetensors) defined a clean, safe, zero-pickle flat
+[Hugging Face `safetensors`](https://github.com/safetensors/safetensors) defined a clean, safe, zero-pickle flat
 tensor layout that `sleek.io` reads and writes directly into device memory with full header validation. Open reference
 models such as SmolLM2 also give us compact, reproducible end-to-end inference workloads for testing the runtime without
 external framework dependencies.
@@ -75,7 +75,7 @@ external framework dependencies.
 ### Rust, PyO3, Maturin &amp; uv
 
 Sleek's native runtime (`sleek._native`) is written in [Rust](https://www.rust-lang.org/) using
-[PyO3](https://pyo3.rs/) and packaged with [Maturin](https://www.maturin.rs/) into a 3.70 MB `0.1.4` `abi3` wheel that loads
+[PyO3](https://pyo3.rs/) and packaged with [Maturin](https://www.maturin.rs/) into a {{< fact "wheel_mb_str" >}} `{{< fact "version" >}}` `abi3` wheel that loads
 `libcuda.so.1` dynamically at run time &mdash; requiring no CUDA toolkit to build or install.
 [uv](https://docs.astral.sh/uv/) makes multi-package development environments and wheel testing fast and reproducible.
 

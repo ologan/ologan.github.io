@@ -69,3 +69,111 @@ abi3:
   label: "abi3"
   code: true
   def: "CPython Stable ABI — one compiled native wheel runs on Python 3.11, 3.12, 3.13, 3.14, and future 3.x releases."
+
+tensor:
+  label: "tensor"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Tensor"
+  def: "A multi-dimensional grid of numbers: 1D is a list (vector), 2D is a table (matrix), and 3D is a cube of numbers with three indices ('legs')."
+
+convex-hull:
+  label: "convex hull"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Convex_hull"
+  def: "The tightest rubber band stretched around a set of points on a flat plane — every point sits on or inside this outer boundary."
+
+mean-width:
+  label: "Cauchy mean width"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Mean_width"
+  def: "Average shadow-width of a shape across all viewing angles. By Cauchy's formula in 2D, (pi/2) × mean width equals half the perimeter of its convex hull."
+
+fermat-point:
+  label: "Fermat–Torricelli Steiner tree"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Fermat_point"
+  def: "Shortest wiring network connecting 3 points when you are allowed to add one extra junction point in the middle (meeting at 120° angles unless a corner is already ≥120°)."
+
+steiner-tree:
+  label: "Steiner tree"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Steiner_tree_problem"
+  def: "Shortest network linking a set of sites when extra intermediate junction points ('Steiner points') may be introduced."
+
+mst:
+  label: "MST"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Minimum_spanning_tree"
+  def: "Minimum Spanning Tree — the shortest total wire length connecting all points using only direct point-to-point segments (no extra junctions)."
+
+local-linear-map:
+  label: "local linear map"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Linear_map"
+  def: "A matrix multiplication applied independently to one leg (index) of a tensor without mixing different sites together. Local maps can compress or reshuffle data, never invent new shared capacity."
+
+svd:
+  label: "SVD"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Singular_value_decomposition"
+  def: "Singular Value Decomposition — splits a 2D table of numbers into a sum of simple rank-1 layers ordered by strength (its singular values), giving the best low-rank approximation."
+
+singular-value:
+  label: "singular value"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Singular_value_decomposition"
+  def: "Non-negative number measuring how strongly a matrix stretches space along an independent direction; counting nonzero singular values gives the matrix's rank."
+
+tensor-rank:
+  label: "tensor rank"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Tensor_rank_decomposition"
+  def: "Minimum number of simple rank-1 outer products (u ⊗ v ⊗ w) needed to add up to a tensor. Unlike 2D matrix rank, 3D tensor rank can exceed every 2D flattening rank."
+
+swiglu:
+  label: "SwiGLU"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Swish_function"
+  def: "Swish-Gated Linear Unit — the standard feed-forward block in modern Transformers: W_down(SiLU(W_gate x) ⊙ W_up x), where one projection gates another element-by-element."
+
+hadamard-product:
+  label: "entrywise (Hadamard) product"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Hadamard_product_(matrices)"
+  def: "Multiplying two equal-sized lists or matrices slot by slot: (a ⊙ b)_i = a_i × b_i. Algebraically, this is the diagonal unit 3-tensor ⟨d⟩."
+
+khatri-rao:
+  label: "Khatri–Rao"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Khatri%E2%80%93Rao_product"
+  def: "Column-wise Kronecker product of two matrices. Its Gram identity lets us compute exact 3-tensor singular values without building an O(d³) cube in memory."
+
+smith-normal-form:
+  label: "Smith Normal Form"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Smith_normal_form"
+  def: "Diagonalising an integer matrix using only reversible integer row/column steps, revealing its exact divisibility factors (d_1 | d_2 | …) modulo powers of 2 or any prime."
+
+f2-field:
+  label: "F₂"
+  code: false
+  url: "https://en.wikipedia.org/wiki/GF(2)"
+  def: "The 2-element finite field {0, 1} with arithmetic modulo 2 (XOR for addition, AND for multiplication). Rank over F₂ detects binary parity structure."
+
+euclidean-norm:
+  label: "Euclidean"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Euclidean_distance"
+  def: "Ordinary straight-line ruler distance (square root of the sum of squared differences), measuring continuous size rather than divisibility."
+
+modular-arithmetic:
+  label: "modulo 2^k"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Modular_arithmetic"
+  def: "Clock-style remainder arithmetic keeping only remainders after dividing by 2^k — adding any multiple of 2^k leaves the remainder completely unchanged."
+
+dyadic-rational:
+  label: "dyadic"
+  code: false
+  url: "https://en.wikipedia.org/wiki/Dyadic_rational"
+  def: "A fraction whose denominator is a power of two (m / 2^e) — the exact number grid used by binary floating-point formats like BF16, FP8, and MXFP4."

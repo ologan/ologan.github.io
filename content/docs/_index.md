@@ -1,9 +1,9 @@
 ---
 title: "Sleek Documentation"
-description: "Installation, first verified kernel, runtime reference, parameterised CUDA 13.5 graphs, PTX synchronisation checks, Schema-3 records, Modal .so workflow, and CLI reference for Sleek 0.1.4."
+description: "Installation, first verified kernel, runtime reference, parameterised CUDA 13.5 graphs, PTX synchronisation checks, Schema-3 records, Modal .so workflow, and CLI reference for Sleek."
 ---
 
-**Sleek (`0.1.4`)** is a lightweight, verified GPU stack for NVIDIA Blackwell built on {{< term "cute-dsl" >}}. It
+**Sleek (`{{< fact "version" >}}`)** is a lightweight, verified GPU stack for NVIDIA Blackwell built on {{< term "cute-dsl" >}}. It
 checks what a kernel computes &mdash; bit for bit &mdash; across compiler upgrades and GPU generations.
 
 **Targets:** Blackwell GeForce ({{< term "sm_120a" >}}), B200 ({{< term "sm_100f" >}}), and B300

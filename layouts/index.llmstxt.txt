@@ -1,0 +1,39 @@
+{{- $f := hugo.Data.sleek_facts.values -}}
+# Ologan & Sleek
+
+> Sleek (`{{ $f.version }}`) is a lightweight, verified GPU stack for NVIDIA Blackwell (`sm_120a`, `sm_100f`, `sm_103f`, BSD-3-Clause) shipped as a {{ $f.wheel_mb_str }} wheel (`pip install ologan-sleek`) plus standalone stdlib-only `sleek-ptx` ({{ $f.ptx_wheel_kb_str }}). Zero PyTorch dependency; zero-copy DLPack interop.
+
+- Website: {{ .Site.BaseURL }}
+- Source code: {{ .Site.Params.githubRepo }}
+- Reproducible experiments: https://github.com/ologan/sleek-experiments
+- Install: `pip install ologan-sleek` (add `[compile]` for CPU AOT CuTe DSL compilation, `[all]` for Modal B200/B300 `.so` runs)
+- Agent Skills: `sleek skills install` (bundles `sleek-kernels` and `sleek-autograd-runtime`)
+- Snapshot: `v{{ $f.version }}` (`{{ $f.git_sha }}`), `import sleek` {{ $f.import_sleek_ms_str }} vs. `import torch` {{ $f.import_torch_ms_str }}, {{ $f.bundled_dsl_records }} bundled verification records & locks.
+
+## Core Pages
+
+- [Home]({{ .Site.BaseURL }}): Overview, quickstart kernel, footprint & startup comparison.
+- [Sleek Architecture]({{ "sleek/" | absURL }}): Three separable parts (`sleek-ptx`, runtime, typed generator), DLPack bridge, and honest comparison beside PyTorch & CuTe DSL.
+- [Benchmarks]({{ "benchmarks/" | absURL }}): Auto-generated reproducible Blackwell benchmarks (RTX 5070 Ti, B200, B300) and Snowflake FastKernels evaluation.
+- [Changelog]({{ "changelog/" | absURL }}): Published release history synced from `CHANGELOG.md`.
+- [Findings Policy & Privacy]({{ "policy/" | absURL }}): External kernel disclosure rules, zero-telemetry guarantee, and licences.
+- [Acknowledgements]({{ "acknowledgements/" | absURL }}): Open-source projects, standards, and research Sleek builds on.
+{{- with .Site.GetPage "/labs/atg" }}
+- [Arithmetic Tensor Geometry Lab]({{ .Permalink }}): {{ .Description }}
+{{- end }}
+
+## Documentation
+
+{{- $docs := slice -}}
+{{- range (where .Site.RegularPages "Section" "docs") -}}
+  {{- if not .Draft -}}{{- $docs = $docs | append . -}}{{- end -}}
+{{- end -}}
+{{- range sort $docs "Weight" }}
+- [{{ .Title }}]({{ .Permalink }}): {{ .Description }}
+{{- end }}
+
+## Engineering Blog
+
+{{- range (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse }}
+- [{{ .Title }}]({{ .Permalink }}) ({{ .Date.Format "2006-01-02" }}): {{ .Description }}
+{{- end }}
