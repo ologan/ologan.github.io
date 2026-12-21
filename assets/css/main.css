@@ -764,6 +764,19 @@ pre code {
   font-weight: 600;
 }
 
+.prose > .figure-plate-wide {
+  width: min(calc(var(--max-width-container) - 3rem), calc(100vw - 3rem));
+  max-width: min(calc(var(--max-width-container) - 3rem), calc(100vw - 3rem));
+}
+
+.figure-plate-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
 /* Syntax Token Helpers (Warm Editorial Palette on #1C1917 Dark Ink Blocks) */
 .t-prompt { color: var(--color-syn-kw); user-select: none; }
 .t-cmd { color: var(--color-code-text); font-weight: 500; }
@@ -975,6 +988,312 @@ pre .t-warn { color: var(--color-syn-warn); }
 .honest-note p {
   margin: 0;
   line-height: 1.55;
+}
+
+/* ==========================================================================
+ * Semantic Benchmark Bar Plates (Blog & Benchmarks Visual Comparisons)
+ * ========================================================================== */
+
+.bench-panel {
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-none);
+  padding: 1.25rem 1.35rem;
+  margin: 1.5rem 0;
+}
+
+.prose > .bench-panel-wide {
+  width: min(calc(var(--max-width-container) - 3rem), calc(100vw - 3rem));
+  max-width: min(calc(var(--max-width-container) - 3rem), calc(100vw - 3rem));
+}
+
+.bench-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 2rem;
+  align-items: start;
+}
+
+.bench-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: stretch;
+}
+
+.bench-block-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+.bench-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.1rem;
+  margin: 0 0 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-muted-accessible);
+}
+
+.bench-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.bench-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--color-border-strong);
+  flex-shrink: 0;
+}
+
+.bench-swatch-ok { background: var(--color-ok); }
+.bench-swatch-warn { background: var(--color-warn); }
+.bench-swatch-bad { background: var(--color-fail); }
+.bench-swatch-mid { background: var(--color-ink-slate); }
+.bench-swatch-muted { background: var(--color-bar-1); }
+
+/* Semantic Bar Fills & Value Badges */
+.bar-fill-ok { background: var(--color-ok); }
+.bar-fill-warn { background: var(--color-warn); }
+.bar-fill-bad { background: var(--color-fail); }
+
+.seg-keep { background: var(--color-bar-1); }
+.seg-keep-slate { background: var(--color-ink-slate); }
+.seg-waste { background: var(--color-fail); }
+.seg-warn { background: var(--color-warn); }
+
+.bar-val-ok {
+  color: var(--color-ok);
+  font-weight: 600;
+}
+
+.bar-val-warn {
+  color: var(--color-warn);
+  font-weight: 600;
+}
+
+.bar-val-bad {
+  color: var(--color-fail);
+  font-weight: 600;
+}
+
+.bar-mult-ok {
+  background: var(--color-ok-tint);
+  border-color: var(--color-ok-border);
+  color: var(--color-ok);
+}
+
+.bar-mult-warn {
+  background: var(--color-warn-tint);
+  border-color: var(--color-warn-border);
+  color: var(--color-warn);
+}
+
+.zoom-badge-ok {
+  color: var(--color-ok);
+  background: var(--color-ok-tint);
+  border-color: var(--color-ok-border);
+}
+
+.bench-panel .bar-label-row {
+  flex-wrap: wrap;
+  row-gap: 0.12rem;
+}
+
+.bench-panel .bar-val {
+  margin-left: auto;
+}
+
+.bar-group-compact {
+  margin-bottom: 0.68rem;
+}
+
+.bar-group-compact:last-child {
+  margin-bottom: 0;
+}
+
+.bar-group-compact .bar-label-row {
+  font-size: 0.86rem;
+  margin-bottom: 0.22rem;
+}
+
+.bar-group-compact .bar-sub {
+  font-size: 0.77rem;
+}
+
+.bar-group-compact .bar-val {
+  font-size: 0.78rem;
+}
+
+.bar-group-compact .bar-track {
+  height: 17px;
+}
+
+.bar-group-compact .bar-track-segmented {
+  height: 20px;
+}
+
+.bar-subhead {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-faint);
+  margin: 0.9rem 0 0.5rem;
+  padding-top: 0.68rem;
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+.bar-subhead-first {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.bench-footnote {
+  margin: 0.95rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.85rem;
+  line-height: 1.52;
+  color: var(--color-text-muted-accessible);
+}
+
+.bench-footnote code {
+  font-size: 0.82em;
+}
+
+/* 3-GPU Blackwell Scoreboard Cards */
+.gpu-card {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-zone-gpu);
+  padding: 0.92rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.gpu-card-b200 {
+  border-top-color: var(--color-zone-cpu);
+}
+
+.gpu-card-b300 {
+  border-top-color: var(--color-zone-remote);
+}
+
+.gpu-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.gpu-card-title {
+  font-family: var(--font-heading);
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.gpu-card-meta {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--color-text-muted-accessible);
+  white-space: nowrap;
+}
+
+.mini-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.mini-pair-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.83rem;
+}
+
+.mini-pair-name {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.mini-pair-gain {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-ok);
+  background: var(--color-ok-tint);
+  border: 1px solid var(--color-ok-border);
+  border-radius: var(--radius-sm);
+  padding: 0.02rem 0.34rem;
+  white-space: nowrap;
+}
+
+.mini-pair-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mini-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mini-bar-track {
+  flex: 1;
+  height: 7px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.mini-bar-fill {
+  display: block;
+  height: 100%;
+}
+
+.mini-bar-fill-base {
+  background: var(--color-bar-2);
+}
+
+.mini-bar-fill-ok {
+  background: var(--color-ok);
+  min-width: 3px;
+}
+
+.mini-bar-tag {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--color-text-muted-accessible);
+  min-width: 4.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mini-bar-tag-ok {
+  color: var(--color-ok);
+  font-weight: 600;
 }
 
 /* ==========================================================================
@@ -1551,6 +1870,60 @@ pre .t-warn { color: var(--color-syn-warn); }
 
 .callout p:last-child {
   margin-bottom: 0;
+}
+
+/* Textbook-style offset explainer / primer side-boxes */
+.primer-box {
+  background: var(--color-zone-cpu-bg);
+  border: 1px solid var(--color-zone-cpu-border);
+  border-left: 3px solid var(--color-zone-cpu);
+  border-radius: var(--radius-sm);
+  padding: 0.95rem 1.2rem;
+  margin: 1.35rem 0 1.55rem 1.5rem;
+  font-size: 0.96rem;
+  line-height: 1.58;
+}
+
+.primer-box.primer-sage {
+  background: var(--color-zone-gpu-bg);
+  border-color: var(--color-zone-gpu-border);
+  border-left-color: var(--color-zone-gpu);
+}
+
+.primer-box.primer-ochre {
+  background: var(--color-warn-tint);
+  border-color: var(--color-warn-border);
+  border-left-color: var(--color-warn);
+}
+
+.primer-box.primer-rust {
+  background: var(--color-zone-remote-bg);
+  border-color: var(--color-zone-remote-border);
+  border-left-color: var(--color-zone-remote);
+}
+
+.primer-eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-zone-cpu);
+  margin-bottom: 0.35rem;
+}
+
+.primer-box.primer-sage .primer-eyebrow { color: var(--color-zone-gpu); }
+.primer-box.primer-ochre .primer-eyebrow { color: var(--color-warn); }
+.primer-box.primer-rust .primer-eyebrow { color: var(--color-zone-remote); }
+
+.primer-box p:first-of-type { margin-top: 0; }
+.primer-box p:last-child { margin-bottom: 0; }
+
+@media (max-width: 720px) {
+  .primer-box {
+    margin-left: 0;
+  }
 }
 
 .metrics-strip {
@@ -2265,6 +2638,8 @@ table.cmp-table tbody tr:hover td {
 
 @media (max-width: 820px) {
   .visual-grid,
+  .bench-grid-2,
+  .bench-grid-3,
   .cap-pane,
   .ex-pane,
   .grid-3,

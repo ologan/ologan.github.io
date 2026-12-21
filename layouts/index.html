@@ -4,11 +4,11 @@
     <div class="hero-copy">
       <div class="hero-kicker">NVIDIA Blackwell &middot; BSD-3-Clause</div>
       <h1>The lightweight, fast PyTorch alternative.</h1>
-      <p class="hero-lead">A 3.23&nbsp;MB verified GPU stack for NVIDIA Blackwell.</p>
+      <p class="hero-lead">A 3.62&nbsp;MB verified GPU stack for NVIDIA Blackwell.</p>
       <ul class="hero-points">
-        <li>5-line fused GEMM &amp; FlexAttention kernels</li>
-        <li>Static PTX fence auditing</li>
-        <li>Zero-copy DLPack</li>
+        <li>5-line fused GEMM &amp; unified Blackwell attention</li>
+        <li>Parameterised dynamic-shape CUDA 13.5 graphs</li>
+        <li>Static PTX fence auditing &amp; zero-copy DLPack</li>
         <li>Penny-scale Modal B200 / B300 iteration</li>
       </ul>
     </div>
@@ -21,6 +21,7 @@
     <a class="link-muted" href="/sleek/">Architecture</a>
     <a class="link-muted" href="/benchmarks/">Benchmarks</a>
     <a class="link-muted" href="/docs/guides/autograd/">Static Autograd</a>
+    <a class="link-muted" href="/docs/guides/parameterized-graphs/">CUDA 13.5 Graphs</a>
     <a class="link-muted" href="/docs/">Documentation</a>
     <a class="link-muted" href="{{ .Site.Params.githubRepo }}" target="_blank" rel="noopener noreferrer">GitHub {{ partial "icon.html" "external" }}</a>
   </div>

@@ -1,0 +1,6 @@
+{{- $tone := .Get "tone" | default "slate" -}}
+{{- $label := .Get "label" | default "Concept" -}}
+<aside class="primer-box primer-{{ $tone }}" aria-label="{{ $label }}">
+  <span class="primer-eyebrow">{{ $label }}</span>
+  {{ .Inner | markdownify }}
+</aside>

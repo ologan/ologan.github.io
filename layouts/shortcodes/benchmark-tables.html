@@ -10,7 +10,7 @@
 <div class="metrics-strip">
   <div class="metric">
     <div class="metric-val">v{{ $b.sleek_version }}</div>
-    <div class="metric-label">Snapshot (<code>dev</code>)<br><code>{{ $b.git_sha }}</code></div>
+    <div class="metric-label">Release snapshot<br><code>{{ $b.git_sha }}</code></div>
   </div>
   <div class="metric">
     <div class="metric-val">{{ $st.import_sleek_ms }} ms</div>
@@ -84,7 +84,7 @@
 
 <h2>2. Local Blackwell workstation ({{ $loc.gpu }}, <code>{{ $loc.target }}</code>)</h2>
 
-<h3>GEMM &amp; FlexAttention (BF16, CUDA-graphed median)</h3>
+<h3>GEMM &amp; Unified Blackwell Attention (BF16, CUDA-graphed median)</h3>
 <div class="table-wrap">
 <table class="data-table">
   <thead>
@@ -164,6 +164,76 @@
       <td class="num">{{ .decode_kernels_per_tok }}</td>
       <td class="num">{{ .prefill_512_ms }} ms<br><span class="cmp-note"><strong>{{ printf "%.0f" .prefill_tok_s }} tok/s</strong></span></td>
       <td class="num cell-good-2"><strong>{{ .decode_tok_s }} tok/s</strong><br><span class="cmp-note">{{ .decode_ms_per_tok }} ms/tok</span></td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- end }}
+
+{{- if $loc.parameterized_graphs }}
+<h3>Parameterised Dynamic-Shape CUDA 13.5 Graphs (<code>ParameterizedGraph</code>)</h3>
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Workload</th>
+      <th>Shape</th>
+      <th class="num">Eager<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num"><code>ParameterizedGraph</code><br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">Speedup</th>
+      <th>Parity</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $loc.parameterized_graphs }}
+    <tr>
+      <td>{{ .name }}</td>
+      <td class="nowrap"><code>{{ .shape }}</code></td>
+      <td class="num">{{ .eager_us }}</td>
+      <td class="num cell-good-2"><strong>{{ .pg_us }}</strong></td>
+      <td class="num cell-good-3"><strong>{{ .speedup_x }}&times;</strong></td>
+      <td class="cell-good-1">{{ partial "cmp-yes.html" (dict "label" (cond .bit_exact "0-bit diff" "checked")) }}</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- end }}
+
+{{- if $b.pytorch_head_to_head }}
+{{- $pt := $b.pytorch_head_to_head }}
+<h3>Head-to-head <code>sleek.torch</code> vs. PyTorch {{ $pt.torch_version }} (same card, CUDA-graphed)</h3>
+<p>
+  Opt-in comparison run in a separate PyTorch environment (<code>import torch</code> cold subprocess:
+  <strong>{{ $pt.import_torch_ms }}&nbsp;ms</strong> vs. <strong>{{ $st.import_sleek_ms }}&nbsp;ms</strong> for
+  <code>import sleek</code>):
+</p>
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Workload (fwd + bwd)</th>
+      <th>Shape</th>
+      <th class="num">PyTorch eager<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num"><code>sleek.torch</code><br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">Speedup</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $pt.workloads }}
+    {{- $cs := "cell-good-1" -}}
+    {{- if ge .speedup_vs_eager 1.75 }}{{ $cs = "cell-good-3" }}
+    {{- else if ge .speedup_vs_eager 1.20 }}{{ $cs = "cell-good-2" }}
+    {{- else if lt .speedup_vs_eager 1.00 }}{{ $cs = "cell-warn-1" }}{{ end -}}
+    <tr>
+      <td><strong>{{ .workload }}</strong></td>
+      <td class="nowrap"><code>{{ .shape }}</code></td>
+      <td class="num">{{ .pytorch_eager_us }}</td>
+      <td class="num"><strong>{{ .sleek_us }}</strong></td>
+      <td class="num {{ $cs }}"><strong>{{ .speedup_vs_eager }}&times;</strong></td>
+      <td>{{- if .sleek_peak_mib }}Peak VRAM: <strong>{{ .sleek_peak_mib }} MiB</strong> vs. {{ .pytorch_peak_mib }} MiB{{- else }}0-copy DLPack &amp; <code>torch.compile</code>-safe{{- end }}</td>
     </tr>
     {{- end }}
   </tbody>

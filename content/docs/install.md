@@ -19,13 +19,13 @@ linting with zero dependencies, you can install **`sleek-ptx`** on its own:
   </thead>
   <tbody>
     <tr>
-      <td><code>ologan-sleek</code><span class="pkg-ver">0.1.1</span></td>
+      <td><code>ologan-sleek</code><span class="pkg-ver">0.1.2</span></td>
       <td><code>sleek</code></td>
-      <td>3.23 MB</td>
-      <td>Rust/PyO3 runtime, Schema-3 records, CuTe DSL generator, FlexAttention, static-slab autograd, bundled Agent Skills, Modal <code>.so</code> runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
+      <td>3.62 MB</td>
+      <td>Rust/PyO3 runtime, parameterised CUDA 13.5 graphs, Schema-3 records, CuTe DSL generator, unified <code>sleek.attention</code>, static-slab autograd, differentiable <code>sleek.torch</code>, bundled Agent Skills, Modal <code>.so</code> runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
     </tr>
     <tr>
-      <td><code>sleek-ptx</code><span class="pkg-ver">0.1.1</span></td>
+      <td><code>sleek-ptx</code><span class="pkg-ver">0.1.2</span></td>
       <td><code>sleek_ptx</code><br><code>sleek-ptx</code></td>
       <td>30 KB</td>
       <td>Standalone static PTX sync checker and fingerprinter (pure Python, stdlib only).</td>

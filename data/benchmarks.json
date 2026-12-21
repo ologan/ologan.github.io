@@ -1,72 +1,73 @@
 {
   "schema": "sleek.release_benchmarks.v1",
-  "generated_utc": "2026-12-20T02:58:11Z",
-  "sleek_version": "0.1.1",
-  "git_sha": "84ed94e1",
+  "generated_utc": "2026-12-21T00:40:38Z",
+  "sleek_version": "0.1.2",
+  "git_sha": "4a0cf043",
   "environment": {
     "python": "3.14.10",
     "numpy": "2.5.5",
-    "sleek_ptx": "0.1.1",
+    "sleek_ptx": "0.1.2",
     "cutlass_dsl": "4.9.0",
     "os": "Linux 7.3.9-300.fc45.x86_64 (x86_64)",
     "torch_imported_in_sleek_bench": false
   },
   "footprint_and_startup": {
-    "wheel_ologan_sleek_mb": 3.23,
+    "wheel_ologan_sleek_mb": 3.62,
     "wheel_sleek_ptx_kb": 30,
-    "unpacked_sleek_numpy_mb": 69,
+    "unpacked_sleek_numpy_mb": 66,
     "unpacked_sleek_cutlass_mb": 355,
     "reference_pytorch_stack_mb": 4983,
     "startup_ms": {
-      "import_sleek_ms": 38.3,
-      "import_sleek_cuda_ms": 60.3,
-      "import_sleek_ptx_ms": 69.3,
-      "import_sleek_tensor_numpy_ms": 158.2
+      "import_sleek_ms": 39.0,
+      "import_sleek_cuda_ms": 62.0,
+      "import_sleek_ptx_ms": 69.2,
+      "import_sleek_tensor_numpy_ms": 169.0
     }
   },
   "local_blackwell": {
     "gpu": "NVIDIA GeForce RTX 5070 Ti",
     "target": "sm_120a",
+    "driver_api": "13.5",
     "gemm": [
       {
         "name": "bf16_gemm (2048x2048x2048)",
         "shape": "2048x2048x2048",
         "dtype": "bfloat16",
-        "median_us": 192.54,
-        "tflops": 89.2,
+        "median_us": 191.38,
+        "tflops": 89.8,
         "repro": "sleek bench bf16_gemm --backend local --dims M=2048,N=2048,K=2048"
       },
       {
         "name": "bf16_gemm (4096x4096x4096)",
         "shape": "4096x4096x4096",
         "dtype": "bfloat16",
-        "median_us": 1415.06,
-        "tflops": 97.1,
+        "median_us": 1409.98,
+        "tflops": 97.5,
         "repro": "sleek bench bf16_gemm --backend local --dims M=4096,N=4096,K=4096"
       }
     ],
     "flex_attention": [
       {
-        "name": "FlexAttention Prefix-LM(256)+Softcap(30) D=64",
+        "name": "sleek.attention Prefix-LM(256)+Softcap(30) D=64",
         "shape": "B=2, Hq=8, Hkv=2, T=2048, D=64",
         "dtype": "bfloat16",
-        "median_us": 159.26,
-        "effective_tflops": 57.7,
+        "median_us": 158.2,
+        "effective_tflops": 58.1,
         "regs": 240,
         "stack_bytes": 0,
         "fence_lint": "pass",
-        "repro": "python -m pytest tests/test_r71_flex_attention.py -m gpu -k sm120"
+        "repro": "python showcases/07-flex-attention-blackwell/run.py --backend local"
       },
       {
-        "name": "FlexAttention Prefix-LM(256)+Softcap(30) D=128",
+        "name": "sleek.attention Prefix-LM(256)+Softcap(30) D=128",
         "shape": "B=2, Hq=8, Hkv=2, T=2048, D=128",
         "dtype": "bfloat16",
-        "median_us": 290.88,
-        "effective_tflops": 61.6,
+        "median_us": 288.69,
+        "effective_tflops": 62.1,
         "regs": 242,
         "stack_bytes": 0,
         "fence_lint": "pass",
-        "repro": "python -m pytest tests/test_r71_flex_attention.py -m gpu -k sm120"
+        "repro": "python showcases/07-flex-attention-blackwell/run.py --backend local"
       }
     ],
     "autograd": [
@@ -74,28 +75,28 @@
         "name": "ag.rms_norm (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 87.36,
+        "median_us": 89.1,
         "slab_kib": 18436.0
       },
       {
         "name": "ag.add_rms_norm fused (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 95.5,
+        "median_us": 100.24,
         "slab_kib": 22532.0
       },
       {
         "name": "ag.layer_norm (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 110.27,
+        "median_us": 112.78,
         "slab_kib": 18440.0
       },
       {
         "name": "ag.cross_entropy saved-LSE (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[256, 4096]",
         "dtype": "bfloat16",
-        "median_us": 111.25,
+        "median_us": 116.42,
         "slab_kib": 6145.2
       }
     ],
@@ -106,11 +107,11 @@
         "model_type": "llama",
         "weights_mib": 256.6,
         "decode_kernels_per_tok": 213,
-        "prefill_512_ms": 5.44,
-        "prefill_tok_s": 94118.0,
-        "decode_128_ms": 107.05,
-        "decode_tok_s": 1195.7,
-        "decode_ms_per_tok": 0.836
+        "prefill_512_ms": 5.48,
+        "prefill_tok_s": 93431.0,
+        "decode_128_ms": 106.78,
+        "decode_tok_s": 1198.7,
+        "decode_ms_per_tok": 0.834
       },
       {
         "model": "MobileLLM-R1-140M (llama4_text)",
@@ -118,11 +119,22 @@
         "model_type": "llama4_text",
         "weights_mib": 267.5,
         "decode_kernels_per_tok": 138,
-        "prefill_512_ms": 4.03,
-        "prefill_tok_s": 127047.0,
-        "decode_128_ms": 87.78,
-        "decode_tok_s": 1458.2,
-        "decode_ms_per_tok": 0.686
+        "prefill_512_ms": 4.04,
+        "prefill_tok_s": 126733.0,
+        "decode_128_ms": 87.57,
+        "decode_tok_s": 1461.7,
+        "decode_ms_per_tok": 0.684
+      }
+    ],
+    "parameterized_graphs": [
+      {
+        "name": "Rotating-pool BF16 TMA SwiGLU MLP (9 TMA patches, L2 flush)",
+        "shape": "M=512, K=1024, F=2048",
+        "eager_us": 613.4,
+        "pg_us": 148.7,
+        "speedup_x": 4.13,
+        "bit_exact": true,
+        "repro": "python scripts/run_release_benchmarks.py"
       }
     ]
   },
@@ -174,7 +186,35 @@
       "gpu": "B200 (sm_100f)",
       "metric": "1.11M tok/s (0.46 ms/step)",
       "reference": "fwd + 2-CTA attn + det 3-kernel bwd + AdamW",
-      "repro": "python examples/08_autograd_transformer.py --gpu"
+      "repro": "python showcases/08-static-autograd-blackwell/run.py --mode transformer"
+    },
+    {
+      "workload": "Zero-Copy Triangle Attention fwd+bwd (5-D score_bias + key_mask + fused dBias)",
+      "gpu": "B200 / B300 (sm_100f)",
+      "metric": "560 \u00b5s (B200) \u00b7 0-bit diff B200 == B300",
+      "reference": "0 B spills, zero expanded [B, H, T, T] bias alloc",
+      "repro": "git clone https://github.com/ologan/sleek-experiments && python triangle-attention/bench_triangle_attention.py"
+    },
+    {
+      "workload": "ParameterizedGraph Rotating-Pool TMA SwiGLU (9 TMA patches, L2 flush)",
+      "gpu": "B200 / B300 (sm_100f)",
+      "metric": "50.6 \u00b5s (4.26x B200) \u00b7 48.3 \u00b5s (3.63x B300)",
+      "reference": "CUDA 13.5 cuTensorMapReplaceAddress (3.3\u20133.5 \u00b5s patch), 0-bit diff",
+      "repro": "python scripts/run_release_benchmarks.py"
+    },
+    {
+      "workload": "ParameterizedGraph 6-Block Triangle Attention (liveness_arena, 24 TMA patches)",
+      "gpu": "B200 / B300 (sm_100f)",
+      "metric": "-60.8% arena VRAM (166 -> 65 MiB) \u00b7 1.09x",
+      "reference": "Single portable sm_100f binary, 5.1\u20136.5 \u00b5s patch, 0-bit diff",
+      "repro": "python scripts/run_release_benchmarks.py"
+    },
+    {
+      "workload": "1-Launch Zero-nvcc GPU WHILE Early-EOS Chain (210 nodes/step)",
+      "gpu": "B200 / B300 (sm_100f)",
+      "metric": "1.90x (B200) \u00b7 1.85x (B300), 0 overshoot",
+      "reference": "CUDA 13.5 CONDITIONAL WHILE vs k_replay=8 host poll",
+      "repro": "python scripts/run_release_benchmarks.py"
     }
   ],
   "fastkernels_eval": {
@@ -184,7 +224,7 @@
     "gpu": "NVIDIA GeForce RTX 5070 Ti",
     "target": "sm_120a",
     "torch_version": "2.13.0+cu130",
-    "sleek_compile_all_9_s": 17.06,
+    "sleek_compile_all_9_s": 36.48,
     "methodology": {
       "l2_flush_mib": 64,
       "pool_slots": 4,
@@ -198,7 +238,7 @@
     "summary": {
       "tasks_passed": 9,
       "tasks_total": 9,
-      "geomean_speedup_vs_eager": 1.22,
+      "geomean_speedup_vs_eager": 1.23,
       "geomean_speedup_vs_compile": 1.0,
       "max_stack_bytes": 0
     },
@@ -218,11 +258,11 @@
         "correct": true,
         "matched_ratio": 1.0,
         "max_abs_err": 0.015625,
-        "baseline_eager_us": 752.64,
-        "baseline_compile_us": 137.22,
-        "sleek_us": 137.22,
-        "speedup_vs_eager": 5.48,
-        "speedup_vs_compile": 1.0,
+        "baseline_eager_us": 755.71,
+        "baseline_compile_us": 134.14,
+        "sleek_us": 135.17,
+        "speedup_vs_eager": 5.59,
+        "speedup_vs_compile": 0.99,
         "regs": 38,
         "stack_bytes": 0,
         "fence_lint": "vacuous"
@@ -237,11 +277,11 @@
         "correct": true,
         "matched_ratio": 1.0,
         "max_abs_err": 0.015625,
-        "baseline_eager_us": 435.2,
-        "baseline_compile_us": 139.26,
+        "baseline_eager_us": 434.18,
+        "baseline_compile_us": 137.22,
         "sleek_us": 174.08,
-        "speedup_vs_eager": 2.5,
-        "speedup_vs_compile": 0.8,
+        "speedup_vs_eager": 2.49,
+        "speedup_vs_compile": 0.79,
         "regs": 40,
         "stack_bytes": 0,
         "fence_lint": "vacuous"
@@ -257,10 +297,10 @@
         "matched_ratio": 1.0,
         "max_abs_err": 1.5e-05,
         "baseline_eager_us": 136.19,
-        "baseline_compile_us": 136.19,
+        "baseline_compile_us": 133.12,
         "sleek_us": 182.27,
         "speedup_vs_eager": 0.75,
-        "speedup_vs_compile": 0.75,
+        "speedup_vs_compile": 0.73,
         "regs": 38,
         "stack_bytes": 0,
         "fence_lint": "vacuous"
@@ -276,10 +316,10 @@
         "matched_ratio": 1.0,
         "max_abs_err": 0.0625,
         "baseline_eager_us": 124.93,
-        "baseline_compile_us": 134.14,
-        "sleek_us": 171.01,
+        "baseline_compile_us": 133.12,
+        "sleek_us": 172.03,
         "speedup_vs_eager": 0.73,
-        "speedup_vs_compile": 0.78,
+        "speedup_vs_compile": 0.77,
         "regs": 40,
         "stack_bytes": 0,
         "fence_lint": "vacuous"
@@ -295,10 +335,10 @@
         "matched_ratio": 1.0,
         "max_abs_err": 1.5e-05,
         "baseline_eager_us": 90.11,
-        "baseline_compile_us": 133.62,
-        "sleek_us": 90.62,
-        "speedup_vs_eager": 0.99,
-        "speedup_vs_compile": 1.47,
+        "baseline_compile_us": 133.12,
+        "sleek_us": 90.11,
+        "speedup_vs_eager": 1.0,
+        "speedup_vs_compile": 1.48,
         "regs": 40,
         "stack_bytes": 0,
         "fence_lint": "vacuous"
@@ -313,9 +353,9 @@
         "correct": true,
         "matched_ratio": 1.0,
         "max_abs_err": 0.0,
-        "baseline_eager_us": 91.14,
-        "baseline_compile_us": 134.14,
-        "sleek_us": 91.6,
+        "baseline_eager_us": 90.11,
+        "baseline_compile_us": 132.06,
+        "sleek_us": 90.62,
         "speedup_vs_eager": 0.99,
         "speedup_vs_compile": 1.46,
         "regs": 37,
@@ -332,11 +372,11 @@
         "correct": true,
         "matched_ratio": 1.0,
         "max_abs_err": 0.0,
-        "baseline_eager_us": 755.71,
+        "baseline_eager_us": 751.62,
         "baseline_compile_us": 827.39,
-        "sleek_us": 762.88,
+        "sleek_us": 761.86,
         "speedup_vs_eager": 0.99,
-        "speedup_vs_compile": 1.08,
+        "speedup_vs_compile": 1.09,
         "regs": 168,
         "stack_bytes": 0,
         "fence_lint": "pass"
@@ -351,9 +391,9 @@
         "correct": true,
         "matched_ratio": 1.0,
         "max_abs_err": 0.000488,
-        "baseline_eager_us": 515.07,
+        "baseline_eager_us": 513.02,
         "baseline_compile_us": 564.22,
-        "sleek_us": 625.66,
+        "sleek_us": 626.69,
         "speedup_vs_eager": 0.82,
         "speedup_vs_compile": 0.9,
         "regs": 255,
@@ -371,13 +411,56 @@
         "matched_ratio": 1.0,
         "max_abs_err": 0.015625,
         "baseline_eager_us": 1675.26,
-        "baseline_compile_us": 1721.34,
-        "sleek_us": 1628.16,
+        "baseline_compile_us": 1720.32,
+        "sleek_us": 1630.21,
         "speedup_vs_eager": 1.03,
         "speedup_vs_compile": 1.06,
         "regs": 38,
         "stack_bytes": 0,
         "fence_lint": "vacuous"
+      }
+    ]
+  },
+  "pytorch_head_to_head": {
+    "torch_version": "2.13.0+cu130",
+    "import_torch_ms": 2357.3,
+    "workloads": [
+      {
+        "workload": "Add+RMSNorm fwd+bwd (BF16)",
+        "shape": "[2048, 1024]",
+        "sleek_us": 60.27,
+        "pytorch_eager_us": 44.48,
+        "speedup_vs_eager": 0.74
+      },
+      {
+        "workload": "SwiGLU fwd+bwd (BF16)",
+        "shape": "[2048, 2048]",
+        "sleek_us": 70.52,
+        "pytorch_eager_us": 87.45,
+        "speedup_vs_eager": 1.24
+      },
+      {
+        "workload": "Cross-Entropy from logits fwd+bwd (BF16)",
+        "shape": "[512, 8192]",
+        "sleek_us": 88.26,
+        "pytorch_eager_us": 43.89,
+        "speedup_vs_eager": 0.5
+      },
+      {
+        "workload": "Causal GQA Attention fwd+bwd (BF16)",
+        "shape": "B=2, Hq=8, Hkv=2, T=1024, D=128",
+        "sleek_us": 688.51,
+        "pytorch_eager_us": 306.4,
+        "speedup_vs_eager": 0.45
+      },
+      {
+        "workload": "Triangle Attention zero-copy bias + fused dBias fwd+bwd (BF16)",
+        "shape": "B=64, H=4, T=256, D=64",
+        "sleek_us": 1044.91,
+        "pytorch_eager_us": 685.07,
+        "speedup_vs_eager": 0.66,
+        "sleek_peak_mib": 175.5,
+        "pytorch_peak_mib": 245.1
       }
     ]
   }

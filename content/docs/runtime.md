@@ -152,7 +152,13 @@ To keep captured graphs inspectable rather than opaque blobs, wrap logical stage
 (via `cuStreamGetCaptureInfo_v2`) alongside `private_pool_bytes = 0`, `g.debug_dot("step.dot", verbose=True)` exports
 the Graphviz topology via `cuGraphDebugDotPrint`, and optional NVTX markers (`sleek.cuda.nvtx_range`) bridge
 automatically to `nvtx` or `libnvToolsExt.so.1` for `nsys --cuda-graph-trace=node`. Set `SLEEK_LINEINFO=1` during kernel
-compilation to forward `CUTE_DSL_LINEINFO=1` for Nsight Compute (`ncu`) source correlation.
+compilation to forward `CUTE_DSL_LINEINFO=1` for Nsight Compute (`ncu`) source correlation. For one-line CUDA-graphed
+latency timing with optional L2 flushes, call `sleek.cuda.time_graph(fn, flush_l2_mb=64)`.
+
+When buffer pointers or sequence lengths vary across calls without bucket padding, use
+[Parameterised Dynamic-Shape CUDA Graphs](/docs/guides/parameterized-graphs/) (`sleek.graph.ParameterizedGraph`,
+`memory_mode="liveness_arena"`, `cuTensorMapReplaceAddress` TMA patching, and CUDA 13.5 `memcpy_batch`, `WHILE`/`IF`
+conditionals, and PDL edges).
 
 ## Static-slab autograd
 

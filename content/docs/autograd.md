@@ -101,7 +101,9 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · no GPU required" >}}</div>
 
 - `ag.value_and_grad` traces a pure Python loss function into a static `StepGraph` of forward and reverse-mode ops
-  (no global tape, no monkey-patched tensor wrappers).
+  (no global tape, no monkey-patched tensor wrappers), then runs a `< 2 ms` static fusion pass (`optimize=True` by
+  default, folding `rms_norm(x + r, w) -> add_rms_norm`, `silu(g) * u -> swiglu`, scale chains, and dead pure ops
+  without crossing checkpoint boundaries; proofs shown in `sleek.explain(step)`).
 - `SlabPlan` computes exact birth and death intervals for every transient activation and packs non-overlapping buffers
   into **one contiguous VRAM slab** (`76–81%` smaller than naive unpacked buffers on 1–2 layer causal Transformers).
 - Label source-aligned regions with `with ag.region(name, recompute=...):` or wrap blocks in
@@ -133,9 +135,12 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
 <div class="zone-row">{{< zone "gpu" "Local GPU · $0.00" >}} {{< zone "remote" "Remote · Modal B200 / B300" >}}</div>
 
 - `ag.Trainer` captures the entire training step &mdash; forward, backward, global `max_grad_norm` gradient clipping,
-  `cosine_lr`, and `AdamW` weight update &mdash; into a single `CUDAGraph`, automatically annotating each named region
-  (`fwd/layer_0`, `recompute/layer_0`, `bwd/layer_0`, `adamw_step`) in `CUDAGraph.regions`, `g.explain()`, Graphviz
-  `g.debug_dot("step.dot")`, and optional NVTX traces (`nsys --cuda-graph-trace=node`).
+  `cosine_lr`, `AdamW` weight update, and optional custom `post_step_fn` hooks (e.g., `nGPT` hyperspherical weight
+  retractions) &mdash; into a single `CUDAGraph` (using CUDA 13.5 `MEMCPY_BATCH` automatically when loading multi-tensor
+  CUDA batches), automatically annotating each named region (`fwd/layer_0`, `recompute/layer_0`, `bwd/layer_0`,
+  `adamw_step`, `post_step`) in `CUDAGraph.regions`, `g.explain()`, Graphviz `g.debug_dot("step.dot")`, and optional NVTX
+  traces (`nsys --cuda-graph-trace=node`). Full deterministic attention backward now runs natively on **both** workstation
+  Blackwell (`sm_120a`) and data-centre B200/B300 (`sm_100f`/`sm_103f`).
 - Call `tr.verify_graph_parity(batch)` to zero GPU output buffers between eager and captured replay and verify `0`-bit
   diff without mutating weights, or `tr.runner.profile_regions()` to compare per-region CUDA-event latencies against
   full-graph `replay_n`.

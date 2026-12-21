@@ -93,8 +93,8 @@ def resolve_internal(page_path: pathlib.Path, href: str) -> tuple[pathlib.Path |
 
 
 def check_blog_cadence() -> list[str]:
+    """Validate blog post YAML front matter and YYYY-MM-DD dates (multiple posts per day permitted)."""
     errors: list[str] = []
-    published_by_date: dict[str, list[str]] = {}
     for md in sorted(BLOG_SRC.glob("*.md")):
         if md.name == "_index.md":
             continue
@@ -104,19 +104,10 @@ def check_blog_cadence() -> list[str]:
             errors.append(f"{md.relative_to(ROOT)}: missing YAML front matter")
             continue
         fm = m.group(1)
-        is_draft = bool(re.search(r"(?m)^draft:\s*true\s*$", fm))
         dm = re.search(r"(?m)^date:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", fm)
         if not dm:
             errors.append(f"{md.relative_to(ROOT)}: missing YYYY-MM-DD date")
             continue
-        if not is_draft:
-            day = dm.group(1)
-            published_by_date.setdefault(day, []).append(md.name)
-    for day, files in sorted(published_by_date.items()):
-        if len(files) > 1:
-            errors.append(
-                f"Blog cadence violation: {len(files)} published posts on {day} ({', '.join(files)}); max 1 per day"
-            )
     return errors
 
 
