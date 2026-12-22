@@ -6,6 +6,11 @@
       <strong>Draft preview{{ with .Params.wave }} (Wave {{ . }}){{ end }}</strong> &mdash;
       Review and edit in your own words before setting <code>draft: false</code>.
     </div>
+    {{- else if .Params.unlisted }}
+    <div class="callout" style="margin-top:0; margin-bottom:1.1rem;">
+      <strong>Working draft (unlisted preview)</strong> &mdash;
+      Shared directly by URL for early feedback; not listed on the blog, RSS feed, or search indexes.
+    </div>
     {{- end }}
     <h1>{{ .Title }}</h1>
     {{- with .Description }}
@@ -15,11 +20,17 @@
       <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
       <span>&middot;</span>
       <span>{{ .ReadingTime }} min read</span>
-      {{- with .Params.tags }}
+      {{- $tagItems := cond .Params.unlisted (.Params.displayTags | default .Params.tags) .Params.tags -}}
+      {{- with $tagItems }}
       <span>&middot;</span>
       <span class="tag-list">
+        {{- $isUnlisted := $.Params.unlisted -}}
         {{- range . }}
+        {{- if $isUnlisted }}
+        <span class="tag">{{ . }}</span>
+        {{- else }}
         <a class="tag" href="/tags/{{ . | urlize }}/">{{ . }}</a>
+        {{- end }}
         {{- end }}
       </span>
       {{- end }}
@@ -38,6 +49,7 @@
     </p>
   </div>
 
+  {{- if not .Params.unlisted }}
   <nav class="docs-pager" aria-label="Post navigation">
     <div>
       {{- with .PrevInSection }}
@@ -50,5 +62,6 @@
       {{- end }}
     </div>
   </nav>
+  {{- end }}
 </article>
 {{- end -}}

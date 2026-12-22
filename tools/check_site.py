@@ -200,7 +200,10 @@ def check_blog_cadence() -> list[str]:
     return errors
 
 
-def check_robots_and_sitemaps(html_files: list[pathlib.Path]) -> list[str]:
+def check_robots_and_sitemaps(
+    html_files: list[pathlib.Path],
+    parsed_pages: dict[pathlib.Path, PageInspector],
+) -> list[str]:
     errors: list[str] = []
     robots_path = PUB / "robots.txt"
     if robots_path.is_file():
@@ -286,22 +289,44 @@ def check_robots_and_sitemaps(html_files: list[pathlib.Path]) -> list[str]:
             if target is None or not target.exists():
                 errors.append(f"docs/{rel}: sitemap URL does not resolve to built file: {url}")
 
-    # Verify 100% coverage of indexable HTML pages (excluding 404.html and /tags/*)
+    # Verify 100% coverage of indexable HTML pages (excluding 404.html, /tags/*, and noindex/unlisted pages)
     expected_urls: set[str] = set()
+    unlisted_urls: set[str] = set()
     for hf in html_files:
         rel_str = hf.relative_to(PUB).as_posix()
         if rel_str == "404.html" or rel_str.startswith("tags/"):
             continue
         if rel_str == "index.html":
-            expected_urls.add(f"{SITE_ORIGIN}/")
+            page_url = f"{SITE_ORIGIN}/"
         elif rel_str.endswith("/index.html"):
-            expected_urls.add(f"{SITE_ORIGIN}/{rel_str[:-len('index.html')]}")
+            page_url = f"{SITE_ORIGIN}/{rel_str[:-len('index.html')]}"
         else:
-            expected_urls.add(f"{SITE_ORIGIN}/{rel_str}")
+            page_url = f"{SITE_ORIGIN}/{rel_str}"
+        robots_meta = parsed_pages[hf].metas.get("robots", "").lower()
+        if "noindex" in robots_meta:
+            unlisted_urls.add(page_url)
+            continue
+        expected_urls.add(page_url)
 
     missing_from_sitemap = sorted(expected_urls - set(seen_urls))
     for u in missing_from_sitemap:
         errors.append(f"Indexable HTML page missing from sitemap_index.xml children: {u}")
+
+    leaked_unlisted = sorted(unlisted_urls & set(seen_urls))
+    for u in leaked_unlisted:
+        errors.append(f"Noindex/unlisted page leaked into sitemap ({seen_urls[u]}): {u}")
+
+    # Ensure noindex/unlisted pages also never appear in RSS, /blog/ index, homepage, or llms.txt
+    if unlisted_urls:
+        for surface in ("blog/index.html", "index.html", "llms.txt"):
+            sp = PUB / surface
+            if not sp.is_file():
+                continue
+            stxt = sp.read_text(encoding="utf-8")
+            for u in sorted(unlisted_urls):
+                rel_u = u[len(SITE_ORIGIN):]
+                if u in stxt or rel_u in stxt:
+                    errors.append(f"Noindex/unlisted page leaked into docs/{surface}: {rel_u}")
 
     # Validate RSS feed
     rss_path = PUB / "blog" / "index.xml"
@@ -316,9 +341,12 @@ def check_robots_and_sitemaps(html_files: list[pathlib.Path]) -> list[str]:
                 if link_el is None or not (link_el.text or "").strip():
                     errors.append("docs/blog/index.xml: RSS item missing <link>")
                     continue
-                target, _ = resolve_internal(PUB / "index.html", link_el.text.strip())
+                link_url = link_el.text.strip()
+                if link_url in unlisted_urls:
+                    errors.append(f"docs/blog/index.xml: noindex/unlisted page leaked into RSS: {link_url}")
+                target, _ = resolve_internal(PUB / "index.html", link_url)
                 if target is None or not target.exists():
-                    errors.append(f"docs/blog/index.xml: RSS link does not resolve locally: {link_el.text.strip()}")
+                    errors.append(f"docs/blog/index.xml: RSS link does not resolve locally: {link_url}")
         except ET.ParseError as exc:
             errors.append(f"docs/blog/index.xml: invalid RSS XML ({exc})")
 
@@ -531,7 +559,7 @@ def main() -> int:
                     errors.append(f"{rel}: broken anchor {href!r} (no id={frag!r} in {target.relative_to(ROOT)})")
 
     # 4. Robots.txt, sitemap_index.xml, child sitemaps, and RSS verification
-    errors.extend(check_robots_and_sitemaps(html_files))
+    errors.extend(check_robots_and_sitemaps(html_files, parsed_pages))
 
     # 5. Blog front matter validation & published editorial comment leak guard
     errors.extend(check_blog_cadence())
