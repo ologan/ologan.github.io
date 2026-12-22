@@ -1,9 +1,265 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.1.4",
-  "release_count": 5,
+  "latest_version": "0.2.0",
+  "release_count": 6,
   "releases": [
+    {
+      "version": "0.2.0",
+      "tag": "v0.2.0",
+      "has_github_release": true,
+      "date": "2026-12-22",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Extended <code>PagedKVCache</code> with <code>locality_domain=...</code>, reference-counted SHA-256 copy-on-write prefix caching (<code>BlockAllocator</code>, <code>-69.0%</code> KV blocks on 8× shared 128-tok prompts), single-launch fused <code>rope_and_write_paged_kv</code>, and chunked <code>paged_kv_prefill</code> (all pure-PTX 8.8, <code>0 B</code> spills across <code>sm_120a</code>/<code>sm_100f</code>/<code>sm_103f</code>)."
+                },
+                {
+                  "html": "Added generic pure-PTX 8.8 zero-spill group-wise W4A16 weight-only quantisation and decode linear (<code>pack_w4_groupwise</code>, <code>dequantize_w4_groupwise</code>, <code>w4a16_linear</code> for <code>nvfp4</code>/<code>nf4</code>, <code>3.76×</code> weight VRAM collapse, <code>2.61×–2.98×</code> B=1 &amp; <code>2.48×–6.59×</code> B=4 speedup on DRAM-bound RTX 5070 Ti)."
+                },
+                {
+                  "html": "Added <code>sleek.models.serving</code> (<code>GpuSampler</code> pure-PTX greedy + 2-level radix top-k/top-p sampler with zero <code>[B, V]</code> CPU transfers, <code>PagedWorkspace</code>, <code>ContinuousBatchEngine</code> with single-<code>CUDAGraph</code> batched decode &amp; <code>0</code> loop allocations, and dual-die <code>GreenContext</code> prefill/decode isolation delivering <strong><code>5.08×</code> median / <code>4.92×</code> p95</strong> on B200 and <strong><code>5.11×</code> median / <code>4.82×</code> p95</strong> on B300) plus torch-free <code>showcases/11-paged-serving-blackwell/</code>."
+                }
+              ],
+              "html": "<strong>Continuous-Batching Paged-KV Serving Core, W4A16 Weight-Only Decode, &amp; Dual-Die Isolation (<code>sleek.paged_kv</code>, <code>sleek.quant</code>, <code>sleek.models</code>, Showcase 11):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added 15-rule structured catalog (<code>SLK-FENCE-001..004</code>, <code>SLK-COUNT-001..002</code>, <code>SLK-TCGEN05-001..006</code>, <code>SLK-PDL-001..002</code>, <code>SLK-SPILL-001</code>) with <code>error</code>/<code>advice</code> severities (<code>severity_mode=&quot;ci&quot;</code> + <code>--strict</code>), OASIS SARIF 2.1.0 output (<code>--sarif</code>), <code>sleek-ptx rules</code>, and unified <code>sleek-ptx check</code> CI gate (lint + PDL + SASS stack budget + fingerprint baseline drift) while keeping <code>sleek-ptx</code> 100% Python stdlib-only."
+                },
+                {
+                  "html": "Added <code>sleek verify-port</code> for NaN-safe byte-exact SHA-256 and adversarial-probe equivalence auditing of external kernels (verified bit-exact <code>sm_100f</code> cross-card parity <code>B200 == B300</code>)."
+                }
+              ],
+              "html": "<strong><code>sleek-ptx</code> CI/SARIF Adoption Gate &amp; <code>sleek verify-port</code> (<code>packages/sleek-ptx</code>, <code>sleek._cli.verify_port</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added pure-PTX 8.8 zero-spill Multi-Head Latent Attention (MLA) absorbed paged decode (<code>MLACache</code>, <code>mla_paged_decode</code>, <code>D_latent in {128, 256, 512}</code>, <code>D_rope in {32, 64}</code>): DeepSeek-V3/R1 <code>B=1, H=128, L=2048</code> in <code>147.5 µs</code> RTX 5070 Ti / <code>180.3 µs</code> B200 / <code>172.0 µs</code> B300; <code>B=8, H=32, L=4096</code> reaching <strong><code>3,222.8 GB/s</code></strong> eff. on B200 and <strong><code>3,332.3 GB/s</code></strong> eff. on B300."
+                },
+                {
+                  "html": "Added pure-PTX 8.8 zero-spill DeepSeek-style FP8 blockwise GEMM (<code>1×128</code> × <code>128×128</code> FP32 block scales: <code>quantize_fp8_1x128</code>, <code>quantize_fp8_128x128</code>, <code>fp8_blockwise_gemm</code>, <code>fp8_blockwise_grouped_gemm</code>): <code>179.0 TFLOPS</code> dense / <code>127.1 TFLOPS</code> MoE on RTX 5070 Ti, <code>271.1 TFLOPS</code> dense / <code>204.5 TFLOPS</code> MoE on B200, and <code>281.9 TFLOPS</code> dense / <code>215.1 TFLOPS</code> MoE on B300 (<code>fence_lint=PASS</code>, <code>0 B</code> spills)."
+                },
+                {
+                  "html": "Added 1-D bulk and 2-D <code>CUtensorMap</code> hardware TMA reduce-store (<code>tma_reduce_add_rows</code>, <code>encode_tma_2d_f32</code>, <code>emit_ptx_tma_reduce_{1d,2d}_f32</code>; <code>1.07×–1.21×</code> across Split-K/dBias vs scalar atomics on RTX 5070 Ti, <code>fence_lint=PASS</code> / unfenced control <code>FAIL</code>, <code>0 B</code> spills across all targets)."
+                }
+              ],
+              "html": "<strong>DeepSeek-Class Blackwell Primitives (<code>sleek.mla</code>, <code>sleek.blockwise_fp8</code>, <code>sleek.tma_reduce</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added zero-dependency deterministic equality saturation (<code>EGraph</code>, <code>RewriteRule</code> tagged <code>exact</code> vs <code>fast_contract</code>, DAG-aware Blackwell cost extraction, <code>RewriteProof</code> traces in <code>&lt; 0.7 ms</code> per saturation / <code>&lt; 2 ms</code> joint forward+backward pair) powering <code>supercompile_score_expr</code>, <code>supercompile_score_pair</code> (<code>-25%</code> to <code>-37.5%</code> inner-loop cost), and <code>egraph_optimize_step_ops</code> (<code>-37.5%</code> to <code>-66.7%</code> <code>StepGraph</code> cost, respecting checkpoint/region boundaries)."
+                },
+                {
+                  "html": "Empirically probed <code>ptxas 13.5.79</code> (PTX 9.5) across all 38 instruction forms for compile-only Vera Rubin (<code>sm_107f</code>/<code>sm_107a</code>, <code>tmem_cols=576</code>, <code>trace.mark</code>) and Thor (<code>sm_110f</code>/<code>sm_110a</code>, <code>Sm110Arch</code>) in <code>sleek.dsl.arch</code> (<code>NEXTGEN_TARGETS</code>, <code>capability_matrix(include_nextgen=True)</code>)."
+                }
+              ],
+              "html": "<strong>Tier-1 Proof-Carrying E-Graph &amp; Empirical Next-Gen <code>sm_107</code>/<code>sm_110</code> Targets (<code>sleek.dsl._core.egraph</code>, <code>score_mod</code>, <code>autograd._opt</code>, <code>sleek.dsl.arch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added dynamic <code>dlsym</code> CUDA VMM Multicast (<code>cuMulticast*</code>, <code>MulticastGroup</code>), per-device streams/peer access, and zero-static-dependency <code>dlopen(&quot;libnccl.so.2&quot;)</code> collectives (<code>NcclComm</code> — <code>ldd _native.abi3.so</code> retains zero <code>libnccl</code>/<code>libcuda</code> linkage and <code>GLIBC &lt;= 2.34</code>)."
+                },
+                {
+                  "html": "Added <code>sleek.dist</code> (<code>topology_info</code>, <code>ProcessGroup</code>, <code>MulticastArena</code>) and pure-PTX 8.8 NVSwitch <code>multimem</code> kernels (<code>multimem_all_reduce_ptx</code> <code>18 regs</code>, 1-shot fused <code>multimem_all_reduce_rms_norm_ptx</code> <code>31 regs</code>, <code>0 B</code> spills on <code>sm_100f</code>/<code>sm_103f</code>), verified live on <strong><code>2× B200</code> NVLink 5</strong>: <code>16 KB</code> <code>multimem</code> AllReduce <strong><code>18.31 µs</code></strong> (<code>1.08×</code> faster than NCCL 2.32.7 <code>19.84 µs</code>), <code>64 KB</code> <strong><code>19.24 µs</code></strong> (<code>1.00×</code> parity), 1-shot fused <code>AllReduce + Residual + RMSNorm (16×4096)</code> <strong><code>29.67 µs</code></strong>, FP32 <code>err = 0.0</code>, and all 4 dynamic NCCL collectives verified exact."
+                }
+              ],
+              "html": "<strong>Multi-GPU Blackwell Foundations (<code>sleek.dist</code>, <code>crates/sleek-native</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Extended <code>crates/sleek-native</code> and <code>sleek.dist</code> with <code>SLEEK_CUDA_DEVICE</code> primary ordinal binding (<code>cuda.py</code>, <code>DLMeta</code>, <code>NcclComm</code>), POSIX-FD <code>SCM_RIGHTS</code> (<code>MSG_CMSG_CLOEXEC</code>) cross-process <code>MulticastRank</code> / <code>init_multicast_rank_ipc</code> with <code>0 B</code>-spill device-side <code>graph_barrier=True</code> per-CTA epoch barriers, <code>CUDAGraph.reset()</code>/<code>close()</code>, and automatic captured-graph tracking &amp; teardown inside <code>ProcessGroup.close()</code> and <code>MulticastRank.close()</code> (eliminating NCCL <code>&gt;= 2.26</code> <code>ncclCommDestroy</code> self-deadlock and VMM use-after-unmap)."
+                },
+                {
+                  "html": "Added zero-PyTorch Tensor-Parallel serving (<code>TransformerConfig.sharded_for_tp</code>, <code>Weights.from_safetensors(..., tp_rank, tp_world_size)</code>, <code>Weights.shard_from</code>, <code>sleek.models.tp</code> <code>TPGroup</code> / <code>SimulatedTPTeam</code>) wired into <code>ContinuousBatchEngine</code> (<code>from_weights</code>, <code>close()</code>, <code>capture_error_mode=&quot;thread_local&quot;</code>, 1-shot fused NVLink <code>multimem_all_reduce_rms_norm</code> or dynamic <code>dlopen(libnccl)</code> fallback inside a single per-rank <code>CUDAGraph</code>). Verified live on <strong><code>2× B200</code> NVLink 5</strong>: <code>100%</code> (64/64) token parity vs <code>TP=1</code> for both <code>multimem</code> (<code>435.72 µs/step</code>, <code>32</code> fused calls, <code>0</code> allocs) and <code>nccl</code> (<code>419.66 µs/step</code>, <code>0</code> allocs), plus cross-process POSIX-FD <code>MulticastRank</code> 50× <code>CUDAGraph</code> replay at <strong><code>30.04 µs/replay</code></strong> (<code>peer_bit_exact=True</code>)."
+                },
+                {
+                  "html": "Added zero-PyTorch Static-Slab DDP <code>ag.Trainer</code> (<code>sleek.autograd._ddp.StaticDDPBucket</code>, pure-PTX <code>0 B</code>-spill pack/unpack+scale, <code>broadcast_init=True</code>, dedicated persistent non-blocking <code>_ddp_stream</code>, <code>ddp_vmm_aligned_bytes</code>, <code>plan_memory(..., world_size=...)</code>). Verified live on <strong><code>2× B200</code> NVLink 5</strong> (10 steps, <code>mb=64/rank</code>, global <code>128</code>): <strong><code>0.1522 ms/step</code></strong> across both <code>nccl</code> (<code>38</code> graph nodes) and <code>multimem</code> (<code>36</code> graph nodes), bit-exact <code>rank0 == rank1</code>, <code>max_param_diff=9.77e-4</code> vs <code>1× B200</code> reference, <code>328,192 B</code> static bucket, <code>0</code> loop allocs."
+                },
+                {
+                  "html": "Added torch-free <code>showcases/12-multi-gpu-blackwell/</code> (<code>--mode local</code> &amp; <code>--mode multi-gpu</code>)."
+                }
+              ],
+              "html": "<strong>Multi-GPU Product Synthesis: <code>TP=2</code> Serving &amp; Static-Slab DDP <code>ag.Trainer</code> (<code>sleek.dist</code>, <code>sleek.models</code>, <code>sleek.autograd</code>, Showcase 12):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "<strong>Native 2-CTA <code>tcgen05</code> DeepSeek <code>1×128 × 128×128</code> FP8 Blockwise GEMM (<code>dense</code> + <code>grouped</code> MoE):</strong> Added reusable <code>cluster=(cx, cy, cz)</code> launch support in <code>crates/sleek-native</code> (<code>cuLaunchKernelEx</code> + monotonic dynamic-SMEM high-water cache + fixed <code>CU_FUNC_ATTRIBUTE_NON_PORTABLE_CLUSTER_SIZE_ALLOWED=14</code>) and <code>NativeKernel.launch</code>, cached 2-D/3-D <code>uint8</code> <code>SWIZZLE_128B</code> <code>CUtensorMap</code> encoders (<code>encode_tma_{2d,3d}_u8</code>), uncapped Peled-POR <code>Tcgen05Spec</code> (<code>ws/tcgen05_blockwise_fp8.py</code>, <code>1,826</code> states, <code>truncated=False</code>), and clean-room pure-PTX 8.8 2-CTA <code>tcgen05.mma.cta_group::2.kind::f8f6f4</code> emitter (<code>emit/sm10x/blockwise_fp8.py</code>, <code>0 B</code> spills, <code>fence_lint=PASS</code> / unfenced control <code>FAIL</code>, <code>UTCQMMA.2CTA</code> with <code>0</code> <code>LDL</code>/<code>STL</code> in SASS). Auto-dispatched in <code>sleek.blockwise_fp8</code> on <code>sm_100*</code>/<code>sm_103*</code>: <strong><code>1,351.3 TF/s</code> (<code>4.89×</code> vs warp-MMA) on B200</strong> and <strong><code>1,444.8 TF/s</code> (<code>5.02×</code>) on B300</strong> at <code>4096³</code> (peaking at <strong><code>1,406.6 TF/s</code> B200 / <code>1,483.7 TF/s</code> B300</strong> at <code>8192×4096×4096</code>), and <strong><code>1,295.1 TF/s</code> (<code>4.88×</code>) B200 / <code>1,357.1 TF/s</code> (<code>4.92×</code>) B300</strong> on ragged MoE (<code>E=8</code>), with <code>max_abs=2e-6</code> FP32, mutated-offset <code>CUDAGraph</code> replay, and bit-exact <code>B200 == B300</code> (<code>sm_100f</code>)."
+                },
+                {
+                  "html": "<strong>Verified FP8 (<code>E4M3</code>) <code>tcgen05</code> &amp; <code>sm_120a</code> FlashAttention-4 Forward (<code>SoftmaxOrder(p_round=&quot;e4m3&quot;)</code>, Causal Scale-Leak Guard):</strong> Extended <code>SoftmaxOrder</code> with <code>p_round=&quot;e4m3&quot;</code> (exponent-exact <code>2^8</code> bias with automatic cancellation in <code>O / d_fin</code> and <code>-8*ln(2)</code> LSE correction), enforced plan-time causal V-scale leak refusal (<code>EmitError(&quot;E-ATTN-CAUSAL-SCALE-LEAK&quot;)</code>, exempting <code>per_block</code> only under <code>bf16_diagonal_band=True</code> or explicit <code>OPT_CONTRACT(&quot;attn_fp8_shared_v_scale&quot;)</code>), added pure-NumPy float64 bound-mode oracle (<code>fp8_attention_oracle_f64</code>), uncapped Peled-POR <code>ws/tcgen05_attn_fp8.py</code>, and pure-PTX <code>0 B</code>-spill emitters for <code>sm_100f</code>/<code>sm_103f</code> (<code>emit/sm10x/attn/fp8.py</code>) and <code>sm_120a</code> (<code>emit/sm12x/attn_fp8.py</code>) wired into <code>sleek.attention(...)</code>. Verified live on RTX 5070 Ti, B200 (<code>356.0</code> causal / <code>486.8 TF/s</code> bidir), and B300 (<code>371.7</code> causal / <code>511.4 TF/s</code> bidir), proving <code>0.117</code> unprotected leak collapses to <strong>exact <code>0</code>-bit causal isolation</strong> under <code>bf16_diagonal_band=True</code>, and bit-exact <code>B200 == B300</code>."
+                },
+                {
+                  "html": "<strong>Deterministic <code>D=256</code> Attention Backward (<code>sm_120a</code> + <code>sm_100f</code>/<code>sm_103f</code>):</strong> Closed <code>docs/dsl/LIMITS.md</code> §1.1 <code>attention/</code> to 100% across both <code>sm_120a</code> (<code>BM=32, BN=32, D=256</code>, <code>70 KiB</code> SMEM, <code>0 B</code> spills, full <code>AttentionVariant</code> parity) and <code>sm_100f</code>/<code>sm_103f</code> (<code>emit/sm10x/attn_bwd/d256.py</code> + <code>companions.py</code>: 1-CTA <code>128×64×256</code>, <code>512/512</code> TMEM, <code>219 KiB</code> SMEM, <code>(32, 224, 224, 32)</code> CTAPOOL, uncapped Peled-POR <code>5,919</code> states <code>truncated=False</code>, <code>0 B</code> spills, <code>fence_lint=PASS</code> / control <code>FAIL</code>, arbitrary <code>T &gt;= 1</code> via 4-D TMA OOB clipping). Verified live across 5/5 variants on RTX 5070 Ti, B200 (<strong><code>285.7 TF/s</code> det</strong> vs <code>285.4</code> nondet), and B300 (<strong><code>302.2 TF/s</code> det</strong> vs <code>302.4</code> nondet), with 0-bit determinism and bit-exact <code>B200 == B300</code>."
+                }
+              ],
+              "html": "<strong>Frontier Blackwell Kernel Ceiling (<code>tcgen05</code> DeepSeek FP8 Blockwise GEMM, FP8 <code>E4M3</code> FA4 Forward, &amp; Deterministic <code>D=256</code> Attention Backward):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added 4-stage offline schedule synthesizer (<code>sleek.dsl.synthesize</code> + stdlib-only <code>ws/synthesize.py</code> + <code>python -m sleek synthesize</code>): (1) hardware resource-conservation pruning (<code>CTAPOOL</code> register splits, TMEM, SMEM), (2) uncapped Peled-POR (<code>truncated=False</code>), (3) CPU <code>ptxas</code> <code>0 B</code> spill gate + <code>sleek-ptx</code> <code>fence_lint=PASS</code> + <code>ptx_norm</code> deduplication (plus isolated-subprocess CuTeDSL compilation for <code>synthesize_program_schedules</code>), and (4) optional silicon timing callback &amp; auditable <code>SynthesisReport</code>."
+                },
+                {
+                  "html": "Added first-class <code>&quot;synthesised&quot;</code> <code>Field.provenance</code> (preserving <code>Field.evidence_ref</code>, enforcing <code>E-PROV</code> structural checks &amp; cross-card <code>&quot;inherited&quot;</code> demotion without touching existing <code>LOCK_SCHEMA=15</code> locks) and immutable <code>SYNTHESIZED_SCHEDULES</code> registry (<code>plan/synthesized_table.py</code>)."
+                },
+                {
+                  "html": "Added compile-only <strong>Vera Rubin (<code>sm_107f</code>/<code>sm_107a</code>)</strong> schedule &amp; PTX 9.5 support (<code>tmem_alloc_chunks</code>, <code>tmem_needs_exclusive</code>, single <code>.exclusive</code> <code>tcgen05.alloc</code>/<code>.dealloc</code> for <code>544</code>/<code>576</code>-col TMEM verified with <code>ptxas 13.5.79</code> + <code>nvdisasm</code>, 15-bit <code>0x7FFF</code> SMEM descriptors covering <code>334,848 B</code> SMEM, non-power-of-2 <code>kv_stages=2..8</code> &amp; <code>ab_stages=2..8</code>, all <code>0 B</code> spills &amp; <code>fence_lint=PASS</code> / control <code>FAIL</code>; clearly labelled <code>unmeasured_compile_only</code>)."
+                },
+                {
+                  "html": "<strong>Live B200 &amp; B300 Silicon Synthesis Wins (<code>results/modal/r96_{b200,b300}_synthesize.json</code>, 100% 0-bit exact <code>B200 == B300</code>):</strong>"
+                },
+                {
+                  "html": "<strong><code>fp8_attn_tcgen05</code> <code>D=128</code> (<code>kv_stages: 4 -&gt; 2</code> promoted as default):</strong> dropping SMEM <code>148.7 -&gt; 83.1 KiB</code> unlocked <strong>2 concurrent CTAs/SM</strong>, accelerating B200 causal <strong><code>355.8 -&gt; 556.2 TF/s</code> (<code>1.56×</code>)</strong> / bidir <strong><code>489.1 -&gt; 798.4 TF/s</code> (<code>1.63×</code>)</strong> and B300 causal <strong><code>372.1 -&gt; 584.3 TF/s</code> (<code>1.57×</code>)</strong> / bidir <strong><code>513.1 -&gt; 839.0 TF/s</code> (<code>1.64×</code>)</strong>, 0-bit exact across <code>kv_stages in {2, 3, 4, 5, 6}</code>."
+                },
+                {
+                  "html": "<strong><code>blockwise_fp8</code> 2-CTA Dense &amp; MoE:</strong> Stage-3 spill pruner automatically rejected all 7 spilling <code>acc_stages=1</code> MoE schedules (<code>STACK=12 B</code>) on CPU; <code>ab_stages=4, acc_stages=2</code> reached <strong><code>1,417.9 TF/s</code> B200 / <code>1,457.9 TF/s</code> B300</strong> (<code>4096³</code>), <strong><code>1,491.2 TF/s</code> B300</strong> (<code>8192×4096²</code>), and <strong><code>1,339.2 TF/s</code> B200 / <code>1,387.5 TF/s</code> B300</strong> MoE (<code>E=8</code>, <code>+8.1%–+9.0%</code> over <code>ab_stages=3</code>) while saving <code>49 KiB</code> SMEM vs <code>ab_stages=6</code>."
+                }
+              ],
+              "html": "<strong>Tier-2 Supercompilation: Peled-POR Offline Schedule Synthesizer, <code>[synthesised]</code> Plan Provenance, &amp; Vera Rubin (<code>sm_107f</code>) Schedules (<code>sleek.dsl.synthesize</code>, <code>sleek synthesize</code>, <code>ws/synthesize.py</code>, <code>plan/synthesized_table.py</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "<strong>Zero-Dependency OpenAI-Compatible Serving (<code>sleek.models.server</code>, <code>sleek serve</code>):</strong> Added pure-stdlib <code>ThreadingHTTPServer</code> (<code>SleekServingServer</code>, <code>ServerConfig</code>, pure-stdlib <code>SimpleJsonTokenizer</code> fallback, UTF-8 &amp; non-leaking stop-sequence SSE streaming, single GPU scheduler thread over <code>ContinuousBatchEngine</code>, <code>GET /health</code>, <code>GET /v1/models</code>, <code>GET /metrics</code> Prometheus + <code>?format=json</code>, <code>POST /v1/completions</code>, <code>POST /v1/chat/completions</code>, constant-time Bearer <code>--api-key</code>, RFC chunked decoding, bounded socket timeouts, <code>--weights-dtype bf16|nvfp4|nf4</code>, <code>--dual-die</code>). Verified live on RTX 5070 Ti with <code>HuggingFaceTB/SmolLM2-135M</code> (<code>bf16</code> &amp; <code>nvfp4</code> <code>3.765×</code> compression, <code>0.204 s</code> warm CUDA start, <code>decode_graph_replays=15</code>, zero PyTorch / zero FastAPI)."
+                },
+                {
+                  "html": "<strong><code>sleek.torch</code> Blackwell <code>@torch.library.custom_op</code> Drop-Ins (<code>sleek.torch._primitives</code>, <code>_attention</code>):</strong> Wrapped <code>mla_paged_decode</code> (+ <code>MLACache</code>), <code>quantize_fp8_1x128</code>, <code>quantize_fp8_128x128</code>, <code>fp8_blockwise_gemm</code>, <code>fp8_blockwise_grouped_gemm</code>, <code>pack_w4_groupwise</code>, <code>w4a16_linear</code>, <code>tma_reduce_add_rows</code> (<code>mutates_args=(&quot;dst&quot;,)</code>), and FP8 (<code>E4M3</code>) <code>sleek.torch.attention</code> (<code>E-ATTN-CAUSAL-SCALE-LEAK</code> + <code>bf16_diagonal_band=True</code>), all verified on RTX 5070 Ti under <code>torch.compile(fullgraph=True)</code> and <code>torch.cuda.CUDAGraph</code> while Layers 0–5 remain 100% <code>SLEEK_DSL_BLOCK=torch</code> clean."
+                },
+                {
+                  "html": "<strong>Reusable <code>sleek-ptx</code> GitHub Action &amp; Empirical 15-Rule Corpus Audit (<code>.github/actions/sleek-ptx-check/action.yml</code>, <code>scripts/run_ptx_corpus_audit.py</code>):</strong> Added composite GitHub Action uploading OASIS SARIF 2.1.0 to GitHub Code Scanning with hardened workflow commands &amp; summary tables, plus reproducible zero-GPU 15-rule corpus audit (<code>results/benchmarks/ptx_corpus_audit.json</code>: <strong><code>15/15</code> rules covered, <code>43/43</code> unique clean PTX bodies + <code>2</code> active PDL TN controls, <code>TN=44, FP=0, TP=25, FN=0, F1=1.0000</code></strong>, <code>25.8 kernels/s</code>, valid SARIF 2.1.0)."
+                }
+              ],
+              "html": "<strong>Zero-PyTorch OpenAI SSE Server (<code>sleek serve</code>), <code>sleek.torch</code> Blackwell Custom-Op Drop-Ins, &amp; <code>sleek-ptx</code> CI Action / Corpus Audit:</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added Layer-3 zero-PyTorch <code>sleek.ssm</code> (<code>mamba2_ssd_chunk_scan</code>, <code>mamba2_ssd_step</code>, <code>SSDWorkspace</code>, independent pure-NumPy <code>mamba2_ssd_reference_f64</code> oracle, and 6 offline PTX 8.8/9.5 emitters) closing the final remaining gap (<code>mamba2_ssd</code>) in <code>docs/dsl/LIMITS.md</code> §1.1 <code>attention/</code>."
+                },
+                {
+                  "html": "All 6 pure-PTX kernels (Blackwell Tensor Core <code>mma.sync.aligned.m16n8k16</code> chunk state, causal Gram <code>CB</code>, fused intra+inter+<code>D</code>+<code>silu(z)</code> output scan, <code>v4.f32</code> software-pipelined inter-chunk state passing, warp-scan cumsum with overflow-free NaN-preserving <code>dt_softplus</code> &amp; <code>dt_limit</code>, and single-kernel 0-SMEM in-place recurrent decode step) compile with <strong><code>0 B</code> spills</strong> and clean <code>fence_lint</code> across <code>sm_120a</code>, <code>sm_100f</code>, <code>sm_103f</code>, and compile-only Vera Rubin <code>sm_107f</code>."
+                },
+                {
+                  "html": "Registered Layer-6 <code>sleek.torch.mamba2_ssd_chunk_scan</code> and <code>sleek.torch.mamba2_ssd_step</code> (<code>mutates_args=(&quot;state&quot;,)</code> + explicit Autograd guard) verified under <code>torch.compile(fullgraph=True, dynamic=True)</code> and <code>torch.cuda.CUDAGraph</code>."
+                },
+                {
+                  "html": "<strong>Live 3-GPU Verification (<code>results/modal/r99_{b200,b300}_mamba2_ssd.json</code>, air-gapped <code>48</code>-cubin <code>sm_100f</code> bundle, <code>SLEEK_PTX_OFFLINE=1</code>):</strong> <strong>5/5 SHA-256 digests 3-way bit-exact (<code>RTX 5070 Ti == B200 == B300</code>)</strong>, <code>rel_l2 = 0.0020–0.0023</code> vs float64 oracle, <code>0 B</code> <code>CUDAGraph</code> replay allocs; Mamba-2 2.7B prefill (<code>4×4096×64×64, N=128</code>) at <strong><code>3.719 ms</code> (<code>4.41 M tok/s</code>) RTX 5070 Ti &rarr; <code>1.112 ms</code> (<code>14.73 M tok/s</code>) B200 &rarr; <code>1.077 ms</code> (<code>15.21 M tok/s</code>) B300</strong> (Nemotron-H 8-group <code>1.110 ms</code> / <code>14.76 M tok/s</code>, wide-head <code>P=128</code> <code>1.073 ms</code> / <code>15.27 M tok/s</code>), and single-token recurrent decode (<code>B=128, H=64, P=64, N=128</code>) at <strong><code>755 GB/s</code> RTX 5070 Ti &rarr; <code>4,887 GB/s</code> B200 &rarr; <code>4,980 GB/s</code> B300 (<code>6.60×</code>)</strong>."
+                }
+              ],
+              "html": "<strong>Pure-PTX Blackwell Mamba-2 SSD Chunk-Scan &amp; Recurrent Decode (<code>sleek.ssm</code>, <code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added Layer-3 zero-PyTorch <code>sleek.splitk</code> (<code>splitk_bf16_gemm</code>, <code>splitk_fp8_blockwise_gemm</code>, <code>SplitKWorkspace</code>, <code>choose_split_k</code>, independent float64 oracles, and offline PTX 8.8/9.5 emitters) closing the Split-K schedule gap in <code>docs/dsl/LIMITS.md</code> §1."
+                },
+                {
+                  "html": "Pure-PTX 2-stage <code>cp.async</code> XOR-swizzled Tensor-Core kernels (<code>tile_m in {16, 64}</code>, <code>BN=64</code>; BF16 <code>m16n8k16</code> &amp; DeepSeek <code>1×128 × 128×128</code> FP8 <code>m16n8k32</code>) support <code>mode=&quot;deterministic&quot;</code> (0-bit ascending FP32 reduction) and single-kernel <code>mode=&quot;tma_reduce&quot;</code> (<code>cp.reduce.async.bulk.tensor.2d.global.shared::cta.add.tile.bulk_group</code> via cached Layer-2 <code>encode_tma_2d_f32</code>, <code>0 B</code> workspace for FP32, <code>0 B</code> spills across <code>sm_120a</code>/<code>sm_100f</code>/<code>sm_103f</code>/<code>sm_107f</code>, <code>fence_lint=PASS</code> / unfenced control <code>SLK-FENCE-001</code> <code>FAIL</code>)."
+                },
+                {
+                  "html": "Hardened <code>sleek-ptx</code> <code>SLK-FENCE-001</code> to statically verify unpredicated shared-space <code>fence.proxy.async.shared::cta</code> between generic SMEM writes (<code>st.shared</code>/<code>stmatrix</code>/<code>red.shared</code>/<code>atom.shared</code>, excluding <code>st.async</code>) and bulk TMA stores/reductions (incl. <code>.sem.scope</code> &amp; <code>.shared::cluster.shared::cta</code>, rejecting <code>.global</code>-only or predicated fences, <code>0</code> false positives across corpus)."
+                },
+                {
+                  "html": "Registered Layer-6 <code>sleek.torch.splitk_bf16_gemm</code> &amp; <code>sleek.torch.splitk_fp8_blockwise_gemm</code> (+ <code>SplitKWorkspace</code>, <code>choose_split_k</code>) verified under <code>torch.compile(fullgraph=True, dynamic=True)</code> and <code>torch.cuda.CUDAGraph</code> (including zero-DLPack <code>sleek.Tensor</code> workspaces)."
+                },
+                {
+                  "html": "<strong>Live 3-GPU Verification (<code>results/modal/r100_{b200,b300}_splitk.json</code>, air-gapped <code>19</code>-cubin <code>sm_100f</code> bundle, <code>SLEEK_PTX_OFFLINE=1</code>):</strong> <strong>4/4 deterministic SHA-256 digests 3-way bit-exact (<code>RTX 5070 Ti == B200 == B300</code>)</strong>, <code>0.000000</code> FP32 TMA reduce <code>rel_l2</code> vs float64, <code>0 B</code> <code>CUDAGraph</code> replay allocs; accelerates all 10 decode shapes <strong><code>2.42×–6.46×</code></strong> on B200/B300 (BF16 <code>8×1024×16384</code>: <strong><code>5.99×</code>/<code>6.03×</code> B200</strong>, <strong><code>5.81×</code>/<code>6.46×</code> B300</strong>; BF16 <code>1/8/16×4096×16384</code>: <strong><code>3.20×–3.25×</code></strong> at <strong><code>3,296 GB/s</code></strong>; DeepSeek FP8 <code>8×1024×16384</code>: <strong><code>4.61×</code>/<code>5.28×</code> B200</strong>, <strong><code>4.49×</code>/<code>5.14×</code> B300</strong>; FP8 <code>1×2048×7168</code>: <strong><code>2.56×–3.00×</code></strong>; FP8 <code>8/16×4096×16384</code>: <strong><code>2.92×–3.07×</code></strong> at <strong><code>2,541 GB/s</code></strong>)."
+                }
+              ],
+              "html": "<strong>Blackwell Split-K GEMMs with Deterministic &amp; Single-Kernel 2-D Hardware TMA Reduce-Store (<code>sleek.splitk</code>, <code>sleek.torch</code>, <code>sleek-ptx</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Modularised <code>sleek.ssm</code> into Layer-3 package <code>python/sleek/ssm/{__init__,_fwd,_bwd}.py</code> and added pure-PTX 8.8/9.5 zero-atomic analytic backward (<code>mamba2_ssd_chunk_scan_bwd</code>, <code>SSDBwdWorkspace</code>, independent unchunked float64 oracle <code>mamba2_ssd_bwd_reference_f64</code> verified to <code>&lt; 1e-8</code> vs central finite differences) producing all 9 exact gradients (<code>dx</code>, <code>ddt</code>, <code>dA</code>, <code>dB</code>, <code>dC</code>, <code>dD</code>, <code>dz</code>, <code>ddt_bias</code>, <code>dinitial_states</code>) with <code>0 B</code> spills &amp; clean <code>fence_lint</code> across <code>sm_120a</code>, <code>sm_100f</code>, <code>sm_103f</code>, and compile-only Vera Rubin <code>sm_107f</code>."
+                },
+                {
+                  "html": "Upgraded Layer-6 <code>sleek.torch.mamba2_ssd_chunk_scan</code> (<code>return_final_states={False, True}</code>) with real <code>register_autograd</code> backed by <code>@torch.library.custom_op(&quot;sleek::mamba2_ssd_chunk_scan_bwd&quot;)</code> (<code>loss.backward()</code>, <code>torch.compile(fullgraph=True, dynamic=True)</code> fwd+bwd, and zero-DLPack <code>torch.cuda.CUDAGraph</code> fwd+bwd capture/replay)."
+                },
+                {
+                  "html": "<strong>Live 3-GPU Verification (<code>results/modal/r101_{b200,b300}_ssm_bwd.json</code>, air-gapped <code>33</code>-cubin <code>sm_100f</code> bundle, <code>SLEEK_PTX_OFFLINE=1</code>):</strong> <strong>27/27 backward gradient SHA-256 digests 3-way bit-exact (<code>RTX 5070 Ti == B200 == B300</code>)</strong>, <code>max rel_l2 = 0.0030–0.0046</code> vs float64 across all 9 grads, <code>0 B</code> 14-node <code>CUDAGraph</code> replay allocs; Mamba-2 2.7B full <code>fwd + bwd</code> training (<code>4×4096×64×64, N=128</code>, 19 graph nodes) at <strong><code>16.94 ms</code> (<code>0.97 M tok/s</code>) RTX 5070 Ti &rarr; <code>5.348 ms</code> (<code>3.06 M tok/s</code>) B200 &rarr; <code>5.167 ms</code> (<code>3.17 M tok/s</code>) B300 (<code>3.28×</code>)</strong> (Nemotron-H 8-group <code>5.271 ms</code> / <code>3.11 M tok/s</code>, long-context 8K <code>5.396 ms</code> / <code>3.04 M tok/s</code>, wide-head <code>P=128</code> <code>5.175 ms</code> / <code>3.17 M tok/s</code>)."
+                }
+              ],
+              "html": "<strong>End-to-End Differentiable Mamba-2 SSD Backward (<code>sleek.ssm</code>, <code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Expanded <code>sleek-ptx</code> from 15 to <strong>26 structured PTX/Blackwell rules</strong> (still 100% Python stdlib-only): added <code>SLK-TCGEN05-007..011</code> (TMEM alloc/dealloc pairing &amp; multi-warp sync, elected-lane <code>elect.sync</code> CFG projection for empty <code>tcgen05.commit</code>, <code>cta_group::2</code> <code>.cluster</code> alignment, and TMEM column-budget bounds), <code>SLK-FENCE-005..006</code> (proxy fence before/after TMA bulk ops and missing <code>mbarrier.arrive.expect_tx</code>), <code>SLK-PDL-003</code> (<code>--pdl-expected</code>), <code>SLK-ISA-001..003</code> (deprecated <code>sm_100</code> target checks, PTX 9.5 feature-version mismatches, unguarded <code>cvt.rs</code> target traps), plus <code>--inductor-cache</code> directory scanning and <code>--anti-hack</code> reward-hacking heuristics. Corpus audit (<code>results/benchmarks/ptx_corpus_audit.json</code>): <strong><code>26/26</code> rules covered, <code>TN=54, FP=0, TP=46, FN=0, F1=1.0000</code></strong>, valid OASIS SARIF 2.1.0."
+                },
+                {
+                  "html": "Added pure-stdlib JSON-RPC 2.0 MCP server (<code>sleek-ptx mcp</code>, <code>sleek_ptx.mcp_server</code>) exposing 5 verification tools (<code>ptx_check</code>, <code>ptx_lint</code>, <code>ptx_rules</code>, <code>ptx_fingerprint</code>, <code>ptx_pdl_lint</code>) for MCP clients and IDEs."
+                },
+                {
+                  "html": "Extended <code>sleek verify-port</code> with cross-card <code>--ref-backend</code> / <code>--port-backend</code> (<code>local</code>, <code>modal:B200</code>, <code>modal:B300</code>), <code>--modal-max-usd</code>, <code>--dry-run-plan</code>, and declarative <code>--spec PATH</code> verification manifests."
+                }
+              ],
+              "html": "<strong><code>sleek-ptx</code> v2 (26 Rules + Stdlib MCP Server) &amp; Remote-Modal <code>sleek verify-port</code> (<code>packages/sleek-ptx</code>, <code>sleek._cli.verify_port</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Bound <code>cuCtxSetLimit</code>/<code>cuCtxGetLimit</code> (<code>CU_LIMIT_PERSISTING_L2_CACHE_SIZE</code>), <code>CU_DEVICE_ATTRIBUTE_MAX_PERSISTING_L2_CACHE_SIZE</code> / <code>MAX_ACCESS_POLICY_WINDOW_SIZE</code>, <code>CU_ACCESS_PROPERTY_STREAMING</code>, and <code>cuDeviceGraphMemTrim</code> (<code>sleek.cuda.device_graph_mem_trim()</code>), fixing silent <code>0 B</code> L2 persistence when the per-context persisting L2 cache limit had not been raised (<code>l2_persist_window(..., miss_prop=&quot;streaming&quot;, auto_limit=True)</code>)."
+                },
+                {
+                  "html": "Added CuTe DSL 4.9 &amp; CUDA 13.5 compile/graph guardrails: <code>.entry</code> name sanitisation against <code>&quot;cutlass&quot;</code> substring traps (<code>#3389</code>), <code>CUTE_DSL_ARCH</code> validation (<code>#3681</code>), <code>--divmod-semantics</code>, <code>SLEEK_DISABLE_CUTE_EXT_COMPILE</code> (<code>#3966</code>), and conditional graph handle/scope checks."
+                },
+                {
+                  "html": "Added reusable domain-agnostic pure-PTX conditional <code>WHILE</code> graph runners (<code>PredicateWhileRunner</code>, <code>PingPongWhileRunner</code> with zero-<code>MEMCPY</code> <code>unroll_k=2</code> buffer swapping, and <code>BudgetedWhileRunner</code>) in <code>sleek.graph</code>."
+                }
+              ],
+              "html": "<strong>L2 Persistence Context Limits, CuTe 4.9 / CUDA 13.5 Guardrails, &amp; Pure-PTX <code>WHILE</code> Graph Runners (<code>crates/sleek-native</code>, <code>sleek.cuda</code>, <code>sleek.dsl</code>, <code>sleek.graph</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>ag.stop_gradient</code>, $O(1)$ in-place running fan-out gradient accumulation (<code>8×–32×</code> slab reduction on weight-tied looped graphs), <code>ag.mamba2_ssd_chunk_scan</code>, and generic chunked <code>ag.linear_logprobs</code> (with optional <code>temperature</code> and <code>return_entropy</code>, avoiding <code>[M, V]</code> logit materialisation)."
+                },
+                {
+                  "html": "Added <code>CUDAGraph</code>-safe <code>gather_rows_bounded</code> / <code>scatter_rows_bounded</code> in <code>sleek.algorithms</code>, shared-layer KV mapping (<code>kv_layer_map</code>) in <code>PagedKVCache</code>, and deterministic <code>batch_invariant=True</code> mode on <code>sleek.splitk</code> (<code>splitk_bf16_gemm</code>, <code>splitk_fp8_blockwise_gemm</code>: 0-bit exact <code>M=1 == M=16</code> invariance)."
+                }
+              ],
+              "html": "<strong>Autograd &amp; Bounded Runtime Primitives for Looped, SSM, &amp; Batch-Invariant Workloads (<code>sleek.autograd</code>, <code>sleek.algorithms</code>, <code>sleek.paged_kv</code>, <code>sleek.splitk</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added differentiable <code>register_autograd</code> backward for <code>sleek.torch.fp8_blockwise_gemm</code> and <code>sleek.torch.fp8_blockwise_grouped_gemm</code> (including zero-padded non-128 tail handling and exact zero-gradient handling for empty MoE experts)."
+                },
+                {
+                  "html": "Added <code>sleek.torch.enable_batch_invariance()</code>, <code>sleek.torch.ParameterizedGraphModule</code>, and official TorchInductor <code>SleekInductorPass</code> (<code>post_grad_custom_post_pass</code>) for automatic Blackwell kernel fusion and PTX hygiene checking."
+                }
+              ],
+              "html": "<strong><code>sleek.torch</code> Differentiable FP8 Blockwise Autograd, Batch-Invariance, Parameterised Graphs, &amp; TorchInductor Pass (<code>sleek.torch</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>Modularity, <code>SLK-TCGEN05-005</code> Severity, &amp; Bundled-Skill Hygiene:</strong> Split <code>models/serving.py</code>, <code>paged_kv.py</code>, <code>_cli/verify_port.py</code>, and <code>dist.py</code> into focused <code>&lt; 1,000</code>-LOC packages (<code>models/_serving/</code>, <code>paged_kv/</code>, <code>_cli/verify_port/</code>, <code>dist/</code>) with 100% backward-compatible public imports; calibrated <code>SLK-TCGEN05-005</code> (<code>tcgen05.wait::ld</code> advice on <code>missing</code>/<code>order</code>, escalated to <code>error</code> under <code>--strict</code>) so compiled FA4 <code>sm_100a</code> PTX passes default CI checks cleanly; updated <code>README.md</code>, <code>docs/api-v1.md</code>, <code>docs/GUARANTEES.md</code>, <code>.agents/skills/{sleek-kernels,sleek-autograd-runtime}/SKILL.md</code>, <code>packages/sleek-ptx/README.md</code>, and <code>CITATION.cff</code>."
+            }
+          ],
+          "slug": "changed"
+        }
+      ],
+      "item_count": 17
+    },
     {
       "version": "0.1.4",
       "tag": "v0.1.4",

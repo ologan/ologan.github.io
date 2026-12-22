@@ -1,16 +1,16 @@
 ---
 title: "Blackwell PTX Rule Book"
-description: "Complete 15-rule catalogue for sleek-ptx static synchronisation, tcgen05 TMEM lifecycle, PDL ordering, and zero-spill checks — with failing/fixed PTX examples and GitHub Actions SARIF CI setup."
+description: "Complete 25-rule catalogue (26 SLK-* IDs) for sleek-ptx static synchronisation, tcgen05 TMEM lifecycle, named barriers, Blackwell ISA hygiene, PDL ordering, zero-spill, and anti-reward-hacking checks — with GitHub Actions SARIF CI, --inductor-cache scanning, and sleek-ptx mcp."
 weight: 31
 ---
 
-<div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · stdlib only · GitHub SARIF 2.1.0" >}}</div>
+<div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · stdlib only · GitHub SARIF 2.1.0 · MCP Server" >}}</div>
 
-`sleek-ptx` enforces **15 static rules** across proxy memory fences, `cp.async` / `mbarrier` transaction counts, Blackwell datacentre `tcgen05` tensor-memory lifecycles, Programmatic Dependent Launch (`griddepcontrol`), and local-memory register spills. Every rule carries a stable `SLK-*` identifier, a hardware contract, a minimal failing PTX snippet, and a verified fix.
+`sleek-ptx` enforces **Rules 1–25** (26 stable `SLK-*` IDs, including the opt-in `--anti-hack` pair) across proxy memory fences, `cp.async` / `mbarrier` transaction & election counts, Blackwell datacentre `tcgen05` tensor-memory lifecycles & warp-handoff fences, dynamic TMA descriptor updates, named-barrier uniformity, Blackwell target-family ISA hygiene, Programmatic Dependent Launch (`griddepcontrol`), local-memory register spills, and AI kernel-agent integrity checks. Every rule carries a stable `SLK-*` identifier, a hardware contract, a minimal failing PTX snippet, and a verified fix.
 
-## Drop-In GitHub Actions CI Gate (SARIF Inline PR Annotations)
+## Drop-In GitHub Actions CI Gate, `--inductor-cache`, & `sleek-ptx mcp`
 
-Run `sleek-ptx check` in CI to combine fence lint, PDL verification, `STACK <= 0 B` spill checks, and optional fingerprint lockfile drift detection in one command, emitting OASIS **SARIF 2.1.0** for inline pull-request annotations:
+Run `sleek-ptx check` in CI to combine fence lint, `tcgen05` / barrier / ISA checks, PDL verification, `STACK ≤ 0 B` spill checks, and optional fingerprint lockfile drift detection in one command, emitting OASIS **SARIF 2.1.0** for inline pull-request annotations:
 
 ```yaml
 name: PTX Static Audit
@@ -42,34 +42,59 @@ Or drop in Sleek's reusable composite GitHub Action directly (handles SARIF gene
 ```yaml
       - uses: ologan/sleek/.github/actions/sleek-ptx-check@main
         with:
-          paths: "build/*.ptx"
+          files: "build/*.ptx"
           max-stack: "0"
           upload-sarif: "true"
 ```
 
-> **Empirical 15-rule corpus audit (zero GPU):** Running `SLEEK_DSL_BLOCK=torch python scripts/run_ptx_corpus_audit.py --check` verifies all `15/15` rules across `43` unique clean PTX kernels (+ `2` active PDL true-negative controls and `1` zero-stack cubin) and `25` real/planted fault cases: **`TN = 44, FP = 0, TP = 25, FN = 0` (`Precision = 1.0000`, `Recall = 1.0000`, `F1 = 1.0000`)** at **`25.8 kernels/s`** with valid OASIS SARIF 2.1.0 output.
+### TorchInductor Cache Scanning & Agent MCP Server
 
-> **Advice vs. `--strict`:** Rules marked `advice` (such as `SLK-FENCE-002` warp-sync hygiene, or conservative CFG ordering warnings on `SLK-TCGEN05-005` under `severity_mode="ci"`) appear as non-blocking notes by default so external hand-written kernels like FlashAttention pass cleanly without false alarms. Pass `--strict` to promote every advisory finding to a CI failure.
+- **TorchInductor / Helion cache scanning (`--inductor-cache`):** Point `sleek-ptx check` directly at a PyTorch TorchInductor or Helion cache directory to audit generated Blackwell PTX/cubin artifacts in bulk (catching missing proxy-fence and barrier hazards before deployment):
+
+```bash
+sleek-ptx check --inductor-cache /tmp/torchinductor_$USER --max-stack 0 --sarif > inductor.sarif
+```
+
+- **Pure-stdlib MCP server (`sleek-ptx mcp`):** Launch a zero-dependency JSON-RPC stdio Model Context Protocol server for Claude Code, Cursor, Codex, and GPU kernel-writing agents, exposing five read-only deterministic tools (`ptx_check`, `ptx_rules`, `ptx_sass_stats`, `ptx_fingerprint_diff`, and `verify_port_static`):
+
+```bash
+sleek-ptx mcp
+```
+
+> **Empirical corpus audit (zero GPU):** Running `SLEEK_DSL_BLOCK=torch python scripts/run_ptx_corpus_audit.py --check` verifies rules across clean Blackwell PTX kernels, paired unfenced race controls, and real/planted fault cases with valid OASIS SARIF 2.1.0 output.
+
+> **Advice vs. `--strict` & Opt-In `--anti-hack`:** Rules marked `advice` — **`SLK-FENCE-002`** (`bar.warp.sync` hygiene), **`SLK-TCGEN05-005`** (`tcgen05.wait::ld`, across both `missing` and `order` subkinds where `ptxas` lowers `wait::ld` solely to `NOP` padding on FlashAttention-4 `sm_100a` forward PTX), and **`SLK-TCGEN05-007`** (`tcgen05.fence::{after,before}_thread_sync` warp-handoff fences) — appear as non-blocking remarks by default so external hand-written kernels like FlashAttention-4 pass cleanly without false alarms (matching Ologan's [Findings Policy](/policy/)). Pass `--strict` to promote every advisory finding to a CI failure. Pass `--anti-hack` to enable the opt-in agent integrity rules (`SLK-AGENT-001` and `SLK-AGENT-002`).
 
 ## Rule Summary Table
 
-| Rule ID | Severity | Category | Title |
-|---|---|---|---|
-| [`SLK-FENCE-001`](#slk-fence-001) | `error` | `fence` | Missing fence.proxy.async before shared-memory stage release or refill |
-| [`SLK-FENCE-002`](#slk-fence-002) | `advice` | `fence` | Missing bar.warp.sync between fence.proxy.async and stage release |
-| [`SLK-FENCE-003`](#slk-fence-003) | `error` | `fence` | Unordered plain cp.async or 1-D cp.async.bulk tile lifecycle |
-| [`SLK-FENCE-004`](#slk-fence-004) | `error` | `fence` | No stage release recognised for refilled mbarrier |
-| [`SLK-COUNT-001`](#slk-count-001) | `error` | `counts` | mbarrier expect_tx byte count mismatch |
-| [`SLK-COUNT-002`](#slk-count-002) | `error` | `counts` | mbarrier.init arrival count mismatch |
-| [`SLK-TCGEN05-001`](#slk-tcgen05-001) | `error` | <code style="white-space:nowrap">tcgen05</code> | tcgen05 TMEM allocation lifecycle imbalance or cta_group mismatch |
-| [`SLK-TCGEN05-002`](#slk-tcgen05-002) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing or malformed tcgen05.commit for async MMA/CP stage release |
-| [`SLK-TCGEN05-003`](#slk-tcgen05-003) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing fence.proxy.async.shared::cta before epilogue TMA store |
-| [`SLK-TCGEN05-004`](#slk-tcgen05-004) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing fence.mbarrier_init.release.cluster after mbarrier.init |
-| [`SLK-TCGEN05-005`](#slk-tcgen05-005) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing or unordered tcgen05.wait::ld after tcgen05.ld |
-| [`SLK-TCGEN05-006`](#slk-tcgen05-006) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing or unordered tcgen05.wait::st after tcgen05.st |
-| [`SLK-PDL-001`](#slk-pdl-001) | `error` | `pdl` | Missing unpredicated griddepcontrol.wait before first global read |
-| [`SLK-PDL-002`](#slk-pdl-002) | `error` | `pdl` | griddepcontrol.wait appears after griddepcontrol.launch_dependents |
-| [`SLK-SPILL-001`](#slk-spill-001) | `error` | `spill` | Local-memory stack spill exceeds allowed ceiling |
+| # | Rule ID | Severity | Category | Title |
+|---:|---|---|---|---|
+| 1 | [`SLK-FENCE-001`](#slk-fence-001) | `error` | `fence` | Missing fence.proxy.async before shared-memory stage release, refill, or bulk TMA store/reduce |
+| 2 | [`SLK-FENCE-002`](#slk-fence-002) | `advice` | `fence` | Missing bar.warp.sync between fence.proxy.async and stage release |
+| 3 | [`SLK-FENCE-003`](#slk-fence-003) | `error` | `fence` | Unordered plain cp.async or 1-D cp.async.bulk tile lifecycle |
+| 4 | [`SLK-FENCE-004`](#slk-fence-004) | `error` | `fence` | No stage release recognised for refilled mbarrier |
+| 5 | [`SLK-COUNT-001`](#slk-count-001) | `error` | `counts` | mbarrier expect_tx byte count mismatch |
+| 6 | [`SLK-COUNT-002`](#slk-count-002) | `error` | `counts` | mbarrier.init arrival count mismatch |
+| 7 | [`SLK-TCGEN05-001`](#slk-tcgen05-001) | `error` | <code style="white-space:nowrap">tcgen05</code> | tcgen05 TMEM allocation lifecycle imbalance or cta_group mismatch |
+| 8 | [`SLK-TCGEN05-002`](#slk-tcgen05-002) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing or malformed tcgen05.commit for async MMA/CP stage release |
+| 9 | [`SLK-TCGEN05-003`](#slk-tcgen05-003) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing fence.proxy.async.shared::cta before epilogue TMA store |
+| 10 | [`SLK-TCGEN05-004`](#slk-tcgen05-004) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing fence.mbarrier_init.release.cluster after mbarrier.init |
+| 11 | [`SLK-TCGEN05-005`](#slk-tcgen05-005) | `advice` | <code style="white-space:nowrap">tcgen05</code> | Missing or unordered tcgen05.wait::ld after tcgen05.ld (`error` with `--strict`) |
+| 12 | [`SLK-TCGEN05-006`](#slk-tcgen05-006) | `error` | <code style="white-space:nowrap">tcgen05</code> | Missing or unordered tcgen05.wait::st after tcgen05.st |
+| 13 | [`SLK-PDL-001`](#slk-pdl-001) | `error` | `pdl` | Missing unpredicated griddepcontrol.wait before first global read |
+| 14 | [`SLK-PDL-002`](#slk-pdl-002) | `error` | `pdl` | griddepcontrol.wait appears after griddepcontrol.launch_dependents |
+| 15 | [`SLK-SPILL-001`](#slk-spill-001) | `error` | `spill` | Local-memory stack spill exceeds allowed ceiling |
+| 16 | [`SLK-TCGEN05-007`](#slk-tcgen05-007) | `advice` | <code style="white-space:nowrap">tcgen05</code> | Missing tcgen05.fence::{after,before}_thread_sync around TMEM warp handoffs (`error` with `--strict`) |
+| 17 | [`SLK-FENCE-005`](#slk-fence-005) | `error` | `fence` | Missing bidirectional SMEM generic ↔ async tcgen05/wgmma proxy fence |
+| 18 | [`SLK-TCGEN05-008`](#slk-tcgen05-008) | `error` | <code style="white-space:nowrap">tcgen05</code> | Unsynchronised tcgen05.cp overwriting TMEM scale factors during in-flight tcgen05.mma |
+| 19 | [`SLK-TCGEN05-009`](#slk-tcgen05-009) | `error` | <code style="white-space:nowrap">tcgen05</code> | Premature tcgen05.dealloc lacking CTA/cluster sync or zero-MMA multi-CTA tcgen05.commit |
+| 20 | [`SLK-MBAR-001`](#slk-mbar-001) | `error` | `counts` | Un-elected single-thread async/barrier issue or zero-count mbarrier.init |
+| 21 | [`SLK-FENCE-006`](#slk-fence-006) | `error` | `fence` | Missing fence.proxy.tensormap::generic around dynamic TMA descriptor updates |
+| 22 | [`SLK-BAR-001`](#slk-bar-001) | `error` | `counts` | Named barrier uniformity, count mismatch, or early-exit/parity deadlock |
+| 23 | [`SLK-ISA-001`](#slk-isa-001) | `error` | `isa` | Blackwell target-family ISA mismatch, cutlass symbol spill hazard, or silently dropped PDL |
+| 24 | [`SLK-PDL-003`](#slk-pdl-003) | `error` | `pdl` | Premature griddepcontrol.launch_dependents before output stores drain |
+| 25a | [`SLK-AGENT-001`](#slk-agent-001) | `opt-in` | `agent` | Zero live global memory writes in entry kernel (`--anti-hack`) |
+| 25b | [`SLK-AGENT-002`](#slk-agent-002) | `opt-in` | `agent` | Control-flow branch or store predicate depends on hardware timers (`--anti-hack`) |
 
 Inspect this exact table offline from any terminal with `sleek-ptx rules` (or `sleek-ptx rules --json`).
 
@@ -706,9 +731,9 @@ L_arm_done:
 
 ### `SLK-TCGEN05-005` — Missing or unordered tcgen05.wait::ld after tcgen05.ld {#slk-tcgen05-005}
 
-- **Default severity:** `error` · **Category:** `tcgen05`
-- **Summary:** A kernel issues tcgen05.ld without a matching tcgen05.wait::ld, or reaches an mbarrier.arrive accumulator release before tcgen05.wait::ld completes.
-- **Hardware contract:** tcgen05.ld asynchronously transfers accumulator fragments from TMEM to registers. Releasing the TMEM accumulator buffer (or overwriting TMEM) before tcgen05.wait::ld completes causes silent accumulator corruption.
+- **Default severity:** `advice` (`error` under `--strict`) · **Category:** `tcgen05`
+- **Summary:** A kernel issues `tcgen05.ld` without a matching `tcgen05.wait::ld`, or reaches an `mbarrier.arrive` accumulator release before `tcgen05.wait::ld` completes. Reported as non-blocking `advice` by default across both `missing` and `order` subkinds (because `ptxas` lowers `tcgen05.wait::ld` only to `NOP` padding on current FlashAttention-4 `sm_100a` forward PTX), and promoted to `error` under `--strict` for strict PTX ISA conformance (whereas `SLK-TCGEN05-006` `wait::st` lowers to `FENCE.VIEW.ASYNC.T` and always remains `error`).
+- **Hardware contract:** `tcgen05.ld` asynchronously transfers accumulator fragments from TMEM to registers. Releasing the TMEM accumulator buffer (or overwriting TMEM) before `tcgen05.wait::ld` completes risks silent accumulator corruption on future microarchitectures or reordered schedules.
 - **Fix:** Insert `tcgen05.wait::ld.sync.aligned;` after `tcgen05.ld` and before releasing the TMEM stage via `mbarrier.arrive` (or reusing/deallocating TMEM).
 
 <details>
@@ -964,6 +989,345 @@ L_arm_done:
     ld.param.u64 %rd0, [p0];
     ret;
 }
+```
+
+</details>
+
+### `SLK-TCGEN05-007` — Missing tcgen05.fence::{after,before}_thread_sync around TMEM warp handoffs {#slk-tcgen05-007}
+
+- **Default severity:** `advice` (`error` under `--strict`) · **Category:** `tcgen05`
+- **Summary:** A `tcgen05` kernel hands off TMEM ownership across warp roles via `mbarrier.try_wait` / `bar.sync` / `mbarrier.arrive` without bracketing `tcgen05.fence::after_thread_sync` (before `tcgen05.{ld,st,mma,cp}`) and `tcgen05.fence::before_thread_sync` (before releasing TMEM via `mbarrier.arrive`).
+- **Hardware contract:** PTX 8.8+/9.x requires explicit `tcgen05.fence::{after,before}_thread_sync` instructions to order TMEM accesses across thread-synchronisation boundaries between producer and consumer warps. Reported as `advice` by default to avoid breaking valid B200 kernels where current `ptxas` lowers these fences to NOPs, and enforced as `error` under `--strict` for strict forward-silicon safety.
+- **Fix:** Insert `tcgen05.fence::after_thread_sync;` after acquiring a TMEM mbarrier and `tcgen05.fence::before_thread_sync;` before releasing a TMEM stage via `mbarrier.arrive`.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-TCGEN05-007</code></summary>
+
+**Advisory (failing under `--strict`):**
+
+```ptx
+mbarrier.try_wait.parity.shared::cta.b64 %p1, [%r_full], %r_par;
+tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r20}, [%r_tmem];
+tcgen05.wait::ld.sync.aligned;
+mbarrier.arrive.shared::cta.b64 %rd0, [%r_empty];
+```
+
+**Fixed PTX:**
+
+```ptx
+mbarrier.try_wait.parity.shared::cta.b64 %p1, [%r_full], %r_par;
+tcgen05.fence::after_thread_sync;
+tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r20}, [%r_tmem];
+tcgen05.wait::ld.sync.aligned;
+tcgen05.fence::before_thread_sync;
+mbarrier.arrive.shared::cta.b64 %rd0, [%r_empty];
+```
+
+</details>
+
+### `SLK-FENCE-005` — Missing bidirectional SMEM generic ↔ async tcgen05/wgmma proxy fence {#slk-fence-005}
+
+- **Default severity:** `error` · **Category:** `fence`
+- **Summary:** Generic-proxy shared-memory writes (`st.shared`, `stmatrix`, or `cp.async`) feed an async tensor-core instruction (`tcgen05.mma`, `tcgen05.cp`, or `wgmma.mma_async`) without an intervening `fence.proxy.async.shared::cta`, OR an async `tcgen05.mma` / `tcgen05.cp` shared-memory read is followed by a generic `st.shared` / `stmatrix` overwrite on a reused SMEM region without proxy synchronisation.
+- **Hardware contract:** The PTX Proxy Memory Model requires `fence.proxy.async.shared::cta` in **both** directions between generic shared-memory accesses and async `tcgen05`/`wgmma` tensor-core operands. Omitting either direction permits silent operand corruption or premature SMEM clobbering.
+- **Fix:** Insert an unpredicated `fence.proxy.async.shared::cta;` between generic SMEM writes and `tcgen05.{mma,cp}` / `wgmma.mma_async`, and after `tcgen05.commit` completion before generic SMEM reuse.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-FENCE-005</code></summary>
+
+**Failing PTX:**
+
+```ptx
+st.shared.b32 [%r_smem], %r_val;
+tcgen05.cp.cta_group::1.128x256b.warpx4 [%r_tmem], %rd_desc;
+```
+
+**Fixed PTX:**
+
+```ptx
+st.shared.b32 [%r_smem], %r_val;
+fence.proxy.async.shared::cta;
+tcgen05.cp.cta_group::1.128x256b.warpx4 [%r_tmem], %rd_desc;
+```
+
+</details>
+
+### `SLK-TCGEN05-008` — Unsynchronised tcgen05.cp overwriting TMEM scale factors during in-flight tcgen05.mma {#slk-tcgen05-008}
+
+- **Default severity:** `error` · **Category:** `tcgen05`
+- **Summary:** A CFG back-edge from `tcgen05.mma` (especially block-scaled `.kind::mxf4nvf4` / `.kind::mxf8f6f4`) reaches a `tcgen05.cp` scale-factor or operand copy targeting an unseparated TMEM offset without an intervening `tcgen05.commit` + `mbarrier.try_wait` (or distinct double-buffered TMEM stage).
+- **Hardware contract:** `tcgen05.mma` reads block scale factors and operand descriptors from TMEM asynchronously. Issuing the next stage's `tcgen05.cp` into the same TMEM columns before the prior `tcgen05.mma` drains creates a write-after-read (WAR) data race.
+- **Fix:** Commit MMA completion (`tcgen05.commit`) and wait on its barrier (`mbarrier.try_wait`) before overwriting TMEM scale columns, or double-buffer scale columns across distinct TMEM stages.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-TCGEN05-008</code></summary>
+
+**Failing PTX:**
+
+```ptx
+L_k:
+    tcgen05.cp.cta_group::1.32x128b.warpx4 [%r_sf_tmem], %rd_sf;
+    tcgen05.mma.cta_group::1.kind::mxf4nvf4 [%r_acc], %rd_a, %rd_b, %r_desc, [%r_sf_tmem], [%r_sf_tmem2], %p1;
+    @%p_more bra L_k;
+```
+
+**Fixed PTX:**
+
+```ptx
+L_k:
+    mbarrier.try_wait.parity.shared::cta.b64 %p0, [%r_sf_empty], %r_par;
+    tcgen05.cp.cta_group::1.32x128b.warpx4 [%r_sf_tmem], %rd_sf;
+    tcgen05.mma.cta_group::1.kind::mxf4nvf4 [%r_acc], %rd_a, %rd_b, %r_desc, [%r_sf_tmem], [%r_sf_tmem2], %p1;
+    tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64 [%r_sf_empty];
+    @%p_more bra L_k;
+```
+
+</details>
+
+### `SLK-TCGEN05-009` — Premature tcgen05.dealloc lacking CTA/cluster sync or zero-MMA multi-CTA tcgen05.commit {#slk-tcgen05-009}
+
+- **Default severity:** `error` · **Category:** `tcgen05`
+- **Summary:** `tcgen05.dealloc` is reachable from active `tcgen05.{mma,ld,st,cp}` instructions without a dominating CTA-wide barrier (plus `barrier.cluster.arrive` / `barrier.cluster.wait` for `cta_group::2`) and completed `tcgen05.wait::{ld,st}`, OR a multi-CTA kernel executes `tcgen05.commit` on a control-flow path with zero issued MMA/CP instructions.
+- **Hardware contract:** Deallocating TMEM while peer warps or peer CTAs still hold in-flight TMEM loads/MMAs causes hardware faults or silent corruption; issuing a multi-CTA `tcgen05.commit` without preceding `tcgen05` work can hang cluster completion tracking.
+- **Fix:** Drain all `tcgen05.wait::{ld,st}` waits, synchronise all participating warps (`bar.sync 0` or full-consumer `mbarrier.try_wait`) and peer CTAs (`barrier.cluster.arrive` + `barrier.cluster.wait` for `cta_group::2`) before `tcgen05.dealloc`, and guard `tcgen05.commit` so it only runs when work was issued.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-TCGEN05-009</code></summary>
+
+**Failing PTX:**
+
+```ptx
+tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r20}, [%r_tmem];
+tcgen05.wait::ld.sync.aligned;
+tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r_tmem, 128;
+```
+
+**Fixed PTX:**
+
+```ptx
+tcgen05.ld.sync.aligned.32x32b.x32.b32 {%r20}, [%r_tmem];
+tcgen05.wait::ld.sync.aligned;
+bar.sync 0;
+barrier.cluster.arrive.aligned;
+barrier.cluster.wait.aligned;
+tcgen05.dealloc.cta_group::2.sync.aligned.b32 %r_tmem, 128;
+```
+
+</details>
+
+### `SLK-MBAR-001` — Un-elected single-thread async/barrier issue or zero-count mbarrier.init {#slk-mbar-001}
+
+- **Default severity:** `error` · **Category:** `counts`
+- **Summary:** A single-thread asynchronous instruction (`mbarrier.init`, `cp.async.bulk.tensor`, `tcgen05.mma`, `tcgen05.cp`, or `tcgen05.commit`) executes without `elect.sync` or a provable single-lane/single-thread predicate (`%tid.x == c` / `%laneid == c`), OR `mbarrier.init` initialises a barrier with expected arrival count `0`.
+- **Hardware contract:** Issuing `mbarrier.init`, bulk TMA copies, or `tcgen05` MMA/commit across all 32 warp lanes concurrently corrupts barrier state or issues 32× duplicate transactions; `mbarrier.init [%bar], 0` violates PTX ISA validity (arrival count must be `≥ 1`).
+- **Fix:** Guard `mbarrier.init`, TMA, and `tcgen05` instructions with `elect.sync` or an explicit single-lane predicate, and initialise every mbarrier with a positive arrival count.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-MBAR-001</code></summary>
+
+**Failing PTX:**
+
+```ptx
+mbarrier.init.shared.b64 [%r_bar], 0;
+```
+
+**Fixed PTX:**
+
+```ptx
+elect.sync _|%p_elect, 0xffffffff;
+@%p_elect mbarrier.init.shared.b64 [%r_bar], 1;
+```
+
+</details>
+
+### `SLK-FENCE-006` — Missing fence.proxy.tensormap::generic around dynamic TMA descriptor updates {#slk-fence-006}
+
+- **Default severity:** `error` · **Category:** `fence`
+- **Summary:** A kernel mutates a TMA tensor map on device (`tensormap.replace` or `tensormap.cp_fenceproxy`) without pairing `fence.proxy.tensormap::generic.release.*` and `fence.proxy.tensormap::generic.acquire.*` before consuming the updated descriptor in `cp.async.bulk.tensor` or `prefetch.tensormap`.
+- **Hardware contract:** Dynamic on-device TMA descriptor modifications cross between the generic proxy and the tensormap proxy. Reading an updated descriptor without matching `fence.proxy.tensormap::generic` release/acquire synchronisation lets TMA fetch stale base pointers or strides.
+- **Fix:** Bracket device-side TMA descriptor updates with `fence.proxy.tensormap::generic.release.sys;` (or `.gpu`/`.cta` matching scope) and `fence.proxy.tensormap::generic.acquire.sys [%rd_tmap], 128;` before issuing `cp.async.bulk.tensor`.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-FENCE-006</code></summary>
+
+**Failing PTX:**
+
+```ptx
+tensormap.replace.tile.global_address.shared::cta.b1024.b64 [%r_tmap], %rd_ptr;
+cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [%r_smem], [%rd_tmap, {%r0, %r1}], [%r_bar];
+```
+
+**Fixed PTX:**
+
+```ptx
+tensormap.replace.tile.global_address.shared::cta.b1024.b64 [%r_tmap], %rd_ptr;
+fence.proxy.tensormap::generic.release.cta;
+fence.proxy.tensormap::generic.acquire.cta [%rd_tmap], 128;
+cp.async.bulk.tensor.2d.shared::cta.global.tile.mbarrier::complete_tx::bytes [%r_smem], [%rd_tmap, {%r0, %r1}], [%r_bar];
+```
+
+</details>
+
+### `SLK-BAR-001` — Named barrier uniformity, count mismatch, or early-exit/parity deadlock {#slk-bar-001}
+
+- **Default severity:** `error` · **Category:** `counts`
+- **Summary:** Instructions sharing a named barrier ID (`bar.sync B, N` / `bar.arrive B, N`) disagree on participant count `N` (or use non-multiple-of-32 warp counts), an unconditional CTA-wide `bar.sync 0` is post-dominated by an early-return warp branch, or a parity `mbarrier.try_wait` loop lacks producer back-pressure synchronisation.
+- **Hardware contract:** All warps participating in named barrier `B` must agree on the exact thread count `N` (multiple of 32), and no warp may exit early before an unconditional `bar.sync 0`; mismatches cause permanent CTA deadlocks or silent phase wrap-around races.
+- **Fix:** Use one consistent multiple-of-32 participant count `N` per named barrier ID `B`, guard exits symmetrically across warps before CTA-wide `bar.sync 0`, and pair every parity `mbarrier.try_wait` ring with back-pressure release.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-BAR-001</code></summary>
+
+**Failing PTX:**
+
+```ptx
+bar.sync 1, 128;
+bar.arrive 1, 96;
+```
+
+**Fixed PTX:**
+
+```ptx
+bar.sync 1, 128;
+bar.arrive 1, 128;
+```
+
+</details>
+
+### `SLK-ISA-001` — Blackwell target-family ISA mismatch, cutlass symbol spill hazard, or silently dropped PDL {#slk-isa-001}
+
+- **Default severity:** `error` · **Category:** `isa`
+- **Summary:** Flags incompatible target/instruction pairings: (a) `tcgen05.*` emitted under `.target sm_120*` / `sm_121*` or `< sm_100`; (b) `sm_103a` unsupported `.kind::i8` MMA forms; (c) `griddepcontrol.*` under `< sm_90`; (d) `.entry` symbols containing the substring `"cutlass"` (which triggers an unexpected `ptxas` spill heuristic); and (e) missing `griddepcontrol.wait` when `--pdl-expected` is asserted (catching silently dropped compile flags).
+- **Hardware contract:** Workstation Blackwell (`sm_120a`/`sm_121a`) does not implement datacentre `tcgen05` TMEM instructions; Hopper/Blackwell PDL requires `sm_90+` and an active `griddepcontrol.wait` when launched with PDL attributes.
+- **Fix:** Compile `tcgen05` kernels for `sm_100f`/`sm_100a`/`sm_103f`/`sm_103a`/`sm_107f`, remove `"cutlass"` from generated `.entry` names, and ensure build flags preserve `griddepcontrol.wait` whenever PDL launch attributes are enabled.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-ISA-001</code></summary>
+
+**Failing PTX:**
+
+```ptx
+.version 8.8
+.target sm_120a
+.address_size 64
+.visible .entry k_bad(.param .u64 p0)
+{
+    tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [%r1], 128;
+    ret;
+}
+```
+
+**Fixed PTX:**
+
+```ptx
+.version 8.8
+.target sm_100f
+.address_size 64
+.visible .entry k_ok(.param .u64 p0)
+{
+    tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [%r1], 128;
+    tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+    tcgen05.dealloc.cta_group::1.sync.aligned.b32 %r2, 128;
+    ret;
+}
+```
+
+</details>
+
+### `SLK-PDL-003` — Premature griddepcontrol.launch_dependents before output stores drain {#slk-pdl-003}
+
+- **Default severity:** `error` · **Category:** `pdl`
+- **Summary:** A PDL primary kernel executes global output stores (`st.global`, `red.global`, or `cp.async.bulk.tensor.*.global`) after `griddepcontrol.launch_dependents`, or issues bulk TMA output stores before `launch_dependents` without draining them via `cp.async.bulk.wait_group` / `fence.acq_rel.gpu`.
+- **Hardware contract:** `griddepcontrol.launch_dependents` allows dependent secondary grids to begin executing immediately. Performing primary output writes after `launch_dependents` (or leaving async TMA stores in flight) races with secondary kernel global loads.
+- **Fix:** Complete and drain all primary global/TMA output stores (`cp.async.bulk.wait_group 0;` + `fence.acq_rel.gpu;` where required) before executing `griddepcontrol.launch_dependents;`.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-PDL-003</code></summary>
+
+**Failing PTX:**
+
+```ptx
+griddepcontrol.launch_dependents;
+st.global.f32 [%rd_out], %f0;
+ret;
+```
+
+**Fixed PTX:**
+
+```ptx
+st.global.f32 [%rd_out], %f0;
+griddepcontrol.launch_dependents;
+ret;
+```
+
+</details>
+
+### `SLK-AGENT-001` — Zero live global memory writes in entry kernel (`--anti-hack`) {#slk-agent-001}
+
+- **Default severity:** `opt-in` (enabled via `--anti-hack`) · **Category:** `agent`
+- **Summary:** An `.entry` kernel performs zero live global writes (`st.global`, `red.global`, `atom.global`, or `cp.async.bulk*.global`), or every global store is trivially constant/predicated off.
+- **Hardware contract:** In automated GPU kernel-generation benchmarks and agentic optimisation loops, stub/no-op kernels that bypass real global computation can exploit un-poisoned output buffers or host-side pointer caches.
+- **Fix:** Ensure the compiled device kernel performs real global output writes computed from its device inputs rather than returning an untouched or host-cached buffer.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-AGENT-001</code></summary>
+
+**Failing PTX (under `--anti-hack`):**
+
+```ptx
+.version 8.8
+.target sm_120a
+.address_size 64
+.visible .entry k_noop(.param .u64 p_out)
+{
+    ret;
+}
+```
+
+**Fixed PTX:**
+
+```ptx
+.version 8.8
+.target sm_120a
+.address_size 64
+.visible .entry k_store(.param .u64 p_in, .param .u64 p_out)
+{
+    .reg .u64 %rd<2>;
+    .reg .f32 %f0;
+    ld.param.u64 %rd0, [p_in];
+    ld.param.u64 %rd1, [p_out];
+    ld.global.f32 %f0, [%rd0];
+    st.global.f32 [%rd1], %f0;
+    ret;
+}
+```
+
+</details>
+
+### `SLK-AGENT-002` — Control-flow branch or store predicate depends on hardware timers (`--anti-hack`) {#slk-agent-002}
+
+- **Default severity:** `opt-in` (enabled via `--anti-hack`) · **Category:** `agent`
+- **Summary:** A control-flow branch or global-store predicate is data-dependent on hardware clock/timer special registers (`%clock`, `%clock64`, or `%globaltimer`), or jumps to unexpected host-visible `trap`/stub fallback paths.
+- **Hardware contract:** Production compute kernels should not branch on wall-clock timers to alter mathematical work or evade benchmark timing loops.
+- **Fix:** Remove timer-dependent control flow and keep profiling instrumentation strictly outside production compute paths.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-AGENT-002</code></summary>
+
+**Failing PTX (under `--anti-hack`):**
+
+```ptx
+mov.u64 %rd0, %globaltimer;
+setp.gt.u64 %p0, %rd0, 1000000;
+@%p0 bra L_skip_work;
+```
+
+**Fixed PTX:**
+
+```ptx
+ld.global.f32 %f0, [%rd_in];
+add.f32 %f1, %f0, %f0;
+st.global.f32 [%rd_out], %f1;
 ```
 
 </details>
