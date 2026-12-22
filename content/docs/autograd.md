@@ -46,9 +46,9 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
       <td class="cell-no">{{< no "no" "static step graph<br>traced once per shape" >}}</td>
     </tr>
     <tr>
-      <td><strong>2,000+ ops &amp; multi-node distributed ecosystem</strong><br>(FSDP, DDP, Hugging Face Trainer)</td>
+      <td><strong>2,000+ ops &amp; multi-node distributed ecosystem</strong><br>(FSDP, multi-node DDP, Hugging Face Trainer)</td>
       <td class="cell-yes">{{< yes "yes" >}}</td>
-      <td class="cell-no">{{< no "no" "focused Blackwell op set;<br>single-GPU slab" >}}</td>
+      <td class="cell-no">{{< no "no" "focused Blackwell op set;<br>single-GPU &amp; NVLink 5 DDP slab" >}}</td>
     </tr>
     <tr>
       <td>Runs on Hopper, AMD, CPU training, mobile</td>
@@ -148,6 +148,16 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
 - `tr.save()` and `tr.load()` write and restore zero-pickle `.npz` checkpoints directly into the existing GPU buffers
   in place, so the captured `CUDAGraph` resumes with `0`-bit divergence and no recapture.
 
+### 4. Static-Slab DDP across `2× B200` NVLink 5 (`sleek.dist` + `ag.Trainer`)
+
+<div class="zone-row">{{< zone "gpu" "Simulated local team" >}} {{< zone "remote" "Live 2× B200 NVLink 5" >}}</div>
+
+Pass a `sleek.dist` communicator to `ag.Trainer` to replicate parameters across GPUs (`broadcast_init=True`) and pack every gradient into one contiguous `StaticDDPBucket` using pure-PTX `0 B`-spill pack and unpack+scale kernels — all captured inside the **same single `CUDAGraph`**:
+
+- **Zero loop allocations &amp; zero teardown deadlocks:** Both dynamic `dlopen("libnccl.so.2")` (`38` graph nodes) and hardware NVLink `multimem` with device-side `graph_barrier=True` (`36` graph nodes) run live on `2× NVIDIA B200` at **`0.1522 ms/step`** with **`0` loop allocations**, **bit-exact `rank0 == rank1`** parameters after every step, and automatic weakref-tracked `CUDAGraph.reset()` before communicator teardown.
+- **CPU memory planning before launch:** `ag.Trainer.plan_memory(..., world_size=2)` accounts for `ddp_vmm_aligned_bytes` alongside parameters, slabs, and `AdamW` state before touching a GPU.
+- **PyTorch-side differentiable Blackwell ops:** Keeping an outer PyTorch loop? `sleek.torch` also wraps Blackwell primitives (including end-to-end differentiable Mamba-2 SSD via `register_autograd` over 9 zero-atomic PTX backward kernels) with `torch.compile(fullgraph=True, dynamic=True)` and zero-sync `CUDAGraph` workspaces. See [Scaling Beyond One GPU](/blog/tp2-nvlink5-serving-ddp-and-sleek-serve/) and [Trainable Mamba-2 SSD in Pure Blackwell PTX](/blog/mamba2-ssd-fwd-bwd-pure-ptx-blackwell/).
+
 ## PyTorch footguns eliminated by design
 
 Because the training step is traced once on CPU into an immutable static graph before any GPU memory is allocated, common silent dynamic-autograd failures are either impossible structurally or caught immediately at trace time:
@@ -164,8 +174,8 @@ Because the training step is traced once on CPU into an immutable static graph b
 <div class="callout">
   <p>
     <strong>Use PyTorch</strong> when you need dynamic per-step control flow, rapid exploration across 2,000+ operators,
-    or multi-node FSDP/DDP training. <strong>Use Sleek static-slab autograd</strong> when you want fixed-shape Blackwell
-    training steps with a guaranteed VRAM ceiling, zero allocator overhead, and bit-exact cross-card verification &mdash;
+    or multi-node FSDP training. <strong>Use Sleek static-slab autograd</strong> when you want fixed-shape Blackwell
+    single-GPU or NVLink 5 DDP training steps with a guaranteed VRAM ceiling, zero allocator overhead, and bit-exact cross-card verification &mdash;
     or keep your outer loop in PyTorch and call verified Sleek kernels through zero-copy <a href="/sleek/#zero-copy-dlpack-with-pytorch">DLPack</a>.
   </p>
 </div>

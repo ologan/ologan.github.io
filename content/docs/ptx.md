@@ -72,11 +72,15 @@ only in B (0 lines):
 
 | Command | What it prints |
 |---|---|
-| `sleek-ptx lint FILE.ptx ...` | Per function: refilled barriers, empty barriers, releases, fenced releases, fenced and warp-synchronised releases; what is missing, if anything; per file a verdict: `PASS`, `FAIL`, or `VACUOUS` when there is nothing asynchronous to check. `--json` prints one object per file; `--pdl-entry-wait` also requires an unpredicated `griddepcontrol.wait` before the first global read (for kernels launched with Programmatic Dependent Launch whose contract is to wait on entry). |
+| `sleek-ptx lint FILE.ptx ...` | Per function: refilled barriers, empty barriers, releases, fenced releases, fenced and warp-synchronised releases; structured `SLK-*` rule IDs and `fix:` hints; per file a verdict (`PASS`, `FAIL`, or `VACUOUS`). Supports `--json`, `--sarif` (OASIS SARIF 2.1.0), `--strict` (promotes `advice` to `error`), `--rules`, and `--pdl-entry-wait`. |
+| `sleek-ptx check FILE ...` | Unified single-command CI gate for `.ptx`, `.cubin`, `.o`, and `.so`: runs fence lint, PDL checks, SASS `STACK <= --max-stack` spill budgets, and optional `--baseline LOCK.json` / `--write-baseline LOCK.json` fingerprint drift checks (`--sarif`, `--json`, `--strict`). |
+| `sleek-ptx rules` | Lists all 15 static `SLK-*` rules with severities, categories, hardware contracts, and fixes (`--json` supported). See the full [Blackwell PTX Rule Book](/docs/ptx-rules/) with failing/fixed PTX examples and GitHub Actions SARIF YAML. |
 | `sleek-ptx fingerprint FILE.ptx ...` | Per function: instruction count, the `raw`, `norm`, and `bag` hashes, the instruction classes, and the mbarrier operations. `--json` prints everything. |
 | `sleek-ptx diff A B` | The instructions only in A and only in B, registers erased. A and B may be files or folders of PTX files. |
 | `sleek-ptx sass FILE ...` | Registers, stack, and SASS instruction counts of the device code in an object (`.o`, `.so`, `.cubin`). Needs `cuobjdump` and `nvdisasm` (`--no-sass`: only `cuobjdump`; `--symbols`: include parsed ELF symbol table). |
 | `sleek-ptx symbols FILE ...` | Human-readable CUDA ELF symbol table (name, section, binding, type, size) via `cuobjdump --dump-elf-symbols` (`--json` supported). |
+
+For auditing two compiled kernels (or one portable binary across cards such as RTX 5070 Ti, B200, and B300) against deterministic edge-case probes (signed zeros, subnormals, wide range, NaN/Inf), use `sleek verify-port --ref A --port B` to emit a NaN-safe byte-exact SHA-256 and Schema-3 port equivalence report. For pull-request gating in GitHub Actions, see the reusable composite action (`.github/actions/sleek-ptx-check`) and 15-rule corpus audit (`F1 = 1.0000`, `43/43` unique kernels) in the [Blackwell PTX Rule Book](/docs/ptx-rules/).
 
 Exit status: `0` when every file was read and, for `lint`, none failed; `1` when `lint` failed a file; `2` for a usage
 error, a file that cannot be read, or a missing CUDA tool. `python -m sleek_ptx` is the same command.
@@ -101,9 +105,8 @@ that complete on it, and a constant `mbarrier.init` count with the arrivals of a
 refused (provably wrong: the same terms with another constant), or unproven (the evaluator cannot equate the terms, or
 the number of arriving threads is not known). Only a refusal fails the kernel.
 
-**Tensor memory (`tcgen05`).** Allocation and deallocation balanced with the same `cta_group`; MMA and copy stages
-released by `tcgen05.commit` with a matching `cta_group` (and `multicast::cluster` for two CTAs); a TMA store after a
-shared-memory write fenced; `mbarrier.init` followed by `fence.mbarrier_init`; `tcgen05.wait::ld` and
+**Tensor memory (`tcgen05`) and bulk TMA stores/reductions.** Allocation and deallocation balanced with the same `cta_group`; MMA and copy stages
+released by `tcgen05.commit` with a matching `cta_group` (and `multicast::cluster` for two CTAs); any bulk TMA store or hardware reduce-store (`cp.async.bulk.tensor` / `cp.reduce.async.bulk.tensor.2d...add.tile`) after generic shared-memory writes (`st.shared`, `stmatrix`, `red.shared`, `atom.shared`) ordered by an unpredicated shared-space `fence.proxy.async.shared::cta` (`SLK-FENCE-001` / `SLK-TCGEN05-003`); `mbarrier.init` followed by `fence.mbarrier_init`; `tcgen05.wait::ld` and
 `tcgen05.wait::st` between tensor-memory loads or stores and the arrive that publishes them.
 
 ## What it cannot see

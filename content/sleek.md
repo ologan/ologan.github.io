@@ -81,15 +81,15 @@ interfaces may change.
   <tbody>
     <tr>
       <td><code>sleek</code> runtime &amp; records</td>
-      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
+      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records, plus <code>dev</code> multi-GPU NVLink 5 <code>sleek.dist</code> (<code>TP=2</code> &amp; Static-Slab DDP) &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
     </tr>
     <tr>
       <td><code>sleek-ptx</code> checks</td>
-      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> <code>sleek-ptx lint</code> (including <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a>.</td>
+      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> <code>sleek-ptx check</code> (OASIS SARIF 2.1.0 CI gate + reusable GitHub Action, 15/15 rule corpus audit <code>F1 = 1.0000</code>), <code>rules</code>, <code>lint</code> (incl. bulk TMA store/reduction fencing &amp; <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a> and <a href="/docs/ptx-rules/">Rule Book</a>.</td>
     </tr>
     <tr>
-      <td>Generator, CLI &amp; <code>sleek.remote</code></td>
-      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (0 refusals across 599 catalog programs), unified <code>sleek.attention</code> (fwd &amp; deterministic bwd + <code>PagedKVCache</code> + zero-copy <code>score_bias</code>/<code>dBias</code>), <code>sleek.ptx</code>, <code>sleek.quant</code>, static-slab autograd (<code>linear_cross_entropy</code>, masterless BF16-SR <code>AdamW</code>, <code>StaticArenaOptimizer</code>), differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
+      <td>Generator, CLI &amp; Blackwell stack</td>
+      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (compile-only Rubin <code>sm_107f</code> on <code>dev</code>), Tier-2 Peled-POR schedule synthesis (<code>sleek synthesize</code>, <code>[synthesised]</code> provenance), unified <code>sleek.attention</code> (BF16 &amp; FP8 FA4 fwd + deterministic <code>D=64/128/256</code> bwd + <code>PagedKVCache</code>), <code>sleek.ssm</code> (trainable Mamba-2 SSD), <code>sleek.splitk</code> (BF16/FP8 2-D TMA reduce-store), <code>sleek.mla</code> &amp; 2-CTA <code>tcgen05</code> <code>sleek.blockwise_fp8</code>, static-slab autograd + DDP, pure-stdlib <code>sleek serve</code>, differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -259,9 +259,9 @@ repeatability, provenance, and verification across dozens of variants.
       <td class="cell-yes">{{< yes "yes" "5 lines &rarr; 748 lines CuTe DSL" >}}</td>
     </tr>
     <tr>
-      <td>Every tuning choice printed with provenance<br>(<code>derived</code> / <code>measured</code> / <code>arbitrary</code> / <code>pinned</code>)</td>
+      <td>Every tuning choice printed with provenance<br>(<code>derived</code> / <code>measured</code> / <code>synthesised</code> / <code>arbitrary</code> / <code>pinned</code>)</td>
       <td class="cell-no">{{< no "no" >}}</td>
-      <td class="cell-yes">{{< yes "yes" "`explain()`" >}}</td>
+      <td class="cell-yes">{{< yes "yes" "`explain()` + `sleek synthesize`" >}}</td>
     </tr>
     <tr>
       <td>Propagate one fence or schedule fix<br>across 75+ kernels automatically</td>

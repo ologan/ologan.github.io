@@ -20,6 +20,46 @@ sm_103f:
   code: true
   def: "Native Blackwell Ultra (B300) data-centre target. Uses tcgen05 / TMEM, TMA async copies, and native B300 scheduling and features."
 
+sm_107f:
+  label: "sm_107f"
+  code: true
+  def: "Compile-only Vera Rubin next-generation target (PTX 9.5). Supports 576-column exclusive TMEM allocations, 327 KiB shared memory, and 15-bit SMEM descriptors."
+
+nvlink:
+  label: "NVLink 5"
+  code: false
+  def: "NVIDIA's high-bandwidth GPU-to-GPU interconnect on Blackwell data-centre nodes, enabling direct peer memory access and NVSwitch hardware multicast reductions."
+
+multimem:
+  label: "multimem"
+  code: true
+  def: "Blackwell NVSwitch hardware multicast PTX instructions (multimem.ld_reduce / multimem.st) that reduce and broadcast tensors across GPUs inside the switch fabric in one hop."
+
+peled-por:
+  label: "Peled-POR"
+  code: false
+  def: "Peled Partial-Order Reduction — a formal verification method that proves concurrency freedom across asynchronous warps while pruning mathematically redundant thread interleavings."
+
+mla:
+  label: "MLA"
+  code: false
+  def: "Multi-Head Latent Attention (DeepSeek-V2/V3/R1) — compresses all key/value heads into one shared 512-element latent vector (c_KV) plus a 64-element RoPE vector (k_PE), cutting KV-cache VRAM by 21×–85×."
+
+ssd:
+  label: "SSD"
+  code: false
+  def: "Structured State Space Duality (Mamba-2) — rewrites linear-time recurrent state-space layers as chunked Tensor Core matrix multiplications during prefill while keeping O(1) recurrent state during decode."
+
+split-k:
+  label: "Split-K"
+  code: false
+  def: "Partitioning a matrix multiply's inner K reduction dimension across multiple GPU thread blocks so tall-skinny decode shapes (small M, large K) saturate every SM."
+
+tma-reduce:
+  label: "TMA reduce-store"
+  code: false
+  def: "Hardware asynchronous reduction-store (cp.reduce.async.bulk.tensor.2d...add.tile) where the TMA engine atomically accumulates shared-memory tiles directly into global memory in a single kernel."
+
 ptx:
   label: "PTX"
   code: false

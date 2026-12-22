@@ -32,10 +32,16 @@ What it gives you:
   device memory.
 - **Arenas** (`sleek.arena`), **memory plans** made before anything is allocated (`sleek.memory_plan`), and an
   interleaved **timing** protocol for competing kernels (`sleek.timing`).
+- **Multi-GPU NVLink 5 &amp; dynamic NCCL** (`sleek.dist`): cross-process POSIX-FD `MulticastRank` hardware NVLink `multimem`
+  inside `CUDAGraph` (`30.04 µs/replay`), dynamic `dlopen("libnccl.so.2")` `ProcessGroup` with zero static link bloat,
+  `TP=2` continuous-batching serving (`ContinuousBatchEngine` + `sleek serve`), and Static-Slab DDP (`ag.Trainer`).
+- **Blackwell sequence &amp; decode primitives** (`sleek.ssm`, `sleek.splitk`, `sleek.mla`, `sleek.blockwise_fp8`): pure-PTX
+  `0 B`-spill Mamba-2 SSD forward + 9-gradient analytic backward, Split-K BF16 &amp; FP8 blockwise GEMMs with deterministic
+  and single-kernel 2-D hardware TMA reduce-store, absorbed MLA decode, and 2-CTA `tcgen05` FP8 blockwise GEMMs.
 
 Importing `sleek` loads only the standard library, and nothing touches CUDA until a tensor is placed on the GPU. The
-native module needs the NVIDIA driver (`libcuda`) at run time, and no CUDA toolkit. Sleek drives one GPU, device 0;
-choose it with `CUDA_VISIBLE_DEVICES`.
+native module needs the NVIDIA driver (`libcuda`) at run time, and no CUDA toolkit. By default Sleek drives device 0;
+select a GPU with `CUDA_VISIBLE_DEVICES` or set `SLEEK_CUDA_DEVICE` for multi-process `sleek.dist` workers.
 
 ## Tensors
 
@@ -186,6 +192,39 @@ conditionals, and PDL edges).
   - `custom_vjp` for custom backward rules and `float64` `check_grad` for numerical gradient checks.
   - Zero-pickle `.npz` `save_checkpoint` / `load_checkpoint` restores GPU buffers in place for bit-exact `CUDAGraph`
     resume.
+- **Multi-GPU Static-Slab DDP (`sleek.dist`):**
+  - `ag.Trainer` replicates parameters (`broadcast_init=True`), packs gradients into a single contiguous `StaticDDPBucket`,
+    and executes `all_reduce` + `AdamW` inside the same `CUDAGraph` (`0.1522 ms/step`, bit-exact `rank0 == rank1`, `0`
+    loop allocations on `2× B200` NVLink 5).
+
+## Multi-GPU NVLink 5 &amp; Zero-PyTorch Serving (`sleek.dist`, `sleek.models`)
+
+<div class="zone-row">{{< zone "gpu" "Local GPU · sleek serve" >}} {{< zone "remote" "2× B200 NVLink 5 · TP=2 & DDP" >}}</div>
+
+- **Cross-process NVLink multicast (`sleek.dist`):** `MulticastRank` exports and imports VMM multicast handles across
+  processes via POSIX `SCM_RIGHTS` file descriptors and coordinates replays with device-side per-CTA epoch barriers
+  (`graph_barrier=True`, `30.04 µs/replay` on `2× B200`). `ProcessGroup` loads `libnccl.so.2` via `dlopen` (`RTLD_LOCAL`),
+  keeping `ldd sleek/_native.abi3.so` free of static `libcuda` or `libnccl` links, and tracks captured graphs via weakrefs
+  so `.close()` resets every `CUgraphExec` before communicator teardown (eliminating NCCL `>= 2.26` teardown deadlocks).
+- **Tensor-Parallel serving &amp; stdlib OpenAI SSE server (`sleek.models`):** `ContinuousBatchEngine` supports `TP=2`
+  sharding (`100%` 64/64 token parity vs. `TP=1` on `2× B200` with `0` loop allocations), copy-on-write SHA-256 prefix
+  sharing, W4A16 (`nvfp4`/`nf4`) weight compression, dual-die `GreenContext` isolation, and a pure-stdlib OpenAI-compatible
+  HTTP/SSE server (`sleek serve <model>`). See [Scaling Beyond One GPU](/blog/tp2-nvlink5-serving-ddp-and-sleek-serve/).
+
+## Blackwell Sequence &amp; Decode Primitives (`sleek.ssm`, `sleek.splitk`)
+
+<div class="zone-row">{{< zone "gpu" "RTX 5070 Ti (sm_120a)" >}} {{< zone "remote" "B200 / B300 (sm_100f)" >}}</div>
+
+- **Trainable &amp; servable Mamba-2 SSD (`sleek.ssm`):** 15 pure-PTX 8.8/9.5 Tensor-Core kernels (`0 B` spills across
+  `sm_120a`, `sm_100f`, `sm_103f`, and compile-only Vera Rubin `sm_107f`) covering chunked prefill (`mamba2_ssd_chunk_scan`,
+  `15.21 M tok/s` B300), single-token recurrent decode (`mamba2_ssd_step`, `4,980 GB/s` B300), and zero-atomic 9-gradient
+  analytic backward (`mamba2_ssd_chunk_scan_bwd`, `5.167 ms` fwd+bwd on B300, 27/27 gradient digests 3-way bit-exact across
+  RTX 5070 Ti, B200, and B300), with full `register_autograd` support in `sleek.torch`. See
+  [Trainable &amp; Servable Mamba-2 SSD in Pure Blackwell PTX](/blog/mamba2-ssd-fwd-bwd-pure-ptx-blackwell/).
+- **Blackwell Split-K GEMMs (`sleek.splitk`):** Pure-PTX BF16 and DeepSeek `1×128 / 128×128` FP8 blockwise Split-K GEMMs
+  with `mode="deterministic"` (0-bit ascending reduction, 3-way bit-exact) and single-kernel `mode="tma_reduce"`
+  (`cp.reduce.async.bulk.tensor.2d.global.shared::cta.add.tile.bulk_group`, `0 B` workspace for FP32, `2.42×–6.46×` faster
+  on decode shapes up to `3,297 GB/s` on B300). See [Blackwell Split-K GEMMs with 2-D Hardware TMA Reduce-Store](/blog/blackwell-splitk-tma-reduce-store/).
 
 ## Flat tensor files
 

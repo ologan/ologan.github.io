@@ -148,7 +148,7 @@ class PageInspector(html.parser.HTMLParser):
         if "`" in data and not any(t in ("code", "pre", "script", "style") for t in self.tag_stack):
             self.stray_backticks.append(data.strip()[:80])
         if not any(t in ("code", "pre", "script", "style") for t in self.tag_stack):
-            m_ent = re.search(r"&(?:ndash|mdash|times|rsquo|lsquo|ldquo|rdquo|middot|deg|radic|epsilon|theta|alpha|odot|langle|rangle);", data)
+            m_ent = re.search(r"&(?:amp|lt|gt|mu|le|ge|rarr|larr|ndash|mdash|times|rsquo|lsquo|ldquo|rdquo|middot|deg|radic|epsilon|theta|alpha|odot|langle|rangle);", data)
             if m_ent:
                 self.escaped_entities.append(data.strip()[:80])
 
