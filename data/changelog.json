@@ -1,9 +1,111 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.2.0",
-  "release_count": 6,
+  "latest_version": "0.2.1",
+  "release_count": 7,
   "releases": [
+    {
+      "version": "0.2.1",
+      "tag": "v0.2.1",
+      "has_github_release": true,
+      "date": "2026-12-23",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added segmented causal 1st-order gated EMA scan (<code>gated_ema_scan</code>, <code>gated_ema_scan_bwd</code>, <code>gated_ema_step</code>, <code>EMABwdWorkspace</code>, float64 oracles, and offline PTX 8.8/9.5 emitters) handling <code>doc_id</code> resets and <code>doc_id &lt; 0</code> masked tails with zero <code>log(1 - p)</code> singularity, <code>0</code> global atomics, <code>0 B</code> spills, and clean <code>fence_lint</code> across <code>sm_120a</code>, <code>sm_100f</code>, <code>sm_103f</code>, and compile-only <code>sm_107f</code>."
+                },
+                {
+                  "html": "Added deterministic atomic-free ragged segment and chunk primitives (<code>prefix_chunk_indices</code>, <code>ChunkIndices</code>, <code>segment_broadcast</code>, <code>segment_reduce_add</code>, <code>gather_rows_batched</code>, <code>scatter_rows_batched</code>) for <code>CUDAGraph</code>-capturable hierarchical / variable-chunk sequence workloads (<code>0</code> <code>atom.*</code> instructions, bit-exact across Blackwell cards)."
+                },
+                {
+                  "html": "Registered differentiable Layer-6 <code>sleek.torch.gated_ema_scan</code> (<code>register_autograd</code> + <code>gated_ema_scan_bwd</code> + <code>gated_ema_step</code> + <code>EMABwdWorkspace</code>), verified with <code>torch.library.opcheck</code>, <code>torch.compile(fullgraph=True)</code>, and <code>torch.cuda.CUDAGraph</code>."
+                }
+              ],
+              "html": "<strong>Pure-PTX Blackwell Gated EMA Scan &amp; Deterministic Ragged Segment Ops (<code>sleek.algorithms</code>, <code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>causal_conv1d</code>, <code>causal_conv1d_bwd</code>, <code>causal_conv1d_step</code>, <code>Conv1dBwdWorkspace</code>, float64 oracles, and offline PTX emitters (<code>K in {2, 3, 4}</code>, optional fused SiLU, optional <code>doc_id</code> resets, <code>BF16</code>/<code>FP16</code>/<code>FP32</code>), verified with <code>0 B</code> spills across all 4 targets and <code>&lt; 1e-13</code> float64 prefill-vs-step parity."
+                },
+                {
+                  "html": "Registered differentiable Layer-6 <code>sleek.torch.causal_conv1d</code> (<code>register_autograd</code> + <code>causal_conv1d_bwd</code> + <code>causal_conv1d_step</code> + <code>Conv1dBwdWorkspace</code>), verified under <code>opcheck</code>, <code>torch.compile(fullgraph=True)</code>, and <code>CUDAGraph</code>."
+                }
+              ],
+              "html": "<strong>Pure-PTX Blackwell Causal Depthwise 1-D Convolution (<code>sleek.ssm</code>, <code>sleek.torch</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added a 4-kernel pure-PTX GPU dynamic CSR <code>BlockMask</code> pipeline (<code>allocate_document_block_mask_gpu</code>, <code>build_document_block_mask_gpu</code>, <code>doc_id &lt; 0</code> padding masking, and zero-sync <code>CUDAGraph</code>-safe tile adaptation <code>_adapt_block_mask</code>) cleanly split across <code>_oracle/block_mask_gpu.py</code> and <code>_device/block_mask_gpu.py</code>, plus <code>sleek.ptx.alloc_empty</code> while preserving <code>sleek.dsl</code>&#x27;s pure-stdlib import invariant."
+                }
+              ],
+              "html": "<strong>Zero-Host-Sync GPU Dynamic CSR <code>BlockMask</code> Builder (<code>sleek.dsl.block_mask</code>, <code>sleek._compile</code>, <code>sleek.ptx</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added pure-PTX <code>0 B</code>-spill conditional graph runners (<code>IfGraphRunner</code>, <code>StageSpec</code>, <code>StagedIfPlan</code>, <code>StagedIfGraphRunner</code>, <code>StagedConditionalPlan</code>, <code>StagedConditionalGraphRunner</code>, <code>build_if_graph</code>, <code>plan_staged_if_graph</code>, <code>build_staged_if_graph</code>, <code>plan_staged_conditional_graph</code>, <code>build_staged_conditional_graph</code>) enforcing CUDA 13.5&#x27;s <code>max_conditional_depth &lt;= 1</code> rule for flat sibling <code>IF</code> and mixed <code>child</code> + <code>IF</code> + conditional <code>WHILE</code> single-graph execution (<code>14/14</code> 3-way bit-exact <code>RTX 5070 Ti == B200 == B300</code> async decode)."
+                }
+              ],
+              "html": "<strong>Flat Depth-1 CUDA 13.5 Conditional <code>IF</code> &amp; Mixed <code>IF+WHILE</code> Graph Runners (<code>sleek.graph</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added forward-only <code>CUDAGraph</code> evaluation (<code>Trainer.eval_step</code>, <code>StepGraph.run(..., forward_only=True)</code>, <code>StepGraphRunner.run_forward_eager</code>), protected auxiliary telemetry outputs (<code>return loss, aux</code> / <code>aux_names</code> / <code>Trainer.last_aux</code>, guarded from DCE/fusion via <code>protected_outputs</code>), and Warmup-Stable-Decay LR schedule (<code>ag.wsd_lr</code>, <code>lr_schedule=&quot;wsd&quot;</code> supporting <code>1-sqrt</code>, <code>linear</code>, and <code>cosine</code>)."
+                },
+                {
+                  "html": "Added per-parameter <code>param_lr_scales</code> and <code>param_wd_scales</code> across <code>StaticArenaOptimizer</code>, <code>ag.AdamW</code>, <code>adamw_bf16_sr</code> (with Blackwell hardware <code>cvt.rs.bf16x2.f32</code> verified bit-identical to software SR on B200/B300), and <code>ag.Trainer</code>."
+                },
+                {
+                  "html": "Added autograd graph ops <code>ag.gated_ema_scan</code>, <code>ag.causal_conv1d</code>, <code>ag.gather_rows</code>, <code>ag.segment_broadcast</code>, <code>ag.pad_channels</code>, <code>ag.slice_channels</code>, <code>ag.l2_normalize</code>, <code>ag.causal_shift</code>, <code>ag.sum_last</code>, <code>ag.mean_last</code>, and <code>doc_mask=True</code> / <code>doc_id</code> dynamic <code>BlockMask</code> lowering in <code>ag.attention</code>."
+                },
+                {
+                  "html": "<strong>Live 3-GPU Verification (<code>SLEEK_PTX_OFFLINE=1</code>, <code>SLEEK_DSL_BLOCK=torch</code>):</strong> <code>21/21</code> hierarchical/looped primitive digests (<code>results/modal/r103_{b200,b300}_hierarchical_looped.json</code>) and <code>14/14</code> staged conditional decode digests verified 3-way bit-exact across RTX 5070 Ti (<code>sm_120a</code>), B200 (<code>sm_100f</code>), and B300 (<code>sm_100f</code> on <code>sm_103</code>)."
+                }
+              ],
+              "html": "<strong>Static-Slab Autograd Eval, Aux Telemetry, WSD Schedules &amp; Per-Parameter Optimizer Scales (<code>sleek.autograd</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>Bundled Agent Skills &amp; Docs Refresh:</strong> Updated bundled <code>.agents/skills/{sleek-kernels,sleek-autograd-runtime}/SKILL.md</code> (and <code>references/attention-and-targets.md</code>), <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, and <code>docs/api-v1.md</code> to cover 26-rule <code>sleek-ptx</code> + MCP, <code>sleek.ssm</code> (<code>mamba2_ssd</code> + <code>causal_conv1d</code>), <code>sleek.splitk</code>, <code>sleek.algorithms</code> (<code>gated_ema_scan</code> + ragged segment ops), GPU CSR <code>BlockMask</code>, flat <code>IF</code>/<code>IF+WHILE</code> graphs, <code>sleek synthesize</code>, <code>sleek serve</code>, and <code>ag.Trainer</code> <code>eval_step</code>/<code>aux</code>/<code>wsd_lr</code>/<code>param_lr_scales</code>."
+            }
+          ],
+          "slug": "changed"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [],
+              "html": "Fixed an <code>IndentationError</code> in <code>ex.colsum</code> code generation (<code>python/sleek/dsl/_core/emit/families/rows.py</code>) for non-32-aligned widths when <code>reds</code> is empty."
+            },
+            {
+              "children": [],
+              "html": "Fixed narrow-width 16-byte vectorisation alignment in <code>adamw_bf16_sr</code> (<code>_needs_narrow</code> checks multiples of <code>8</code> for BF16/FP16 and <code>4</code> for FP32, supporting narrow <code>[D, 4]</code> <code>conv1d</code> weights)."
+            },
+            {
+              "children": [],
+              "html": "Fixed Mamba-2 SSD <code>SLEEK_PTX_OFFLINE=1</code> backward lowering (<code>python/sleek/autograd/_gpu_lower.py</code>) to precompile the <code>has_z=False</code> Stage-B0 <code>y_pre</code> recompute cubin when <code>z</code> is present and forward-intermediate cubins in <code>bwd_only</code> mode."
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 9
+    },
     {
       "version": "0.2.0",
       "tag": "v0.2.0",

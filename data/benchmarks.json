@@ -1,27 +1,27 @@
 {
   "schema": "sleek.release_benchmarks.v1",
-  "generated_utc": "2026-12-22T13:32:38Z",
-  "sleek_version": "0.2.0",
-  "git_sha": "77cc6cb2",
+  "generated_utc": "2026-12-23T02:34:38Z",
+  "sleek_version": "0.2.1",
+  "git_sha": "9f42bca8",
   "environment": {
     "python": "3.14.10",
     "numpy": "2.5.5",
-    "sleek_ptx": "0.2.0",
+    "sleek_ptx": "0.2.1",
     "cutlass_dsl": "4.9.0",
     "os": "Linux 7.3.9-300.fc45.x86_64 (x86_64)",
     "torch_imported_in_sleek_bench": false
   },
   "footprint_and_startup": {
-    "wheel_ologan_sleek_mb": 4.23,
+    "wheel_ologan_sleek_mb": 4.32,
     "wheel_sleek_ptx_kb": 82,
     "unpacked_sleek_numpy_mb": 66,
     "unpacked_sleek_cutlass_mb": 355,
     "reference_pytorch_stack_mb": 4983,
     "startup_ms": {
-      "import_sleek_ms": 38.2,
-      "import_sleek_cuda_ms": 71.3,
-      "import_sleek_ptx_ms": 96.2,
-      "import_sleek_tensor_numpy_ms": 159.0
+      "import_sleek_ms": 38.6,
+      "import_sleek_cuda_ms": 71.9,
+      "import_sleek_ptx_ms": 96.4,
+      "import_sleek_tensor_numpy_ms": 157.7
     }
   },
   "local_blackwell": {
@@ -33,16 +33,16 @@
         "name": "bf16_gemm (2048x2048x2048)",
         "shape": "2048x2048x2048",
         "dtype": "bfloat16",
-        "median_us": 191.48,
-        "tflops": 89.7,
+        "median_us": 192.64,
+        "tflops": 89.2,
         "repro": "sleek bench bf16_gemm --backend local --dims M=2048,N=2048,K=2048"
       },
       {
         "name": "bf16_gemm (4096x4096x4096)",
         "shape": "4096x4096x4096",
         "dtype": "bfloat16",
-        "median_us": 1410.86,
-        "tflops": 97.4,
+        "median_us": 1414.84,
+        "tflops": 97.1,
         "repro": "sleek bench bf16_gemm --backend local --dims M=4096,N=4096,K=4096"
       }
     ],
@@ -51,8 +51,8 @@
         "name": "sleek.attention Prefix-LM(256)+Softcap(30) D=64",
         "shape": "B=2, Hq=8, Hkv=2, T=2048, D=64",
         "dtype": "bfloat16",
-        "median_us": 177.13,
-        "effective_tflops": 51.9,
+        "median_us": 178.68,
+        "effective_tflops": 51.5,
         "regs": 192,
         "stack_bytes": 0,
         "fence_lint": "pass",
@@ -62,8 +62,8 @@
         "name": "sleek.attention Prefix-LM(256)+Softcap(30) D=128",
         "shape": "B=2, Hq=8, Hkv=2, T=2048, D=128",
         "dtype": "bfloat16",
-        "median_us": 313.77,
-        "effective_tflops": 57.1,
+        "median_us": 315.0,
+        "effective_tflops": 56.9,
         "regs": 198,
         "stack_bytes": 0,
         "fence_lint": "pass",
@@ -75,28 +75,28 @@
         "name": "ag.rms_norm (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 83.39,
+        "median_us": 84.77,
         "slab_kib": 18436.0
       },
       {
         "name": "ag.add_rms_norm fused (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 95.17,
+        "median_us": 97.74,
         "slab_kib": 22532.0
       },
       {
         "name": "ag.layer_norm (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[1024, 2048]",
         "dtype": "bfloat16",
-        "median_us": 117.86,
+        "median_us": 119.33,
         "slab_kib": 18440.0
       },
       {
         "name": "ag.cross_entropy saved-LSE (fwd+bwd+AdamW, CUDAGraph)",
         "shape": "[256, 4096]",
         "dtype": "bfloat16",
-        "median_us": 91.78,
+        "median_us": 94.62,
         "slab_kib": 6145.2
       }
     ],
@@ -107,11 +107,11 @@
         "model_type": "llama",
         "weights_mib": 256.6,
         "decode_kernels_per_tok": 213,
-        "prefill_512_ms": 5.48,
-        "prefill_tok_s": 93431.0,
-        "decode_128_ms": 106.89,
-        "decode_tok_s": 1197.5,
-        "decode_ms_per_tok": 0.835
+        "prefill_512_ms": 5.49,
+        "prefill_tok_s": 93260.0,
+        "decode_128_ms": 107.15,
+        "decode_tok_s": 1194.6,
+        "decode_ms_per_tok": 0.837
       },
       {
         "model": "MobileLLM-R1-140M (llama4_text)",
@@ -119,20 +119,20 @@
         "model_type": "llama4_text",
         "weights_mib": 267.5,
         "decode_kernels_per_tok": 138,
-        "prefill_512_ms": 4.06,
-        "prefill_tok_s": 126108.0,
-        "decode_128_ms": 87.57,
-        "decode_tok_s": 1461.7,
-        "decode_ms_per_tok": 0.684
+        "prefill_512_ms": 4.05,
+        "prefill_tok_s": 126420.0,
+        "decode_128_ms": 87.71,
+        "decode_tok_s": 1459.4,
+        "decode_ms_per_tok": 0.685
       }
     ],
     "parameterized_graphs": [
       {
         "name": "Rotating-pool BF16 TMA SwiGLU MLP (9 TMA patches, L2 flush)",
         "shape": "M=512, K=1024, F=2048",
-        "eager_us": 604.7,
-        "pg_us": 155.3,
-        "speedup_x": 3.89,
+        "eager_us": 603.4,
+        "pg_us": 155.9,
+        "speedup_x": 3.87,
         "bit_exact": true,
         "repro": "python scripts/run_release_benchmarks.py"
       }
@@ -142,56 +142,56 @@
         "name": "sleek.ssm.mamba2_ssd_chunk_scan fwd (BF16)",
         "shape": "B=2, T=1024, H=32, P=64, N=64, C=64",
         "dtype": "bfloat16",
-        "median_us": 71.37,
-        "metric": "28.7 M tok/s",
+        "median_us": 71.19,
+        "metric": "28.77 M tok/s",
         "repro": "python scripts/run_release_benchmarks.py"
       },
       {
         "name": "sleek.splitk.splitk_bf16_gemm (deterministic)",
         "shape": "M=8, N=1024, K=16384, split_k=16",
         "dtype": "bfloat16",
-        "median_us": 14.5,
-        "metric": "2333.3 GB/s",
+        "median_us": 14.83,
+        "metric": "2281.4 GB/s",
         "repro": "python scripts/run_release_benchmarks.py"
       },
       {
         "name": "sleek.splitk.splitk_bf16_gemm (tma_reduce)",
         "shape": "M=8, N=1024, K=16384, split_k=16",
         "dtype": "bfloat16",
-        "median_us": 14.42,
-        "metric": "2346.3 GB/s",
+        "median_us": 15.03,
+        "metric": "2251.0 GB/s",
         "repro": "python scripts/run_release_benchmarks.py"
       },
       {
         "name": "sleek.blockwise_fp8.fp8_blockwise_gemm (1x128 x 128x128)",
         "shape": "2048x2048x2048",
         "dtype": "float8_e4m3fn",
-        "median_us": 106.15,
-        "metric": "161.8 TF/s",
+        "median_us": 106.37,
+        "metric": "161.5 TF/s",
         "repro": "python scripts/run_release_benchmarks.py"
       },
       {
         "name": "sleek.splitk.splitk_fp8_blockwise_gemm (deterministic)",
         "shape": "M=8, N=1024, K=16384, split_k=16",
         "dtype": "float8_e4m3fn",
-        "median_us": 9.49,
-        "metric": "1783.4 GB/s",
+        "median_us": 9.78,
+        "metric": "1730.5 GB/s",
         "repro": "python scripts/run_release_benchmarks.py"
       },
       {
         "name": "sleek.mla.mla_paged_decode (BF16 absorbed)",
         "shape": "B=8, H=32, L=1024, D_lat=512, D_rope=64",
         "dtype": "bfloat16",
-        "median_us": 94.2,
-        "metric": "100.2 GB/s",
+        "median_us": 94.66,
+        "metric": "99.7 GB/s",
         "repro": "python scripts/run_release_benchmarks.py"
       },
       {
         "name": "sleek.quant.w4a16_linear (NVFP4 gs=64 decode)",
         "shape": "B=4, K=4096, N=4096",
         "dtype": "w4a16_nvfp4",
-        "median_us": 22.1,
-        "metric": "403.3 GB/s",
+        "median_us": 22.27,
+        "metric": "400.2 GB/s",
         "repro": "python scripts/run_release_benchmarks.py"
       }
     ]
@@ -523,110 +523,110 @@
   },
   "pytorch_head_to_head": {
     "torch_version": "2.13.0+cu130",
-    "import_torch_ms": 2347.4,
+    "import_torch_ms": 2352.6,
     "workloads": [
       {
         "workload": "Add+RMSNorm fwd+bwd (BF16)",
         "shape": "[2048, 1024]",
-        "sleek_us": 48.77,
-        "pytorch_eager_us": 44.5,
+        "sleek_us": 48.84,
+        "pytorch_eager_us": 44.54,
         "speedup_vs_eager": 0.91
       },
       {
         "workload": "SwiGLU fwd+bwd (BF16)",
         "shape": "[2048, 2048]",
-        "sleek_us": 70.6,
-        "pytorch_eager_us": 87.32,
-        "speedup_vs_eager": 1.24
+        "sleek_us": 68.41,
+        "pytorch_eager_us": 88.92,
+        "speedup_vs_eager": 1.3
       },
       {
         "workload": "Cross-Entropy from logits fwd+bwd (BF16)",
         "shape": "[512, 8192]",
-        "sleek_us": 15.7,
-        "pytorch_eager_us": 43.85,
-        "speedup_vs_eager": 2.79
+        "sleek_us": 15.65,
+        "pytorch_eager_us": 43.55,
+        "speedup_vs_eager": 2.78
       },
       {
         "workload": "Linear + Cross-Entropy fused chunked fwd+bwd (BF16)",
         "shape": "M=1024, D=1024, V=65536",
-        "sleek_us": 8165.42,
-        "pytorch_eager_us": 5427.64,
-        "speedup_vs_eager": 0.66,
+        "sleek_us": 8169.58,
+        "pytorch_eager_us": 5461.47,
+        "speedup_vs_eager": 0.67,
         "sleek_peak_mib": 528.0,
         "pytorch_peak_mib": 622.0
       },
       {
         "workload": "Mamba-2 SSD chunk_scan fwd+bwd (Pure-PTX, BF16)",
         "shape": "B=2, T=1024, H=32, P=64, N=64, C=64",
-        "sleek_us": 472.46,
-        "pytorch_eager_us": 3624.7,
-        "speedup_vs_eager": 7.67
+        "sleek_us": 474.64,
+        "pytorch_eager_us": 3628.21,
+        "speedup_vs_eager": 7.64
       },
       {
         "workload": "Split-K BF16 GEMM deterministic (Pure-PTX decode)",
         "shape": "M=8, N=1024, K=16384",
-        "sleek_us": 15.63,
-        "pytorch_eager_us": 23.84,
-        "speedup_vs_eager": 1.53
+        "sleek_us": 15.38,
+        "pytorch_eager_us": 23.97,
+        "speedup_vs_eager": 1.56
       },
       {
         "workload": "Split-K BF16 GEMM 2-D TMA reduce-store (Pure-PTX decode)",
         "shape": "M=8, N=1024, K=16384",
-        "sleek_us": 15.59,
-        "pytorch_eager_us": 23.84,
-        "speedup_vs_eager": 1.53
+        "sleek_us": 15.53,
+        "pytorch_eager_us": 23.97,
+        "speedup_vs_eager": 1.54
       },
       {
         "workload": "Split-K FP8 Blockwise GEMM 1x128 x 128x128 (Pure-PTX decode)",
         "shape": "M=8, N=1024, K=16384",
-        "sleek_us": 10.36,
-        "pytorch_eager_us": 437.79,
-        "speedup_vs_eager": 42.26
+        "sleek_us": 10.32,
+        "pytorch_eager_us": 435.0,
+        "speedup_vs_eager": 42.15
       },
       {
         "workload": "FP8 Blockwise GEMM 1x128 x 128x128 (Pure-PTX)",
         "shape": "2048x2048x2048",
         "sleek_us": 107.77,
-        "pytorch_eager_us": 324.97,
-        "speedup_vs_eager": 3.02
+        "pytorch_eager_us": 326.28,
+        "speedup_vs_eager": 3.03
       },
       {
         "workload": "MLA Absorbed Paged Decode (Pure-PTX, BF16)",
         "shape": "B=8, H=32, L=1024, D_lat=512, D_rope=64",
-        "sleek_us": 98.52,
-        "pytorch_eager_us": 40.54,
+        "sleek_us": 98.1,
+        "pytorch_eager_us": 40.36,
         "speedup_vs_eager": 0.41
       },
       {
         "workload": "W4A16 NVFP4 Linear decode (Pure-PTX, gs=64)",
         "shape": "B=4, K=4096, N=4096",
-        "sleek_us": 23.39,
-        "pytorch_eager_us": 20.11,
-        "speedup_vs_eager": 0.86,
+        "sleek_us": 23.35,
+        "pytorch_eager_us": 20.38,
+        "speedup_vs_eager": 0.87,
         "sleek_peak_mib": 8.5,
         "pytorch_peak_mib": 32.0
       },
       {
         "workload": "Causal GQA Attention fwd+bwd (BF16)",
         "shape": "B=2, Hq=8, Hkv=2, T=1024, D=128",
-        "sleek_us": 423.87,
-        "pytorch_eager_us": 304.29,
-        "speedup_vs_eager": 0.72
+        "sleek_us": 424.22,
+        "pytorch_eager_us": 302.86,
+        "speedup_vs_eager": 0.71
       },
       {
         "workload": "Triangle Attention zero-copy bias + fused dBias fwd+bwd (BF16)",
         "shape": "B=64, H=4, T=256, D=64",
-        "sleek_us": 760.19,
-        "pytorch_eager_us": 684.66,
-        "speedup_vs_eager": 0.9,
+        "sleek_us": 748.7,
+        "pytorch_eager_us": 685.14,
+        "speedup_vs_eager": 0.92,
         "sleek_peak_mib": 511.5,
         "pytorch_peak_mib": 581.1
       },
       {
         "workload": "Triangle Attention zero-copy 5-D bias + mask fwd (T=512)",
         "shape": "B=128, H=4, T=512, D=64",
-        "sleek_us": 1346.18,
-        "pytorch_eager_us": 1312.21,
+        "sleek_us": 1347.08,
+        "pytorch_eager_us": 1311.26,
         "speedup_vs_eager": 0.97,
         "sleek_peak_mib": 563.1,
         "pytorch_peak_mib": 814.2
@@ -638,7 +638,7 @@
         "shape": "B=512, H=4, T=2048, D=64",
         "unexpanded_bias_mib": 32.0,
         "pytorch_expanded_bias_mib": 16384.0,
-        "sleek_us": 146774.2,
+        "sleek_us": 146779.7,
         "sleek_peak_mib": 2589.0,
         "pytorch_oom": true,
         "pytorch_eager_us": null,
