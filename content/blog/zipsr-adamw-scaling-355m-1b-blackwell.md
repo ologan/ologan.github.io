@@ -47,40 +47,40 @@ Every experiment below runs through [Sleek](https://github.com/ologan/sleek) (`o
     </div>
     <div class="bar-group bar-group-compact">
       <div class="bar-label-row">
-        <span class="bar-name"><strong>ZipSR-SR &middot; 124M</strong> <span class="bar-sub">(68.2% 4-bit 2D &middot; 0.526 GiB total)</span></span>
+        <span class="bar-name"><strong>ZipSR-AdamW (SR) &middot; 124M</strong> <span class="bar-sub">(68.2% 4-bit 2D &middot; 0.526 GiB total)</span></span>
         <span class="bar-val">4.53 B/p <span class="bar-mult">2.65&times; less</span></span>
       </div>
-      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-SR at 124M uses 3.81 bytes per parameter for Emb32 and LN32 protection plus 0.73 bytes for 4-bit 2D state, totalling 4.53 bytes per parameter or 2.65 times compression">
+      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-AdamW (SR) at 124M uses 3.81 bytes per parameter for Emb32 and LN32 protection plus 0.73 bytes for 4-bit 2D state, totalling 4.53 bytes per parameter or 2.65 times compression">
         <span class="seg seg-keep-slate" style="width: 31.73%;"><span>3.81B Emb32/LN32</span></span>
         <span class="seg bar-fill-ok" style="width: 6.04%; min-width: 44px;"><span>0.73B</span></span>
       </div>
     </div>
     <div class="bar-group bar-group-compact">
       <div class="bar-label-row">
-        <span class="bar-name"><strong>ZipSR-SR &middot; 355M</strong> <span class="bar-sub">(85.1% 4-bit 2D &middot; 0.889 GiB total)</span></span>
+        <span class="bar-name"><strong>ZipSR-AdamW (SR) &middot; 355M</strong> <span class="bar-sub">(85.1% 4-bit 2D &middot; 0.889 GiB total)</span></span>
         <span class="bar-val bar-val-ok">2.69 B/p <span class="bar-mult bar-mult-ok">4.46&times; less</span></span>
       </div>
-      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-SR at 355M uses 1.79 bytes per parameter for Emb32 and LN32 plus 0.90 bytes for 4-bit 2D state, totalling 2.69 bytes per parameter or 4.46 times compression">
+      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-AdamW (SR) at 355M uses 1.79 bytes per parameter for Emb32 and LN32 plus 0.90 bytes for 4-bit 2D state, totalling 2.69 bytes per parameter or 4.46 times compression">
         <span class="seg seg-keep-slate" style="width: 14.88%;"><span>1.79B Emb32</span></span>
         <span class="seg bar-fill-ok" style="width: 7.53%; min-width: 48px;"><span>0.90B</span></span>
       </div>
     </div>
     <div class="bar-group bar-group-compact">
       <div class="bar-label-row">
-        <span class="bar-name"><strong>ZipSR-SR &middot; 774M</strong> <span class="bar-sub">(91.4% 4-bit 2D &middot; 1.439 GiB total)</span></span>
+        <span class="bar-name"><strong>ZipSR-AdamW (SR) &middot; 774M</strong> <span class="bar-sub">(91.4% 4-bit 2D &middot; 1.439 GiB total)</span></span>
         <span class="bar-val bar-val-ok">2.00 B/p <span class="bar-mult bar-mult-ok">6.01&times; less</span></span>
       </div>
-      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-SR at 774M uses 1.03 bytes per parameter for Emb32 and LN32 plus 0.97 bytes for 4-bit 2D state, totalling 2.00 bytes per parameter or 6.01 times compression">
+      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-AdamW (SR) at 774M uses 1.03 bytes per parameter for Emb32 and LN32 plus 0.97 bytes for 4-bit 2D state, totalling 2.00 bytes per parameter or 6.01 times compression">
         <span class="seg seg-keep-slate" style="width: 8.54%; min-width: 48px;"><span>1.03B</span></span>
         <span class="seg bar-fill-ok" style="width: 8.09%; min-width: 48px;"><span>0.97B</span></span>
       </div>
     </div>
     <div class="bar-group bar-group-compact">
       <div class="bar-label-row">
-        <span class="bar-name"><strong>ZipSR-SR &middot; 1.0B</strong> <span class="bar-sub">(91.9% 4-bit 2D &middot; 1.782 GiB vs. 11.013 GiB FP32)</span></span>
+        <span class="bar-name"><strong>ZipSR-AdamW (SR) &middot; 1.0B</strong> <span class="bar-sub">(91.9% 4-bit 2D &middot; 1.782 GiB vs. 11.013 GiB FP32)</span></span>
         <span class="bar-val bar-val-ok">1.94 B/p <span class="bar-mult bar-mult-ok">6.18&times; less</span></span>
       </div>
-      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-SR at 1.0B uses 0.97 bytes per parameter for Emb32 and LN32 plus 0.98 bytes for 4-bit 2D state, totalling 1.94 bytes per parameter or 6.18 times compression">
+      <div class="bar-track bar-track-segmented" role="img" aria-label="ZipSR-AdamW (SR) at 1.0B uses 0.97 bytes per parameter for Emb32 and LN32 plus 0.98 bytes for 4-bit 2D state, totalling 1.94 bytes per parameter or 6.18 times compression">
         <span class="seg seg-keep-slate" style="width: 8.04%; min-width: 46px;"><span>0.97B</span></span>
         <span class="seg bar-fill-ok" style="width: 8.14%; min-width: 48px;"><span>0.98B</span></span>
       </div>
@@ -215,7 +215,7 @@ On a single consumer `16 GiB` GPU (**NVIDIA GeForce RTX 5070 Ti**, `15.526 GiB` 
 
 <figure class="figure-plate figure-plate-wide">
   <div class="figure-plate-frame">
-    <div class="diagram-card" role="img" aria-label="Dual-panel scaling chart: left panel shows monotonic optimiser compression from 2.65 times at 124M to 6.18 times at 1.0B for ZipSR-SR and 2.30 times to 4.19 times for ZipSR-Kahan as the 4-bit 2D trunk share grows from 68.2 percent to 91.9 percent; right panel shows single-16 GiB RTX 5070 Ti memory usage where FP32 AdamW hits live CUDA out-of-memory at 774M (17.69 GiB) and 1.0B (22.41 GiB) whilst ZipSR-SR fits cleanly at 11.48 GiB and 14.16 GiB live driver peak">
+    <div class="diagram-card" role="img" aria-label="Dual-panel scaling chart: left panel shows monotonic optimiser compression from 2.65 times at 124M to 6.18 times at 1.0B for ZipSR-AdamW (SR) and 2.30 times to 4.19 times for ZipSR-AdamW (Kahan) as the 4-bit 2D trunk share grows from 68.2 percent to 91.9 percent; right panel shows single-16 GiB RTX 5070 Ti memory usage where FP32 AdamW hits live CUDA out-of-memory at 774M (17.69 GiB) and 1.0B (22.41 GiB) whilst ZipSR-AdamW (SR) fits cleanly at 11.48 GiB and 14.16 GiB live driver peak">
       <svg viewBox="0 0 920 344" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
         <text x="58" y="24" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">Monotonic Optimiser Compression (124M → 1.0B)</text>
         <text x="58" y="40" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.6">EMB32 SHARE DROPS 31.8% → 8.1% · PURE-2D ASYMPTOTE 11.29×</text>
@@ -262,7 +262,7 @@ On a single consumer `16 GiB` GPU (**NVIDIA GeForce RTX 5070 Ti**, `15.526 GiB` 
         <text x="387.0" y="264" fill="var(--color-text)" font-family="var(--font-mono)" font-size="9.2" font-weight="600" text-anchor="middle">1.0B</text>
         <text x="387.0" y="276" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="7.9" text-anchor="middle">91.9% 2D</text>
         <text x="387.0" y="287" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">1.94 B/p</text>
-        <text x="246" y="302" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Scale · 4-bit 2D trunk share · ZipSR-SR state (B/param)</text>
+        <text x="246" y="302" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Scale · 4-bit 2D trunk share · ZipSR-AdamW (SR) state (B/param)</text>
         <rect x="506.0" y="58.0" width="386.0" height="192.0" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
         <rect x="506.5" y="58.5" width="385.0" height="74.6" fill="var(--color-fail-tint)"/>
         <text x="498.0" y="253.2" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.8" text-anchor="end">0</text>
@@ -310,19 +310,19 @@ On a single consumer `16 GiB` GPU (**NVIDIA GeForce RTX 5070 Ti**, `15.526 GiB` 
         <text x="699" y="302" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Model scale (mxfp8_hybrid + layer checkpointing · GiB)</text>
         <line x1="58" y1="314" x2="892" y2="314" stroke="var(--color-border)" stroke-width="0.8"/>
         <rect x="58" y="324" width="11" height="8" fill="var(--color-ok)"/>
-        <text x="74" y="331" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.4">ZipSR-SR (4-bit · fits 16 GiB)</text>
-        <rect x="256" y="324" width="11" height="8" fill="var(--color-ok-tint)" stroke="var(--color-ok)" stroke-width="1"/>
-        <text x="272" y="331" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.4">Live CUDA driver cap (≈1 GiB)</text>
-        <rect x="460" y="324" width="11" height="8" fill="var(--color-ink-slate)"/>
-        <text x="476" y="331" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.4">ZipSR-Kahan (left)</text>
-        <rect x="598" y="324" width="11" height="8" fill="var(--color-bar-3)"/>
-        <text x="614" y="331" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4">FP32 AdamW (fits)</text>
-        <rect x="734" y="324" width="11" height="8" fill="var(--color-fail)"/>
-        <text x="750" y="331" fill="var(--color-fail)" font-family="var(--font-mono)" font-size="8.4">FP32 live CUDA OOM</text>
+        <text x="74" y="331" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.2">ZipSR-AdamW (SR · fits 16 GiB)</text>
+        <rect x="258" y="324" width="11" height="8" fill="var(--color-ok-tint)" stroke="var(--color-ok)" stroke-width="1"/>
+        <text x="274" y="331" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.2">Driver cap (≈1 GiB)</text>
+        <rect x="396" y="324" width="11" height="8" fill="var(--color-ink-slate)"/>
+        <text x="412" y="331" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.2">ZipSR-AdamW (Kahan)</text>
+        <rect x="546" y="324" width="11" height="8" fill="var(--color-bar-3)"/>
+        <text x="562" y="331" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.2">FP32 AdamW (fits)</text>
+        <rect x="684" y="324" width="11" height="8" fill="var(--color-fail)"/>
+        <text x="700" y="331" fill="var(--color-fail)" font-family="var(--font-mono)" font-size="8.2">FP32 live CUDA OOM</text>
       </svg>
     </div>
   </div>
-  <figcaption class="figure-caption"><strong>Figure 1.</strong> Left: monotonic whole-model optimiser compression computed directly from <a href="https://github.com/ologan/sleek-experiments/blob/main/zipsr-adamw/results_r116_scale_modal_b200.json"><code>results_r116_scale_modal_b200.json</code></a> as fixed <code>Emb32/LN32</code> protection dilutes from <code>31.8%</code> (<code>124M</code>) to <code>8.1%</code> (<code>1.0B</code>). Right: pure-CPU <code>ag.Trainer.plan_memory()</code> (matching live GPU accounted memory to <code>0 B</code> error) plus live CUDA driver peaks on an RTX 5070 Ti (<code>15.526 GiB</code>) from <a href="https://github.com/ologan/sleek-experiments/blob/main/zipsr-adamw/results_r116_scale_355m_1b.json"><code>results_r116_scale_355m_1b.json</code></a>: FP32 AdamW bursts into the OOM zone at both <code>774M</code> and <code>1.0B</code>, whilst <code>ZipSR-SR</code> trains cleanly underneath the ceiling.</figcaption>
+  <figcaption class="figure-caption"><strong>Figure 1.</strong> Left: monotonic whole-model optimiser compression computed directly from <a href="https://github.com/ologan/sleek-experiments/blob/main/zipsr-adamw/results_r116_scale_modal_b200.json"><code>results_r116_scale_modal_b200.json</code></a> as fixed <code>Emb32/LN32</code> protection dilutes from <code>31.8%</code> (<code>124M</code>) to <code>8.1%</code> (<code>1.0B</code>). Right: pure-CPU <code>ag.Trainer.plan_memory()</code> (matching live GPU accounted memory to <code>0 B</code> error) plus live CUDA driver peaks on an RTX 5070 Ti (<code>15.526 GiB</code>) from <a href="https://github.com/ologan/sleek-experiments/blob/main/zipsr-adamw/results_r116_scale_355m_1b.json"><code>results_r116_scale_355m_1b.json</code></a>: FP32 AdamW bursts into the OOM zone at both <code>774M</code> and <code>1.0B</code>, whilst <code>ZipSR-AdamW</code> (<code>bf16_sr_noeco</code>) trains cleanly underneath the ceiling.</figcaption>
 </figure>
 
 To verify that this is not merely a paper memory estimate, we ran **two independent checks** on the RTX 5070 Ti (`mxfp8_hybrid`, `checkpoint_layers=True`, `recompute_logits=True`, `seq_len=1024`, `enable_pdl=True`):
@@ -337,7 +337,7 @@ To verify that this is not merely a paper memory estimate, we ran **two independ
       <th>Model Scale<br><span class="th-unit">Arch &middot; active params</span></th>
       <th>Batch &times; Micro<br><span class="th-unit">tok/step (chunk)</span></th>
       <th class="num">FP32 AdamW<br><span class="th-unit">plan GiB / probe</span></th>
-      <th class="num">ZipSR-SR Plan<br><span class="th-unit">acct GiB (opt comp)</span></th>
+      <th class="num">ZipSR-AdamW (SR)<br><span class="th-unit">plan GiB (opt comp)</span></th>
       <th class="num">Live ZipSR Peak<br><span class="th-unit">drv GiB (/ 15.53)</span></th>
       <th class="num">FineWeb Val<br><span class="th-unit">s0 &rarr; final (&Delta;)</span></th>
       <th class="num">Speed<br><span class="th-unit">tok/s (ms/st)</span></th>
@@ -437,11 +437,11 @@ By contrast, **`A2` vs. `A1`** (`−0.010114` nats raw / `−0.010379` nats SWA)
         <circle cx="434.0" cy="216.3" r="3.0" fill="var(--color-bar-2)"/>
         <circle cx="434.0" cy="227.4" r="3.2" fill="var(--color-ok)"/>
         <circle cx="434.0" cy="228.2" r="3.0" fill="var(--color-ink-slate)"/>
-        <rect x="170" y="66" width="174" height="58" fill="var(--color-ok-tint)" stroke="var(--color-ok)" stroke-width="0.9"/>
-        <text x="257" y="79" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.1" font-weight="600" text-anchor="middle">EXACT FP32 FINEWEB VAL (355M)</text>
-        <text x="257" y="92" fill="var(--color-bar-2)" font-family="var(--font-mono)" font-size="8.0" text-anchor="middle">A0 FP32 AdamW: 5.7651</text>
-        <text x="257" y="104" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.0" font-weight="600" text-anchor="middle">A1 ZipSR-SR: 5.6102 (−0.155)</text>
-        <text x="257" y="116" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.0" font-weight="600" text-anchor="middle">A2 Kahan: 5.6001 (−0.165)</text>
+        <rect x="148" y="66" width="198" height="58" fill="var(--color-ok-tint)" stroke="var(--color-ok)" stroke-width="0.9"/>
+        <text x="247" y="79" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="7.9" font-weight="600" text-anchor="middle">EXACT FP32 FINEWEB VAL (355M)</text>
+        <text x="247" y="92" fill="var(--color-bar-2)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">A0 FP32 AdamW: 5.7651</text>
+        <text x="247" y="104" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="7.6" font-weight="600" text-anchor="middle">A1 ZipSR-AdamW (SR): 5.6102 (−0.155)</text>
+        <text x="247" y="116" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="7.6" font-weight="600" text-anchor="middle">A2 ZipSR-AdamW (Kahan): 5.6001 (−0.165)</text>
         <text x="428.0" y="208.3" fill="var(--color-bar-2)" font-family="var(--font-mono)" font-size="7.9" text-anchor="end">A0 5.783</text>
         <text x="428.0" y="242.2" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="7.9" font-weight="600" text-anchor="end">A2 5.666</text>
         <rect x="506.0" y="58.0" width="386.0" height="192.0" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
@@ -496,14 +496,14 @@ By contrast, **`A2` vs. `A1`** (`−0.010114` nats raw / `−0.010379` nats SWA)
         <text x="705" y="89" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="7.7" text-anchor="middle">Val delta: +4.35 mnat (−50% vs 124M)</text>
         <text x="705" y="101" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="7.7" text-anchor="middle">2D→BF16 cast: −0.12 mnat (0 loss)</text>
         <line x1="58" y1="296" x2="892" y2="296" stroke="var(--color-border)" stroke-width="0.8"/>
-        <line x1="58" y1="312" x2="82" y2="312" stroke="var(--color-bar-2)" stroke-width="2.0" stroke-dasharray="4 3"/>
-        <text x="88" y="315" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4">A0 FP32 AdamW (vanilla)</text>
-        <line x1="252" y1="312" x2="276" y2="312" stroke="var(--color-ok)" stroke-width="2.3"/>
-        <text x="282" y="315" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.4">A1 ZipSR-SR (+Cautious-2D)</text>
-        <line x1="466" y1="312" x2="490" y2="312" stroke="var(--color-ink-slate)" stroke-width="2.1" stroke-dasharray="5 2"/>
-        <text x="496" y="315" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.4">A2 ZipSR-Kahan (+Cautious-2D)</text>
-        <polygon points="706,307 711,312 706,317 701,312" fill="var(--color-accent)"/>
-        <text x="717" y="315" fill="var(--color-accent)" font-family="var(--font-mono)" font-size="8.4">Exact FP32 val A2−A1</text>
+        <line x1="58" y1="312" x2="80" y2="312" stroke="var(--color-bar-2)" stroke-width="2.0" stroke-dasharray="4 3"/>
+        <text x="86" y="315" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.2">A0 FP32 AdamW (vanilla)</text>
+        <line x1="230" y1="312" x2="252" y2="312" stroke="var(--color-ok)" stroke-width="2.3"/>
+        <text x="258" y="315" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.2">A1 ZipSR-AdamW (SR, +Cautious-2D)</text>
+        <line x1="454" y1="312" x2="476" y2="312" stroke="var(--color-ink-slate)" stroke-width="2.1" stroke-dasharray="5 2"/>
+        <text x="482" y="315" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.2">A2 ZipSR-AdamW (Kahan, +Cautious-2D)</text>
+        <polygon points="712,307 717,312 712,317 707,312" fill="var(--color-accent)"/>
+        <text x="723" y="315" fill="var(--color-accent)" font-family="var(--font-mono)" font-size="8.2">Exact FP32 val A2−A1</text>
         <text x="58" y="334" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.0">Note: A1 &amp; A2 share identical Cautious-2D settings (A2 − A1 isolates Kahan vs. SR cleanly); clean use_cautious=False control is pending in §5.1.</text>
       </svg>
     </div>
@@ -519,8 +519,8 @@ By contrast, **`A2` vs. `A1`** (`−0.010114` nats raw / `−0.010379` nats SWA)
     <tr>
       <th>Metric<br><span class="th-unit">355M &middot; 39.32M tok &middot; RTX 5070 Ti</span></th>
       <th class="num"><code>A0</code> FP32 AdamW<br><span class="th-unit">vanilla &middot; <code>fp32_master</code></span></th>
-      <th class="num"><code>A1</code> ZipSR-SR<br><span class="th-unit"><code>bf16_sr_noeco</code> + Cautious-2D</span></th>
-      <th class="num"><code>A2</code> ZipSR-Kahan<br><span class="th-unit"><code>bf16_int8_kahan</code> + Cautious-2D</span></th>
+      <th class="num"><code>A1</code> ZipSR-AdamW (SR)<br><span class="th-unit"><code>bf16_sr_noeco</code> + Cautious-2D</span></th>
+      <th class="num"><code>A2</code> ZipSR-AdamW (Kahan)<br><span class="th-unit"><code>bf16_int8_kahan</code> + Cautious-2D</span></th>
     </tr>
   </thead>
   <tbody>
@@ -593,7 +593,7 @@ In our [2.10B-token GPT-2 124M B200 study](/blog/zipsr-adamw-gpt2-124m-2b-b200/)
       <th class="num">Step<br><span class="th-unit">65.5k tok/st</span></th>
       <th class="num">LR<br><span class="th-unit">WSD 1-sqrt</span></th>
       <th class="num"><code>A0</code> FP32<br><span class="th-unit">train loss</span></th>
-      <th class="num"><code>A1</code> ZipSR-SR<br><span class="th-unit">train loss</span></th>
+      <th class="num"><code>A1</code> ZipSR-AdamW (SR)<br><span class="th-unit">train loss</span></th>
       <th class="num"><code>A2</code> Kahan<br><span class="th-unit">train loss</span></th>
       <th class="num"><code>A2 &minus; A0</code><br><span class="th-unit">nat</span></th>
       <th class="num"><code>A2 &minus; A1</code><br><span class="th-unit">apples-to-apples</span></th>
@@ -710,7 +710,7 @@ Three sharp findings emerge from the live B200 receipt:
 
 <figure class="figure-plate figure-plate-wide">
   <div class="figure-plate-frame">
-    <div class="diagram-card" role="img" aria-label="Dual-panel Modal B200 versus RTX 5070 Ti chart: left panel plots the MXFP8-Hybrid over BF16 step speedup showing B200 sm_100a crossing from 0.981 times at 124M D=768 up to 1.092 times at 355M, 1.141 times at 774M, and 1.143 times at 1.0B, contrasted with RTX 5070 Ti sm_120a already reaching 1.224 times at D=768 due to the 50 percent GeForce BF16 cap; right panel stacks standalone cold-L2 B200 optimiser speedup (ZipSR-SR 1.013 to 1.026 times with hardware cvt.rs versus ZipSR-Kahan 0.921 to 0.895 times) above HBM3e saved growing from 0.87 GiB at 124M to 9.23 GiB at 1.0B">
+    <div class="diagram-card" role="img" aria-label="Dual-panel Modal B200 versus RTX 5070 Ti chart: left panel plots the MXFP8-Hybrid over BF16 step speedup showing B200 sm_100a crossing from 0.981 times at 124M D=768 up to 1.092 times at 355M, 1.141 times at 774M, and 1.143 times at 1.0B, contrasted with RTX 5070 Ti sm_120a already reaching 1.224 times at D=768 due to the 50 percent GeForce BF16 cap; right panel stacks standalone cold-L2 B200 optimiser speedup (ZipSR-AdamW SR 1.013 to 1.026 times with hardware cvt.rs versus ZipSR-AdamW Kahan 0.921 to 0.895 times) above HBM3e saved growing from 0.87 GiB at 124M to 9.23 GiB at 1.0B">
       <svg viewBox="0 0 920 348" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
         <text x="58" y="24" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.5" font-weight="600">BF16 vs. MXFP8-Hybrid Crossover (sm_100a vs. sm_120a)</text>
         <text x="58" y="40" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.6">SINGLE-CUDAGRAPH STEP SPEEDUP (MXFP8 / BF16 · &gt;1.00× = MXFP8 WINS)</text>
@@ -755,7 +755,7 @@ Three sharp findings emerge from the live B200 receipt:
         <text x="236" y="79" fill="var(--color-accent)" font-family="var(--font-mono)" font-size="8.2" font-weight="600" text-anchor="middle">RTX 5070 Ti (sm_120a): 1.224× (+22.4%)</text>
         <text x="236" y="92" fill="var(--color-text)" font-family="var(--font-mono)" font-size="7.7" text-anchor="middle">50% GeForce BF16 cap → MXFP8 wins at D=768</text>
         <text x="236" y="102" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.3" text-anchor="middle">B200 (sm_100a) full-rate BF16 crosses at D≥1024</text>
-        <text x="246" y="295" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Model scale &amp; hidden width D (ZipSR-SR single-CUDAGraph)</text>
+        <text x="246" y="295" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Model scale &amp; hidden width D (ZipSR-AdamW single-CUDAGraph)</text>
         <rect x="506.0" y="58.0" width="386.0" height="80.0" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
         <line x1="506.0" y1="114.7" x2="892.0" y2="114.7" stroke="var(--color-border)" stroke-width="0.8"/>
         <text x="498.0" y="117.9" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="end">0.90×</text>
@@ -812,16 +812,16 @@ Three sharp findings emerge from the live B200 receipt:
         <text x="858.2" y="178.6" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">8.39</text>
         <text x="843.8" y="264" fill="var(--color-text)" font-family="var(--font-mono)" font-size="9.0" font-weight="600" text-anchor="middle">1.0B</text>
         <text x="843.8" y="276" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">5.80 ms</text>
-        <text x="699" y="295" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Model scale · B200 standalone ZipSR-SR median (ms)</text>
+        <text x="699" y="295" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">Model scale · B200 standalone ZipSR-AdamW (SR) median (ms)</text>
         <line x1="58" y1="314" x2="892" y2="314" stroke="var(--color-border)" stroke-width="0.8"/>
         <rect x="58" y="325" width="11" height="8" fill="var(--color-ok)"/>
-        <text x="74" y="332" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.4">B200 sm_100a / ZipSR-SR (HW cvt.rs)</text>
-        <rect x="304" y="325" width="11" height="8" fill="var(--color-ink-slate)"/>
-        <text x="320" y="332" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.4">ZipSR-Kahan (deterministic INT8)</text>
-        <polygon points="544,324 549,329 544,334 539,329" fill="var(--color-accent)"/>
-        <text x="555" y="332" fill="var(--color-accent)" font-family="var(--font-mono)" font-size="8.4">RTX 5070 Ti sm_120a (D=768)</text>
-        <circle cx="744" cy="329" r="4" fill="var(--color-fail)"/>
-        <text x="754" y="332" fill="var(--color-fail)" font-family="var(--font-mono)" font-size="8.4">BF16 faster (&lt;1.00×)</text>
+        <text x="74" y="332" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.1">B200 sm_100a / ZipSR-AdamW (SR, cvt.rs)</text>
+        <rect x="308" y="325" width="11" height="8" fill="var(--color-ink-slate)"/>
+        <text x="324" y="332" fill="var(--color-ink-slate)" font-family="var(--font-mono)" font-size="8.1">ZipSR-AdamW (Kahan, INT8)</text>
+        <polygon points="502,324 507,329 502,334 497,329" fill="var(--color-accent)"/>
+        <text x="513" y="332" fill="var(--color-accent)" font-family="var(--font-mono)" font-size="8.1">RTX 5070 Ti sm_120a (D=768)</text>
+        <circle cx="702" cy="329" r="4" fill="var(--color-fail)"/>
+        <text x="712" y="332" fill="var(--color-fail)" font-family="var(--font-mono)" font-size="8.1">BF16 faster (&lt;1.00×)</text>
       </svg>
     </div>
   </div>
@@ -964,7 +964,7 @@ Three sharp findings emerge from the live B200 receipt:
 <table class="data-table">
   <thead>
     <tr>
-      <th>GPU / Target<br><span class="th-unit"><code>ZipSR-SR</code> single-graph</span></th>
+      <th>GPU / Target<br><span class="th-unit"><code>ZipSR-AdamW (SR)</code></span></th>
       <th>Scale &amp; Geometry<br><span class="th-unit"><code>L</code>, <code>D</code>, <code>BS</code> &middot; MXFP8 blocks</span></th>
       <th class="num"><code>BF16</code> Step<br><span class="th-unit">ms (tok/s)</span></th>
       <th class="num"><code>MXFP8-Hybrid</code><br><span class="th-unit">ms (tok/s)</span></th>
@@ -1069,7 +1069,7 @@ Because we are sharing this scaling draft early for feedback from **A2O Labs**, 
 
 ### 5.1 Clean `use_cautious=False` Control Arm at `355M` <span class="badge badge-draft">Pending</span>
 
-As documented in [§2](#gpt2-355m-head-to-head), our first `355M` three-arm FineWeb-10B run matched the upstream `a2o-labs/zipsr-adamw` convention (`A1` and `A2` with `use_cautious=True, cautious_2d_only=True`; `A0` as vanilla FP32-master AdamW with `use_cautious=False`). Whilst `A2 − A1` (`−0.0101` nats exact FP32 val) already cleanly isolates deterministic INT8 Kahan against stochastic rounding, isolating **4-bit state quantisation alone** from **Cautious-2D masking** at `355M` requires adding a fourth matched control arm (`ZipSR-SR` / `ZipSR-Kahan` with `use_cautious=False`, or `FP32 AdamW + Cautious-2D`, on identical `seed = 42` and FineWeb-10B shards).
+As documented in [§2](#gpt2-355m-head-to-head), our first `355M` three-arm FineWeb-10B run matched the upstream `a2o-labs/zipsr-adamw` convention (`A1` and `A2` with `use_cautious=True, cautious_2d_only=True`; `A0` as vanilla FP32-master AdamW with `use_cautious=False`). Whilst `A2 − A1` (`−0.0101` nats exact FP32 val) already cleanly isolates deterministic INT8 Kahan against stochastic rounding, isolating **4-bit state quantisation alone** from **Cautious-2D masking** at `355M` requires adding a fourth matched control arm (`ZipSR-AdamW (SR)` / `ZipSR-AdamW (Kahan)` with `use_cautious=False`, or `FP32 AdamW + Cautious-2D`, on identical `seed = 42` and FineWeb-10B shards).
 
 ### 5.2 Deeper `774M` & `1.0B` FineWeb-10B Training + Downstream WikiText-103 / LAMBADA Evals <span class="badge badge-draft">Pending</span>
 
