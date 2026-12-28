@@ -6,9 +6,22 @@
 - Website: {{ .Site.BaseURL }}
 - Source code: {{ .Site.Params.githubRepo }}
 - Reproducible experiments: https://github.com/ologan/sleek-experiments
-- Install: `pip install ologan-sleek` (add `[compile]` for CPU AOT CuTe DSL compilation, `[all]` for Modal B200/B300 `.so` runs)
-- Agent Skills: `sleek skills install` (bundles `sleek-kernels` and `sleek-autograd-runtime`)
+- Install: `pip install ologan-sleek` (includes CuTe DSL 4.9.0 AOT stack & `sleek-ptx`; add `[remote]` for Modal B200/B300 `.so` runs; or `pip install sleek-ptx` standalone)
+- Agent Quickstart Skill (paste to any coding agent): {{ "skill.md" | absURL }}
+- Agent Skills Directory: {{ "docs/skills/" | absURL }} (`npx skills add ologan/sleek` or `sleek skills install --all`)
 - Snapshot: `v{{ $f.version }}` (`{{ $f.git_sha }}`), `import sleek` {{ $f.import_sleek_ms_str }} vs. `import torch` {{ $f.import_torch_ms_str }}, {{ $f.bundled_dsl_records }} bundled verification records & locks.
+
+## Agent Skills (Raw Markdown)
+
+{{- $skillsData := hugo.Data.skills -}}
+{{- if not $skillsData -}}
+  {{- with os.ReadFile "data/skills.json" -}}
+    {{- $skillsData = . | transform.Unmarshal -}}
+  {{- end -}}
+{{- end -}}
+{{- range $skillsData.skills }}
+- [{{ .name }}]({{ .short_url }}): {{ .summary }}
+{{- end }}
 
 ## Core Pages
 

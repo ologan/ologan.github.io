@@ -1,0 +1,73 @@
+{{- $data := hugo.Data.skills -}}
+{{- if not $data -}}
+  {{- with os.ReadFile "data/skills.json" -}}
+    {{- $data = . | transform.Unmarshal -}}
+  {{- end -}}
+{{- end -}}
+<div class="skills-hero-box" role="region" aria-label="Paste quickstart skill to a coding agent">
+  <div class="skills-hero-head">
+    <span class="skill-badge">Recommended starting point</span>
+    <span class="skills-hero-meta">{{ $data.count }} skills &middot; auto-synced from <code>ologan/sleek</code></span>
+  </div>
+  <p class="skills-hero-lead">Paste this prompt into Claude Code, Codex, Cursor, or Antigravity. The agent inspects your OS and GPU first, asks before creating an isolated virtual environment or installing packages, and runs a tailored 60-second demonstration.</p>
+  <div class="skill-copy-bar">
+    <code id="skills-canonical-prompt">{{ $data.canonical_prompt }}</code>
+    <button type="button" class="copy-btn" data-copy-target="skills-canonical-prompt" aria-label="Copy coding agent quickstart prompt">
+      {{- partial "icon.html" "copy" -}}
+      {{- partial "icon.html" "check" -}}
+      <span class="copy-label">Copy prompt</span>
+    </button>
+  </div>
+  <div class="skills-hero-urls">
+    <div class="skill-url-chip">
+      <span class="skill-url-label">Short URL</span>
+      <code id="skills-short-url">{{ $data.canonical_url }}</code>
+      <button type="button" class="copy-btn copy-btn-mini" data-copy-target="skills-short-url" aria-label="Copy short quickstart URL">
+        {{- partial "icon.html" "copy" -}}
+        {{- partial "icon.html" "check" -}}
+        <span class="copy-label">Copy</span>
+      </button>
+    </div>
+    <div class="skill-url-chip">
+      <span class="skill-url-label">GitHub raw</span>
+      <code id="skills-gh-url">{{ $data.github_quickstart_url }}</code>
+      <button type="button" class="copy-btn copy-btn-mini" data-copy-target="skills-gh-url" aria-label="Copy GitHub raw URL">
+        {{- partial "icon.html" "copy" -}}
+        {{- partial "icon.html" "check" -}}
+        <span class="copy-label">Copy</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="skills-grid">
+{{- range $idx, $sk := $data.skills -}}
+  <article class="skill-card" id="{{ $sk.name }}">
+    <div class="skill-card-head">
+      <div>
+        <h3 class="skill-card-title"><code>{{ $sk.name }}</code></h3>
+        <div class="skill-card-sub">{{ $sk.title }}</div>
+      </div>
+      <span class="skill-badge">{{ $sk.badge }}</span>
+    </div>
+    <p class="skill-card-summary">{{ $sk.summary }}</p>
+    <div class="skill-copy-row">
+      <code id="skill-url-{{ $idx }}" class="skill-copy-code">{{ $sk.short_url }}</code>
+      <button type="button" class="copy-btn copy-btn-mini" data-copy-target="skill-url-{{ $idx }}" aria-label="Copy URL for {{ $sk.name }}">
+        {{- partial "icon.html" "copy" -}}
+        {{- partial "icon.html" "check" -}}
+        <span class="copy-label">Copy URL</span>
+      </button>
+    </div>
+    <div class="skill-card-links">
+      <a href="{{ $sk.short_url | replaceRE "^https://ologan\\.com" "" }}">View raw Markdown</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="{{ $sk.github_raw_url }}" target="_blank" rel="noopener noreferrer">GitHub raw {{ partial "icon.html" "external" }}</a>
+      {{- range $sk.companions -}}
+      <span aria-hidden="true">&middot;</span>
+      <a href="{{ .url | replaceRE "^https://ologan\\.com" "" }}">{{ .rel }}</a>
+      {{- end -}}
+    </div>
+  </article>
+{{- end -}}
+</div>

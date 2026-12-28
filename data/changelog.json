@@ -1,9 +1,84 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.2.1",
-  "release_count": 7,
+  "latest_version": "0.2.2",
+  "release_count": 8,
   "releases": [
+    {
+      "version": "0.2.2",
+      "tag": "v0.2.2",
+      "has_github_release": true,
+      "date": "2026-12-27",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Unified <strong>47 hand-written Pure-PTX kernel emitter files (<code>193</code> <code>.visible .entry</code> kernels, <code>~86.2k</code> LOC)</strong> across <code>autograd/</code>, <code>algorithms/</code>, <code>models/</code>, <code>paged_kv/</code>, <code>quant/</code>, <code>ssm/</code>, <code>mla/</code>, <code>blockwise_fp8/</code>, <code>splitk/</code>, <code>tma_reduce/</code>, and <code>dsl/_device/</code> onto unpatched NVIDIA CuTe DSL (<code>nvidia-cutlass-dsl[cu13]==4.9.0</code> + <code>apache-tvm-ffi==0.1.14.post1</code>, now core dependencies of <code>ologan-sleek</code>; empty <code>compile</code>/<code>dsl</code> extras preserved for backwards compatibility)."
+                },
+                {
+                  "html": "Added Layer-2 AOT compiler and runtime (<code>sleek._aot</code>: content-SHA256 stat-memoized AST-transitive dependency hashing, zero-alloc TLS C-ABI <code>CuteAotLauncher</code> with unified S1–S5 stream dispatch, target-aware spill-free <code>max_regs</code> fallback, <code>SLEEK_AOT_OFFLINE=1</code> air-gapped execution, and parallel <code>precompile_cute_factories</code> / <code>scripts/warm_aot_cache.py</code> warming <code>1,132/1,132</code> specs with <code>0 B</code> spills)."
+                },
+                {
+                  "html": "Enforced a permanent AST guard (<code>tests/test_package_layers.py::test_no_raw_ptx_entries_outside_allowlist</code>) permitting raw <code>.visible .entry</code> PTX in <strong>exactly 3 hardware/driver files</strong> absent from CuTe 4.9.0 / NVVM (<code>graph/_cond_ptx.py</code>, <code>dist/_ptx.py</code>, <code>remote/_cuda_driver.py</code>)."
+                },
+                {
+                  "html": "Verified <strong><code>1.0461×</code> geomean speedup (<code>-4.40%</code> average latency)</strong> across 140 cold-L2 Blackwell micro-benchmarks vs. pre-refactor Pure-PTX (<code>fp8_attn_sm12x</code> <code>1.89×</code>, <code>top_k_p</code> <code>3.82×</code>, <code>gated_ema_scan_fwd</code> <code>2.93×</code>, <code>gdn_fwd</code>/<code>gdp_fwd</code> <code>1.23×–1.25×</code>, <code>paged_kv_decode</code> <code>1.18×</code>, <code>nvfp4</code>/<code>mxfp8</code> GEMM <code>+6.4%–+6.6%</code>)."
+                }
+              ],
+              "html": "<strong>Unified CuTe DSL 4.9.0 Kernel Architecture &amp; Layer-2 AOT Compiler (<code>sleek._aot</code>, all 47 kernel modules):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added layered hybrid <code>BlockScaled</code> descriptor, <code>QuantPolicy</code>, and layout algebra (<code>cutlass_128x4</code>, <code>sm103_8x4x4</code>, <code>flat_2d</code>) across Layer-0 <code>sleek.dsl._core.blockscaled</code>, graph/oracle IR, and Layer-2/3 CuTe AOT kernels (<code>BlockScaledTensor</code>, <code>quantize_blockscaled</code>, <code>NVFP4_RNE</code> + <code>norm_const</code>, <code>MXFP8</code>, <code>MXFP4</code>, <code>FP8_BLOCK128</code>), unifying <code>sleek.quant</code>, <code>sleek.blockwise_fp8</code>, <code>sleek.splitk</code>, and <code>sleek.autograd</code> NVFP4/FP8 quantization with <code>0 B</code> spills across Blackwell targets."
+                }
+              ],
+              "html": "<strong>CuTe-4.9-Aligned Declarative <code>BlockScaled</code> Architecture (<code>sleek.dsl.BlockScaled</code>, <code>sleek.quant._blockscaled</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Exposed <code>compile.min_blocks_per_mp</code> (<code>.minnctapersm</code>) launch-bounds metadata in <code>@kernel</code> / <code>sleek.dsl</code> plan schemas and code emission (<code>0/376</code> catalog lock churn)."
+                },
+                {
+                  "html": "Upgraded <code>sleek.models.layers.linear_bf16</code> to auto-dispatch <code>M &gt;= 8, N &gt;= 512, K &gt;= 64</code> to Blackwell Split-K Tensor-Core <code>sleek.splitk.splitk_bf16_gemm(mode=&quot;deterministic&quot;)</code> (with optional <code>workspace</code> for zero-alloc <code>CUDAGraph</code> capture, delivering <code>+79%</code> BF16 batched throughput at <code>B = 16..64</code> while keeping hosted <code>bf16_gemm</code> for compute-bound large-M prefill)."
+                },
+                {
+                  "html": "Upgraded <code>sleek.quant.nvfp4_modelopt_linear</code> with format-aware <code>M = 5..8</code> (<code>N &gt;= 256, K &gt;= 256</code>) Split-K Tensor-Core dispatch (<code>1.10×–2.06×</code> faster than SIMT GEMV, preserving explicit <code>split_k=1</code> for 0-bit exact SMEM GEMV parity)."
+                },
+                {
+                  "html": "Added <code>type(t) is _SleekTensor</code> fast paths across <code>sleek._tensor_checks</code> reducing per-op Python dispatch overhead on native Sleek tensors."
+                },
+                {
+                  "html": "Upgraded C5 verification baselines (<code>baselines/sm_120a/</code>, <code>scripts/check_baselines.py</code>) with fail-closed <code>ptxas</code>-toolchain-aware matching and refreshed all 15 <code>tile_schedule=&quot;clc&quot;</code> <code>sm_120a</code> baselines against real RTX 5070 Ti GPU float64 oracles on CUDA 13.5 (<code>375/375</code> <code>sm_120a</code> C5 baselines green, <code>0</code> drifted)."
+                }
+              ],
+              "html": "<strong>Blackwell Launch-Bounds, Split-K Linear Dispatch, &amp; Toolchain-Aware C5 Baselines (<code>sleek.dsl</code>, <code>sleek.models</code>, <code>sleek.quant</code>, <code>baselines/</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [],
+              "html": "<strong>Core Dependencies &amp; Packaging:</strong> Promoted <code>nvidia-cutlass-dsl[cu13]==4.9.0</code> and <code>apache-tvm-ffi==0.1.14.post1</code> into core <code>[project].dependencies</code> in <code>pyproject.toml</code>; updated <code>README.md</code>, <code>docs/ARCHITECTURE.md</code>, <code>docs/api-v1.md</code>, <code>docs/GUARANTEES.md</code>, <code>docs/dsl/FIELD_CLASSES.md</code>, and bundled <code>.agents/skills/sleek-kernels/SKILL.md</code>."
+            },
+            {
+              "children": [],
+              "html": "<strong>Modularity &amp; Clean-Room Hygiene:</strong> Modularised <code>sleek.mla</code>, <code>sleek.blockwise_fp8</code>, <code>sleek.splitk</code>, and <code>sleek.tma_reduce</code> into focused packages (<code>__init__.py</code> + <code>_cute.py</code>), retired legacy <code>*_ptx</code> internal modules and exports, and kept core Sleek strictly general-purpose primitives."
+            }
+          ],
+          "slug": "changed"
+        }
+      ],
+      "item_count": 5
+    },
     {
       "version": "0.2.1",
       "tag": "v0.2.1",
@@ -109,7 +184,7 @@
     {
       "version": "0.2.0",
       "tag": "v0.2.0",
-      "has_github_release": true,
+      "has_github_release": false,
       "date": "2026-12-22",
       "unreleased": false,
       "sections": [

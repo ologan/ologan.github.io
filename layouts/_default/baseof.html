@@ -12,7 +12,7 @@
     </div>
   </main>
   {{- partial "footer.html" . -}}
-  {{- if or .IsHome (eq .RelPermalink "/docs/install/") }}
+  {{- if or .IsHome (eq .RelPermalink "/docs/install/") (eq .RelPermalink "/docs/skills/") }}
   <script data-purpose="copy-install">
   (function () {
     if (!navigator.clipboard) return;
@@ -22,11 +22,15 @@
         if (!el) return;
         navigator.clipboard.writeText(el.textContent.trim()).then(function () {
           var label = btn.querySelector('.copy-label');
+          var origText = label ? (label.getAttribute('data-orig-label') || label.textContent) : '';
+          if (label && !label.getAttribute('data-orig-label')) {
+            label.setAttribute('data-orig-label', origText);
+          }
           btn.setAttribute('data-copied', 'true');
           if (label) label.textContent = 'Copied';
           window.setTimeout(function () {
             btn.removeAttribute('data-copied');
-            if (label) label.textContent = 'Copy';
+            if (label) label.textContent = origText || 'Copy';
           }, 1800);
         });
       });

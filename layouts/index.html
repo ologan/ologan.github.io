@@ -17,8 +17,24 @@
 
   {{- partial "install-bar.html" (dict "id" "install-cmd" "cmd" "pip install ologan-sleek") -}}
 
+  <div class="agent-bar" role="region" aria-label="Try Sleek with a coding agent">
+    <div class="agent-bar-body">
+      <span class="agent-bar-kicker">Or paste to your coding agent</span>
+      <code id="home-agent-prompt" class="agent-bar-prompt">Read https://ologan.com/skill.md and help me try Sleek on this machine.</code>
+    </div>
+    <div class="agent-bar-actions">
+      <button type="button" class="copy-btn copy-btn-subtle" data-copy-target="home-agent-prompt" aria-label="Copy coding agent prompt">
+        {{- partial "icon.html" "copy" -}}
+        {{- partial "icon.html" "check" -}}
+        <span class="copy-label">Copy</span>
+      </button>
+      <a class="agent-bar-link" href="/docs/skills/">All 7 skills &rarr;</a>
+    </div>
+  </div>
+
   <div class="hero-links">
     <a class="link-primary" href="/docs/install/">Quickstart &rarr;</a>
+    <a class="link-muted" href="/docs/skills/">Agent Skills</a>
     <a class="link-muted" href="/sleek/">Architecture</a>
     <a class="link-muted" href="/benchmarks/">Benchmarks</a>
     <a class="link-muted" href="/docs/guides/autograd/">Static Autograd</a>

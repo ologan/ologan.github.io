@@ -43,8 +43,8 @@ Install prebuilt wheels below, or build from source ([Building from source](#bui
 |---|---|
 | {{< zone "cpu" "Local CPU" >}}<br>Use CPU tools (PTX checks, host tensors, flat tensor files, memory plans) | Linux on `x86_64` or `aarch64` with glibc 2.28 or later.<br>CPython 3.11 or later. |
 | {{< zone "gpu" "Local GPU" >}}<br>Place tensors on a GPU and launch kernels | An NVIDIA GPU and its driver (`libcuda.so.1`);<br>no CUDA toolkit. |
-| {{< zone "cpu" "Local CPU (AOT)" >}}<br>Compile portable `.so` kernels | The `[compile]` extra (below), which installs the pinned CuTe DSL + CUDA 13 toolchain.<br>Compiles offline on CPU; running locally on a GPU requires a CUDA 13-capable driver. |
-| {{< zone "remote" "Remote · Modal GPU" >}}<br>Run on rented B200 / B300 | The `[all]` (or `[remote]`) extra + `modal setup`. Ships only your local `.so` bundle with a hard USD cap. |
+| {{< zone "cpu" "Local CPU (AOT)" >}}<br>Compile portable `.so` kernels | Included out of the box with `ologan-sleek` (bundles pinned CuTe DSL `4.9.0`).<br>Compiles offline on CPU; running locally on a GPU requires a CUDA 13-capable driver. |
+| {{< zone "remote" "Remote · Modal GPU" >}}<br>Run on rented B200 / B300 | The `[remote]` (or `[all]`) extra + `modal setup`. Ships only your local `.so` bundle with a hard USD cap. |
 
 The kernels target NVIDIA Blackwell: Blackwell GeForce cards ({{< term "sm_120a" >}}), B200 ({{< term "sm_100f" >}} / {{< term "sm_100a" >}}), and B300
 ({{< term "sm_100f" >}} zero-recompile or native {{< term "sm_103f" >}}). The {{< term "ptx" >}} checks read PTX from any architecture.
@@ -56,14 +56,14 @@ Install from PyPI on any Linux `x86_64` or `aarch64` machine (Python 3.11+):
 {{< install-bar id="install-cmd-docs" >}}
 
 ```bash
-# Base wheel: runtime + sleek-ptx + CLI (no GPU, no CUDA toolkit, no PyTorch)
+# Full stack: runtime + CuTe DSL 4.9.0 AOT compiler + sleek-ptx + CLI (no GPU or PyTorch required)
 pip install ologan-sleek
 
-# Add CuTe DSL kernel compiler (CPU AOT compilation for sm_120a / sm_100f / sm_103f)
-pip install "ologan-sleek[compile]"
+# Add Modal SDK for penny-scale remote B200 / B300 .so runs
+pip install "ologan-sleek[remote]"
 
-# Add CuTe DSL + Modal SDK for penny-scale remote B200 / B300 .so runs
-pip install "ologan-sleek[all]"
+# Or install the standalone 82 KB stdlib static PTX verifier & MCP server on any OS
+pip install sleek-ptx
 ```
 
 Verify from the command line without touching a GPU:
@@ -75,9 +75,17 @@ sleek explain bf16_gemm --target sm_100f
 sleek audit path/to/kernel.ptx --target sm_100f
 ```
 
-## Agent Skills
+## Agent Skills (Try Sleek with a Coding Agent)
 
-`ologan-sleek` bundles two Agent Skills (`sleek-kernels` and `sleek-autograd-runtime`) version-locked to your installed wheel:
+Paste [`https://ologan.com/skill.md`](/skill.md) into Claude Code, Codex, Cursor, or Antigravity to let your agent
+detect your OS and GPU, ask before installing into an isolated virtual environment, and run a tailored 60-second
+demonstration:
+
+{{< install-bar id="install-agent-cmd" cmd="npx skills add ologan/sleek" >}}
+
+`ologan-sleek` also bundles all **7 Agent Skills** (`sleek-quickstart`, `sleek-ptx`, `sleek-kernels`,
+`sleek-autograd-runtime`, `sleek-perf-profiling`, `sleek-modal-preflight`, and `sleek-adversarial-review`)
+version-locked inside the wheel:
 
 ```bash
 sleek skills install             # installs into .agents/skills/ (default)
@@ -86,7 +94,7 @@ sleek skills install --all       # installs into both .agents/skills/ and .claud
 sleek skills install --global    # installs into user home (~/.agents/skills/ or ~/.claude/skills/)
 ```
 
-You can also install them directly from GitHub via `npx skills add ologan/sleek`.
+Browse all seven raw URLs and companion references on the [Agent Skills directory](/docs/skills/).
 
 Or build wheels locally (see [Building wheels](/docs/building-wheels/)) and install from `dist/`:
 

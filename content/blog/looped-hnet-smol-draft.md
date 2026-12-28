@@ -1,197 +1,529 @@
 ---
-title: "Looped H-Net Smol: 2D Adaptive Byte-Level Compute on Blackwell (Working Draft)"
+title: "Looped H-Net Smol: 2-D Adaptive Byte-Level Compute on Blackwell (v3 Strictly Causal Draft)"
 slug: "looped-hnet-smol-draft"
-date: 2026-12-22T23:30:00+01:00
+date: 2026-12-23T19:05:00+01:00
 draft: false
 unlisted: true
 build:
   list: never
   render: always
-description: "Early empirical study uniting H-Net Dynamic Chunking (spatial byte compression) with a weight-tied Looped SmolLM3 core (recurrent depth) on zero-PyTorch NVIDIA Blackwell — 80+ runs, three sharp failure modes, three optimisation reversals, and 14/14 bit-exact three-card decode parity across RTX 5070 Ti, B200, and B300."
+description: "Strictly causal v3 empirical study uniting H-Net Dynamic Chunking (spatial byte compression) with a weight-tied Looped SmolLM3 core (recurrent depth) on zero-PyTorch NVIDIA Blackwell — transparent v1/v2 causality erratum, 1.65x RTX 5070 Ti & 1.24x B200 kernel optimization ladder, 3-seed rtx_20m wins, full 5 MB enwik8, byte-matched OOD depth contrast, and 200M-byte 60M B200 scaling diagnosing H-Net's Residual-Bypass Trap."
 displayTags: ["blackwell", "hnet", "looped-transformers", "byte-level", "cuda-graphs", "modal"]
 ---
-**What happens when you put a weight-tied Looped Transformer inside a tokeniser-free Hierarchical Network (H-Net)? You get a 2-D adaptive compute plane over raw UTF-8 bytes — spatial dynamic chunking along the sequence axis, and recurrent deliberation along the depth axis. Putting the idea through 80+ controlled runs on real prose, code, Wikipedia, perturbations, and algorithmic tasks exposed both genuine wins and three sharp mechanistic failure modes that we did not expect.**
+**What happens when you nest a weight-tied Looped Transformer inside a tokeniser-free Hierarchical Network (H-Net) — and then enforce a bit-exact `0.000e+00` causality audit at 200M-byte B200 scale? Weight-tied looping delivers `2.4×–2.8×` parameter compression (`-1.0 GiB` VRAM, `0.00%` overflow) for free, beating `26.2M` `V=16,384` BPE at `28.7M` bytes (`1.9510` vs. `1.9715 BPB`), crushing character perturbations (`-0.721 BPB`), and winning byte-matched algorithmic OOD (`9.7%` vs. `6.4%` EM). Yet at `200M` bytes on NVIDIA B200, BOTH dense and looped H-Nets trail BPE (`1.62` vs. `1.28 BPB`) with flat `r_test = 1..12` — isolating H-Net's 4+4 outer Mamba-2 residual skip (`core/total = 1.4%–2.5%`) as the structural bottleneck limiting both core capacity and recurrent depth.**
 
-This working draft summarises our first full experimental pass on **Looped H-Net Smol**, built cleanly in zero-PyTorch **Sleek** (`ologan-sleek`, BF16 compute/weights + FP32 master weights/SSM states/router scalars) and verified across a desktop **RTX 5070 Ti** (`sm_120a`), cloud **NVIDIA B200** (`sm_100`), and cloud **NVIDIA B300** (`sm_103`) for **`$0.78`** total Modal spend. Every experiment script, kernel, test, and raw JSON receipt is public in [`ologan/sleek-experiments/looped-hnet-smol`](https://github.com/ologan/sleek-experiments/tree/main/looped-hnet-smol) alongside the full paper-style technical report ([`REPORT.md`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/REPORT.md)).
+This unlisted working draft is our **Round 109 v3 strictly causal consolidation** of **Looped H-Net Smol**, built cleanly in zero-PyTorch **Sleek** (`ologan-sleek`, `SLEEK_DSL_BLOCK=torch`) across desktop **RTX 5070 Ti** (`sm_120a`), cloud **NVIDIA B200** (`sm_100`), and cloud **NVIDIA B300** (`sm_103`). Every table below is generated programmatically from raw JSON receipts via [`render_tables.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/render_tables.py) (`--check` verified), and all code, kernels, tests, and receipts live publicly in [`ologan/sleek-experiments/looped-hnet-smol`](https://github.com/ologan/sleek-experiments/tree/main/looped-hnet-smol) alongside [`REPORT.md`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/REPORT.md).
+
+<div class="callout">
+  <p><strong>Transparent Audit Erratum (Superseding our earlier v1/v2 <code>entropy_coupled</code> claims):</strong> During our pre-publication audit of Rounds 104–107, we caught a <strong>non-causal future-information leak</strong> inside <code>entropy_coupled</code> (v1) and <code>entropy_coupled_v2</code> (v2): both computed chunk length <code>chunk_ends[j] - chunk_starts[j]</code> (and sequence-wide <code>&mu;_b, &sigma;_b</code> in v2), leaking the exact distance to the <em>next</em> byte boundary <code>chunk_ends[j]</code> into positions <code>t &lt; chunk_ends[j]</code>. Because that leak inflated v2's headline numbers (<code>1.8009</code> B200, <code>1.8327</code> <code>enwik8</code>, <code>-0.192 BPB</code> <code>r=1&rarr;4</code>), we quarantined all legacy modes behind <code>allow_noncausal_legacy=True</code>, enforced a bit-exact prefix-perturbation causality gate (<code>max_prefix_diff == 0.000e+00</code>, cross-doc <code>== 0.000e+00</code>) on every run, expanded the corpus to <code>300 MB</code> with LR-matched <code>V=16,384</code> BPE and full <code>5.0 MB</code> <code>enwik8</code> splits, and re-ran the entire campaign below cleanly from scratch.</p>
+</div>
 
 <div class="metrics-strip">
   <div class="metric">
-    <div class="metric-val">-0.063 BPB</div>
-    <div class="metric-label">Iso-FLOP gain over <code>looped_bpe</code><br><code>11.25M</code> params ties <code>20M</code> dense BPE</div>
+    <div class="metric-val">1.65&times; / 1.24&times;</div>
+    <div class="metric-label">Blackwell kernel speedup<br><code>22.13 ms</code> 5070 Ti &middot; <code>27.43 ms</code> B200 <code>BS=16</code></div>
   </div>
   <div class="metric">
-    <div class="metric-val">10&times; fewer</div>
-    <div class="metric-label">Loss spikes <code>&gt; 0.5</code> vs. BPE<br><code>28&ndash;34</code> vs. <code>281&ndash;387</code> &middot; <code>0</code> divergences</div>
+    <div class="metric-val">1.9510 BPB</div>
+    <div class="metric-label">3-seed <code>rtx_20m</code> winner (<code>11.25M</code>)<br>Beats <code>26.2M</code> BPE (<code>1.9715</code>) &middot; ties <code>26.7M</code> H-Net</div>
   </div>
   <div class="metric">
-    <div class="metric-val">-0.113 BPB</div>
-    <div class="metric-label"><code>entropy_coupled</code> gain <code>r=1 &rarr; 4</code><br>Shatters 1-step fixed-point collapse</div>
+    <div class="metric-val">2.78&times; Fewer</div>
+    <div class="metric-label">200M-B B200 param compression<br><code>32.3M</code> ties <code>89.7M</code> H-Net (<code>1.629</code> vs <code>1.623</code>)</div>
   </div>
   <div class="metric">
-    <div class="metric-val">14 / 14</div>
-    <div class="metric-label">3-way bit-exact 2-D byte decode<br>RTX 5070 Ti == B200 == B300 &middot; <code>$0.78</code> cloud</div>
+    <div class="metric-val">0.000e+00</div>
+    <div class="metric-label">Prefix-leak &amp; 3-way parity<br><code>14/14</code> decode &middot; <code>ptxas=0</code> &middot; <code>torch=False</code></div>
   </div>
 </div>
 
 <nav class="callout" aria-label="Article table of contents">
-  <p><strong>Contents</strong> &mdash; architecture, controlled results, honest negative findings, and Blackwell hardware co-design:</p>
+  <p><strong>Contents</strong> &mdash; kernel optimisation ladder, strictly causal depth shootout, 3-seed <code>rtx_20m</code> &amp; full <code>5.0 MB</code> <code>enwik8</code>, byte-matched algorithmic OOD depth contrast, 200M-byte B200 scaling, and 3-way Blackwell systems co-design:</p>
   <ol>
-    <li><a href="#why-2d-adaptive-compute">1. Why 2-D adaptive byte compute (and the Spatial-to-Depth subsidy)</a></li>
-    <li><a href="#main-results">2. Main factorial results: Iso-Param, Iso-FLOP, Iso-Wall-Clock, perturbations &amp; B200 60M</a></li>
-    <li><a href="#negative-results-and-traps">3. Three mechanistic traps we discovered (and one confounder we caught ourselves)</a></li>
-    <li><a href="#three-optimisation-reversals">4. Three architecture &amp; optimisation reversals inside a byte wrapper</a></li>
-    <li><a href="#blackwell-systems-codesign">5. Flat depth-1 <code>IF + WHILE</code> decode, 3-way bit-exactness &amp; 3B VRAM collapse</a></li>
-    <li><a href="#reproduce-and-next">6. Source code, receipts &amp; what we plan to improve next</a></li>
+    <li><a href="#blackwell-opt-ladder">1. Pre-Modal Blackwell optimisation ladder (RTX 5070 Ti &amp; B200 Gate 1)</a></li>
+    <li><a href="#causal-depth-shootout">2. Strictly causal depth shootout &amp; the Residual-Bypass Trap (<code>exp2_v3</code>)</a></li>
+    <li><a href="#rtx-factorial-and-enwik8">3. 3-seed multi-domain factorial (<code>exp1a_v3</code>) &amp; full <code>5.0 MB</code> <code>enwik8</code> (<code>exp1b_v3</code>)</a></li>
+    <li><a href="#algorithmic-ood-v3">4. Byte-matched algorithmic OOD: why skip-free looped BPE scales with <code>r</code> whilst H-Net stays flat</a></li>
+    <li><a href="#b200-200m-crossover">5. 200M-byte B200 scaling (<code>b200_60m</code>): looping is free, but the outer byte skip bottlenecks both H-Nets</a></li>
+    <li><a href="#systems-codesign">6. Flat depth-1 <code>IF + WHILE</code> 3-way bit-exact decode &amp; 3B VRAM collapse</a></li>
+    <li><a href="#source-code-and-receipts">7. Source code, programmatic table verifier &amp; reproduction commands</a></li>
   </ol>
 </nav>
 
 ---
 
-## 1. Why 2-D Adaptive Byte Compute (and the Spatial-to-Depth Subsidy) {#why-2d-adaptive-compute}
+## 1. Pre-Modal Blackwell Optimisation Ladder (RTX 5070 Ti & B200 Gate 1) {#blackwell-opt-ladder}
 
-Tokeniser-free byte models (such as Cartesia's **H-Net**) remove vocabulary brittleness — typo fragmentation, casing blowups, whitespace sensitivity, and non-ASCII UTF-8 bloat — by letting a Mamba-2 byte encoder and differentiable cosine-similarity boundary router compress predictable byte spans into coarser chunks before attention. Meanwhile, weight-tied **Looped Transformers** (Ouro, Huginn, LoopFormer) decouple effective reasoning depth from unique parameter count and KV-cache size.
+Before running any long cloud training, `nsys` and `ncu` profiling identified every major bottleneck in the byte-level Mamba-2 + Looped SmolLM3 graph. We fixed them as generic Blackwell primitives in core **Sleek** (`dev`) and vectorized PDL Mamba-2 v3 ops in `hnet-repro/`:
 
-Nesting a weight-tied **SmolLM3 `3:1 RoPE:NoPE` GQA** core (`L_core = 4` layers iterated `r` times) inside 1-stage (`m4 - Core(×r) - m4`) or 2-stage (`m4 - [m1 - Core(×r) - m1] - m4`) H-Net byte stages creates a direct computational trade: because 1-stage H-Net compresses raw UTF-8 by roughly `6×` (`2×` coarser than BPE's `2.84–3.18` bytes/token) and 2-stage H-Net by roughly `9×`, the spatial compression **subsidises 50%–100% deeper effective recurrent layers** at matched theoretical FLOPs/byte while using **38%–64% fewer unique parameters**.
+- **Coalesced Split-T fused `causal_conv1d`** (`7.92×–11.32×`, `700.9–750.7 GB/s`, clearing Round 107's `85.5%` L2-bound `dw` bottleneck)
+- **Warp-per-row SM-scaled `rmsnorm` + PDL** (`3.64×–9.33×`, `822.5 GB/s`) and **2-launch fused PDL MT grad-clip** (`4.40×`, `751.3 GB/s`, down from `~285` launches)
+- **Zero-copy `reshape` / `stop_gradient`** (`-201` to `-242` graph nodes), **`act_grad_dtype="bfloat16"`**, and safe native-PDL edges (`547–591` edges)
+- **`m_cap_ratio = 1.25`** static chunk headroom (`t_pad = ceil(T/128)*128` attention backward scratch fix verified on `T=432` and `T=576`) and **`sm_100f` 2-CTA `tcgen05` MXFP8 byte projections** (`0`-bit graph parity).
 
-Every language modelling run trains and evaluates strictly on **328 MB of leak-free, document-disjoint real-world UTF-8 corpora** (`0` SHA-256 overlaps across splits; zero synthetic LM text): **FineWeb-10B** prose (`60M / 6.1M` B), **Nemotron Code v2** across 8 languages (`60M / 6.0M` B), canonical Mahoney/Hutter **`enwik8`** (`90M / 5M / 5M` B), a balanced `40/40/20` multi-domain `mixed` corpus (`100M / 10M` B), Cartesia Part 2 real-validation perturbations (`1.19×–1.86×` BPE fragmentation), and four programmatic ID/OOD byte-level algorithmic tasks (`carry_add`, `bracket_depth`, `var_bind`, `char_count`). All BPE losses are converted to exact byte-normalised **Bits Per Byte (BPB)**.
-
----
-
-## 2. Main Factorial Results: Iso-Param, Iso-FLOP, Iso-Wall-Clock & B200 60M {#main-results}
-
-### 2.1 Multi-Domain 2×2 Factorial on RTX 5070 Ti (`2,000` Steps, 2 Seeds)
-
-Every run executes inside a single captured BF16 `CUDAGraph` with `doc_id` intra-document causal packing (`16.38M` raw bytes/run for byte/H-Net; `18.27M` raw bytes/run for BPE; raw receipts in [`exp1a_factorial.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1a_factorial.json)):
-
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Budget</th><th>Variant</th><th>Params</th><th>Eff. L</th><th>MFLOP/B</th><th>ms/step</th><th>Spikes (&gt;0.5)</th><th><code>mixed_val</code> BPB</th><th>FineWeb</th><th>Code</th><th>enwik8</th><th>Casing BPB</th></tr>
-</thead>
-<tbody>
-<tr><td><strong>Iso-Param</strong></td><td><code>bpe_smol</code></td><td>19.93M</td><td>8</td><td>45.40</td><td>16.14</td><td>363 / 340</td><td>2.0686 &plusmn; 0.0212</td><td>2.4525</td><td><strong>1.7870</strong></td><td>2.2037</td><td>5.8862</td></tr>
-<tr><td><strong>Iso-Param</strong></td><td><code>looped_bpe_smol</code></td><td>20.06M</td><td>24</td><td>123.18</td><td>36.93</td><td>387 / 39*</td><td>2.6223 &plusmn; 0.7298*</td><td>2.9112</td><td>2.5787</td><td>2.7910</td><td>6.0677</td></tr>
-<tr><td><strong>Iso-Param</strong></td><td><code>hnet1_smol</code></td><td>19.78M</td><td>8</td><td>39.59</td><td>27.85</td><td>32 / 30</td><td>2.0691 &plusmn; 0.0012</td><td>2.3826</td><td>1.8338</td><td>2.1733</td><td>5.3990</td></tr>
-<tr><td><strong>Iso-Param</strong></td><td><code>hnet2_smol</code></td><td>20.00M</td><td>8</td><td>35.41</td><td>28.78</td><td>32 / 34</td><td><strong>2.0612 &plusmn; 0.0060</strong></td><td>2.3805</td><td>1.8222</td><td><strong>2.1690</strong></td><td><strong>5.3113</strong></td></tr>
-<tr><td><strong>Iso-Param</strong></td><td><code>looped_hnet1_smol</code></td><td>19.90M</td><td>24</td><td>72.84</td><td>40.12</td><td>29 / 32</td><td>2.0876 &plusmn; 0.0056</td><td>2.3970</td><td>1.8538</td><td>2.1928</td><td>5.3583</td></tr>
-<tr><td><strong>Iso-Param</strong></td><td><code>looped_hnet2_smol</code></td><td>19.73M</td><td>24</td><td>65.96</td><td>41.01</td><td>31 / 32</td><td>2.0649 &plusmn; 0.0001</td><td><strong>2.3777</strong></td><td>1.8318</td><td>2.1710</td><td>5.3297</td></tr>
-<tr><td><strong>Iso-FLOP</strong></td><td><code>looped_bpe_smol</code></td><td>11.02M</td><td>8</td><td>45.40</td><td>18.88</td><td>325 / 281</td><td>2.1349 &plusmn; 0.0295</td><td>2.5142</td><td>1.8782</td><td>2.2748</td><td>5.9463</td></tr>
-<tr><td><strong>Iso-FLOP</strong></td><td><code>hnet1_smol</code></td><td>26.73M</td><td>12</td><td>46.89</td><td>33.12</td><td>30 / 33</td><td><strong>2.0592 &plusmn; 0.0065</strong></td><td><strong>2.3714</strong></td><td>1.8284</td><td><strong>2.1640</strong></td><td>5.3948</td></tr>
-<tr><td><strong>Iso-FLOP</strong></td><td><code>hnet2_smol</code></td><td>35.48M</td><td>16</td><td>46.03</td><td>37.45</td><td>31 / 31</td><td>2.0619 &plusmn; 0.0028</td><td>2.3758</td><td>1.8262</td><td>2.1660</td><td>5.4064</td></tr>
-<tr><td><strong>Iso-FLOP</strong></td><td><code>looped_hnet1_smol</code></td><td>11.25M</td><td>12</td><td>46.89</td><td>34.22</td><td>29 / 28</td><td>2.0724 &plusmn; 0.0149</td><td>2.3860</td><td>1.8425</td><td>2.1717</td><td>5.4671</td></tr>
-<tr><td><strong>Iso-FLOP</strong></td><td><code>looped_hnet2_smol</code></td><td>12.26M</td><td>16</td><td>46.03</td><td>37.63</td><td>29 / 31</td><td>2.0817 &plusmn; 0.0102</td><td>2.3946</td><td>1.8462</td><td>2.1830</td><td>5.4087</td></tr>
-</tbody>
-</table>
-</div>
-
-*\*`looped_bpe_smol` Iso-Param showed severe seed instability: seed 0 reached `1.8925` BPB (at `2.7×` higher FLOP/B than `bpe_smol`), whilst seed 1 diverged to `3.3521` BPB. All 16 H-Net and Looped H-Net runs converged cleanly with `28–34` spikes (`10×` fewer than BPE) and `0` divergences.*
-
-- **What worked cleanly:** At matched `approx. 46 MFLOP/B`, `11.25M` `looped_hnet1_smol` beats `11.02M` `looped_bpe_smol` by **`-0.0625 BPB`**, essentially ties `20M` dense `bpe_smol` with **43.5% fewer parameters**, and beats `20M` BPE outright on FineWeb prose (`-0.0665 BPB`), `enwik8` (`-0.0320 BPB`), SpongeBob casing (`-0.419 BPB`), whitespace (`-0.039 BPB`), and multilingual UTF-8 (`-0.097 BPB`). On in-distribution algorithmic tasks (`Exp 1c`), `looped_hnet1_smol` reaches **`100.0%` EM** on `bracket_depth`, **`98.4%` EM / `0.018` BPB** (`4.9×` lower than BPE) on `carry_add` (LoopFormer), and **`76.6%` EM** on `char_count` (`+24.7 pp` over BPE's `51.9%`, where looping BPE alone only reaches `52.7%`).
-- **Two honest caveats:**
-  1. **Iso-Wall-Clock gap:** Sequential Mamba-2 byte stages (`D = 256, L = 1024`) execute at lower hardware arithmetic intensity than dense BPE GEMMs, costing `2.1×` more wall time per step on RTX 5070 Ti (`34.22 ms` vs. `16.14 ms`). At matched `34 s` wall clock (`1,000` steps), `looped_hnet1_smol` sits at `2.4120` BPB while `bpe_smol` has finished `2,000` steps (`2.0474` BPB, seed 0).
-  2. **Clean code, canonical `enwik8`, and OOD algorithms:** On clean unperturbed `nemotron_code_val` and single-domain `enwik8` (`Exp 1b`, `2,500` steps: `bpe_smol` `2.0202`, `looped_bpe_smol` `2.0134` vs. `looped_hnet1_smol` `2.0338`), a corpus-fitted BPE merge table keeps a small edge. On unseen OOD lengths (`Exp 1c`), all five architectures scored `0.0%` EM on `carry_add` and `bracket_depth`; on OOD `var_bind`, dense `hnet1_smol` (`25.0%`) beat fixed-`r` `looped_hnet1_smol` (`14.8%`; both well above BPE's `3.1%`).
-
-### 2.2 Scaled-Up `b200_60m` Iso-FLOP Verification on Modal B200 & B300 (`sm_100f`, `250` Steps)
-
-All six `b200_60m` variants (`113.25–114.25 MFLOP/B`, `0.88%` spread, canonical SmolLM3 `head_dim = 128` GQA `6Q/2KV`) ran inside a single air-gapped B200 container (`78.4 s` worker time, `$0.1964`, `torch_imported = False`, `ptxas_invocations = 0`; [`modal_b200_r104.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b200_r104.json)):
-
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>B200 <code>b200_60m</code> Variant</th><th>Unique Params</th><th>Eff. L</th><th>ms/step</th><th>VRAM (MiB)</th><th>Slab Savings</th><th>Graph Nodes</th><th>Parity</th><th><code>mixed_val</code> BPB</th><th>Code BPB</th></tr>
-</thead>
-<tbody>
-<tr><td><code>bpe_smol</code></td><td>56.64M</td><td>8</td><td>9.47</td><td>1,541.0</td><td>81.2%</td><td>1,086</td><td>0-bit</td><td>2.6859</td><td>2.4675</td></tr>
-<tr><td><code>looped_bpe_smol</code></td><td>31.47M</td><td>8</td><td>13.76</td><td>1,116.5</td><td>82.0%</td><td>1,001</td><td>0-bit</td><td>3.1424</td><td>3.1263</td></tr>
-<tr><td><code>hnet1_smol</code></td><td>89.72M</td><td>12</td><td>21.13</td><td>2,695.3</td><td>85.4%</td><td>2,531</td><td>0-bit</td><td>2.9937</td><td>2.7948</td></tr>
-<tr><td><code>looped_hnet1_smol</code></td><td>32.30M</td><td>12</td><td>24.66</td><td>1,718.6</td><td>85.9%</td><td>2,346</td><td>0-bit</td><td>3.0061</td><td>2.7984</td></tr>
-<tr><td><code>looped_hnet1_smol_ec</code></td><td>32.30M</td><td>12</td><td>24.77</td><td>1,727.7</td><td>85.9%</td><td>2,367</td><td>0-bit</td><td>3.0269</td><td>2.8343</td></tr>
-<tr><td><code>looped_hnet2_smol</code></td><td>36.91M</td><td>16</td><td>28.22</td><td>1,925.5</td><td>86.5%</td><td>3,072</td><td>0-bit</td><td><strong>2.9009</strong></td><td><strong>2.6857</strong></td></tr>
-</tbody>
-</table>
-</div>
-
-At `32–37M` parameters, `looped_hnet2_smol` (`2.9009`) beats `looped_bpe_smol` (`3.1424`) by **`-0.242 BPB`** and beats `89.72M` dense `hnet1_smol` (`2.9937`) by **`-0.093 BPB`** with **58.9% fewer parameters**. At only `250` steps (`2.05M` bytes), dense `bpe_smol` still leads (`2.6859`) because its static merge table is pre-built whilst H-Net routers are still warming up (`F = 0.022–0.041`, `0%` overflow) — matching the early-step trajectory seen before `1,500` steps on RTX 5070 Ti.
-
----
-
-## 3. Three Mechanistic Traps We Discovered (and One Confounder We Caught) {#negative-results-and-traps}
-
-This is where the study became genuinely interesting. Instrumenting per-stage gradient norms, per-step recurrent contraction `||h_k - h_{k-1}||_2`, and fixed-weight test-time sweeps across `r_test ∈ {1, 2, 3, 4, 6, 8, 12}` uncovered **three interacting pathologies**:
-
-1. **Trap 1 — The Residual-Bypass Fixed-Point Trap (`Exp 2, 3e, 4`):** Inside H-Net, the outer Mamba-2 byte skip `W_res x_enc` carries roughly `98%` of gradient norm (`core/total = 1.78%`, `s0_enc/total = 45.4%`). Paired with Huginn `h_pre` input injection, standard fixed-depth looped cores collapse into a **1-step trivial fixed point** (`||h_k - h_{k-1}||_2`: `19,583 → 2,538 → 35.4 → 2.84`). In `Exp 4`, sweeping `r_test` from `1` to `12` leaves validation BPB completely flat: `2.2108 → 2.2108` for Huginn, `2.2180 → 2.2180` for LoopFormer, and `2.1736 → 2.1737` even after WSD `r=2 → 4` elastic training!
-2. **Trap 2 — The Double-Halting Dilemma (`Exp 2`):** Co-training H-Net's spatial router with a learned Ouro depth gate exhibits **bidirectional collapse**:
-   - Weak/zero KL regularisation (`mor_w ∈ {0.0, 0.01}`) collapses 100% to maximum depth **`E[r] = 4.00`**.
-   - Intuitive staged warmup (`500` steps at `r=1`, then enable Ouro) collapses 100% in the **opposite direction** to **`E[r] = 1.00`** (`p_1 = 1.0`, `p_2 = 2.2 × 10^-21`), because the byte decoder is already calibrated to step-1 outputs and starves deeper steps.
-   - Only strong KL regularisation (`mor_w = 0.05`) avoids both attractors (`E[r] = 2.52 / 4`, saving `37%` core compute whilst beating `fixed_r4` at `2.1450` vs. `2.1478`) — and **spontaneously** develops negative spatial-depth correlation (`Spearman(chunk_len, E[r]) = -0.210`) with zero explicit cross-router wiring.
-3. **Breakthrough Fix + Trap 3 (*Spatial-Depth Feedback Drift*, `Exp 2, 4, 5`):** Coupling H-Net's spatial routing signal directly to depth weighting with **0 extra parameters (`entropy_coupled`)** shatters the 1-step fixed-point trap:
-   - On fixed weights and **identical spatial chunks** (`Exp 4`), test-time BPB drops monotonically by **`-0.1131 BPB`** from `r=1` (`2.2354`) → `r=2` (`2.2247`) → `r=3` (`2.1887`) → `r=4` (**`2.1223`**), winning every domain (`FineWeb 2.4001`, `Code 1.8986`, `enwik8 2.2322`) and producing crisp 2-D compute maps (verbatim from [`exp5_mechanistic.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp5_mechanistic.json)):
-   ```text
-   C++ (Spearman = -0.952):
-   #|[r=3.6]include|[r=1.6] |[r=3.6]<io|[r=3.1]st|[r=3.0]re|[r=3.4]a|[r=3.2]m>\n#include|[r=1.8] |[r=3.6]<vec|[r=2.8]to|[r=3.4]r>
-
-   Carry Addition (Spearman = -0.947):
-   955969+949798|[r=1.8]=|[r=3.6]1|[r=3.5]905767|[r=2.0]\n8|[r=3.4]1|[r=3.6]26+6060|[r=1.6]=|[r=3.6]1|[r=3.6]4186|[r=2.2]
-   ```
-   - **Honest confounder we caught in our own diagnostics:** Because `entropy_coupled` differentiates through the spatial router probability `P_j`, LM gradients pull the spatial router upward from `target_ratio = 6.0` (`F = 0.167`) to **`F = 0.2989`** (`91.9%` `M_cap` overflow) — gaming extra main-core chunks alongside deeper recurrence. Furthermore, rescaling `k/(r-1)` at `r_test > r_train` (`r = 6, 8, 12`) shifts readout calibration off `r = 4` (`2.1223 → 2.2165`). Both issues have clean surgical fixes for the next round: **`stop_gradient(P_j)`** into the coupling schedule, and anchoring depth weights to absolute step index `k` rather than normalised `k/(r-1)`.
-
----
-
-## 4. Three Architecture & Optimisation Reversals Inside a Byte Wrapper {#three-optimisation-reversals}
-
-Across all 18 runs of `Exp 3a–3f` (`1,200` steps, `11.25M` `looped_hnet1_smol`; [`exp3_ablations.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp3_ablations.json)), three standard dense/looped Transformer heuristics **reversed** because the Mamba-2 byte skip dominates early gradient flow (`core/total = 1.78%`):
-
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Ablation</th><th>Winner</th><th>Baseline / Loser</th><th><code>mixed_val</code> BPB</th><th>Mechanistic Root Cause</th></tr>
-</thead>
-<tbody>
-<tr><td><strong>3a. Prelude / Coda</strong></td><td><code>0 + 4&times;3 + 0</code> (11.25M, 809 MiB)</td><td><code>1 + 4&times;3 + 1</code> (15.12M, 864 MiB)</td><td><strong>2.1984</strong> vs. 2.2020</td><td>Mamba-2 byte stages already act as natural Prelude/Coda layers.</td></tr>
-<tr><td><strong>3b. TBPTT</strong></td><td><code>tbptt_k1 (detach_pre=True)</code> (586 MiB, 28.0 ms)</td><td><code>full_bptt_k4</code> (921 MiB, 39.1 ms)</td><td><strong>2.1939</strong> vs. 2.2108</td><td><code>-36.3%</code> slab, <code>1.40&times;</code> faster; <code>s0_enc</code> grad stays <code>96.6%</code> and <code>s0_router</code> grad rises <code>+37%</code>!</td></tr>
-<tr><td><strong>3c. Pos Encoding</strong></td><td><code>chunk_index_3_1</code> (3:1 RoPE:NoPE)</td><td><code>byte_offset_3_1</code> / <code>all_rope</code> / <code>pure_nope</code></td><td><strong>2.1984</strong> vs. 2.2158 / 2.2186 / 2.2227</td><td>Moving <code>chunk_starts</code> injects positional jitter into RoPE phases.</td></tr>
-<tr><td><strong>3d. Core LR</strong></td><td><code>core_lr_scale = 2.0</code></td><td><code>1.0</code> / <code>0.5</code> / <code>0.25</code></td><td><strong>2.2014</strong> vs. 2.2108 / 2.2253 / 2.2570</td><td>Damping starves an already tiny core gradient (<code>1.78%</code> of total).</td></tr>
-<tr><td><strong>3e. Injection</strong></td><td><code>none</code></td><td><code>huginn</code> / <code>loopformer</code></td><td><strong>2.1885</strong> vs. 2.2108 / 2.2181</td><td>Avoids 1-step Huginn/LoopFormer fixed-point collapse.</td></tr>
-<tr><td><strong>3f. <code>M_cap</code></strong></td><td><code>mcap = 0.25</code> (<code>256</code>, <code>ovf = 0%</code>)</td><td><code>0.50</code> / <code>0.16</code> (<code>ovf = 70.6%</code>)</td><td><strong>2.1984</strong> vs. 2.2112 / 2.2454</td><td><code>0.16</code> hits a truncation cliff; <code>0.25</code> matches <code>1.5&times;</code> expected chunks cleanly.</td></tr>
-</tbody>
-</table>
+<div class="bench-panel bench-panel-wide" aria-label="RTX 5070 Ti and Modal B200 BS=16 step-time optimization ladder">
+  <div class="bench-legend" aria-label="Bar colour legend">
+    <span class="bench-legend-item"><span class="bench-swatch bench-swatch-ok"></span>Optimised Looped H-Net v3 (<code>bf16_actgrad</code> / <code>mxfp8</code>)</span>
+    <span class="bench-legend-item"><span class="bench-swatch bench-swatch-mid"></span>Intermediate optimisation steps</span>
+    <span class="bench-legend-item"><span class="bench-swatch bench-swatch-muted"></span>Unoptimised baseline / BPE reference</span>
+  </div>
+  <div class="bench-grid-2">
+    <div class="visual-block">
+      <div class="visual-block-head">
+        <div class="bench-block-title">RTX 5070 Ti <code>rtx_20m</code> Step Time (<code>BS=8</code>)</div>
+        <span class="visual-scale-note">0&ndash;37 ms &middot; lower is faster</span>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name">R107 baseline <span class="bar-sub">(pre-conv1d/norm/v3)</span></span><span class="bar-val">36.52 ms</span></div>
+        <div class="bar-track" role="img" aria-label="R107 baseline 36.52 ms"><span class="bar-fill bar-fill-muted" style="width: 98.7%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>v3_base</code> <span class="bar-sub">(fp32 act_grad)</span></span><span class="bar-val">30.12 ms</span></div>
+        <div class="bar-track" role="img" aria-label="v3_base 30.12 ms"><span class="bar-fill bar-fill-muted-2" style="width: 81.4%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>+bf16_actgrad</code> <span class="bar-sub">(-53 MiB slab)</span></span><span class="bar-val">25.47 ms <span class="bar-mult bar-mult-ok">1.43&times;</span></span></div>
+        <div class="bar-track" role="img" aria-label="bf16_actgrad 25.47 ms"><span class="bar-fill bar-fill-mid" style="width: 68.8%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>+mcap125</code> <span class="bar-sub">(-108 MiB slab)</span></span><span class="bar-val">24.50 ms <span class="bar-mult bar-mult-ok">1.49&times;</span></span></div>
+        <div class="bar-track" role="img" aria-label="mcap125 24.50 ms"><span class="bar-fill bar-fill-mid" style="width: 66.2%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><strong><code>+mxfp8_byte</code></strong> <span class="bar-sub">(0.370 MB/s)</span></span><span class="bar-val bar-val-ok">22.13 ms <span class="bar-mult bar-mult-ok">1.65&times;</span></span></div>
+        <div class="bar-track" role="img" aria-label="mxfp8_byte 22.13 ms, 1.65 times faster than R107"><span class="bar-fill bar-fill-ok" style="width: 59.8%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>bpe_v16384_opt</code> <span class="bar-sub">(ref &middot; 0.655 MB/s)</span></span><span class="bar-val">12.82 ms</span></div>
+        <div class="bar-track" role="img" aria-label="bpe_smol_v16384_opt 12.82 ms"><span class="bar-fill bar-fill-muted" style="width: 34.6%;"></span></div>
+      </div>
+    </div>
+    <div class="visual-block">
+      <div class="visual-block-head">
+        <div class="bench-block-title">Modal B200 <code>b200_60m</code> Step Time (<code>BS=16</code>)</div>
+        <span class="visual-scale-note">0&ndash;35 ms &middot; lower is faster</span>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>base</code> <span class="bar-sub">(5,038 MiB slab &middot; 0.96 MB/s)</span></span><span class="bar-val">34.11 ms</span></div>
+        <div class="bar-track" role="img" aria-label="B200 BS16 base 34.11 ms"><span class="bar-fill bar-fill-muted-2" style="width: 97.5%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>+bf16_actgrad</code> <span class="bar-sub">(-216 MiB &middot; 1.12 MB/s)</span></span><span class="bar-val">29.29 ms <span class="bar-mult bar-mult-ok">-14.1%</span></span></div>
+        <div class="bar-track" role="img" aria-label="B200 BS16 bf16_actgrad 29.29 ms"><span class="bar-fill bar-fill-mid" style="width: 83.7%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>+l2_persist</code> <span class="bar-sub">(streaming regresses!)</span></span><span class="bar-val">29.54 ms</span></div>
+        <div class="bar-track" role="img" aria-label="B200 BS16 l2_persist 29.54 ms"><span class="bar-fill bar-fill-muted" style="width: 84.4%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>+mcap125</code> <span class="bar-sub">(-638 MiB &middot; 1.16 MB/s)</span></span><span class="bar-val">28.33 ms <span class="bar-mult bar-mult-ok">-16.9%</span></span></div>
+        <div class="bar-track" role="img" aria-label="B200 BS16 mcap125 28.33 ms"><span class="bar-fill bar-fill-mid" style="width: 80.9%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><strong><code>+mxfp8_byte</code></strong> <span class="bar-sub">(2-CTA tcgen05 &middot; 1.19 MB/s)</span></span><span class="bar-val bar-val-ok">27.43 ms <span class="bar-mult bar-mult-ok">1.24&times;</span></span></div>
+        <div class="bar-track" role="img" aria-label="B200 BS16 mxfp8_byte_proj 27.43 ms"><span class="bar-fill bar-fill-ok" style="width: 78.4%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>bpe_v16384</code> <span class="bar-sub">(ref &middot; 2.76 MB/s)</span></span><span class="bar-val">11.36 ms</span></div>
+        <div class="bar-track" role="img" aria-label="B200 BS16 bpe_smol_v16384 11.36 ms"><span class="bar-fill bar-fill-muted" style="width: 32.5%;"></span></div>
+      </div>
+    </div>
+  </div>
+  <p class="bench-footnote"><strong>Exact zero-based linear scales.</strong> Left: exclusive RTX 5070 Ti (<code>exp5_v3_hw_profile_rtx5070ti.json</code>). Right: air-gapped Modal B200 Gate 1 (<code>modal_b200_r109_gate1_opt.json</code>, <code>$0.0824</code>, <code>14/14</code> <code>0</code>-bit graph parity, <code>ptxas=0</code>, <code>torch=False</code>). Note: <code>l2_persist_window(..., miss_prop="streaming")</code> regressed slightly on hybrid models (<code>+0.12 ms</code> at <code>BS=4</code>, <code>+0.25 ms</code> at <code>BS=16</code>) by evicting reused byte-stage activations, so it was turned off for training runs. Separately, Blackwell CLC GEMMs won <code>6/6</code> shapes at <code>BS=16</code> (<code>1.020&times;</code> aggregate, up to <code>1,519.2 TFLOPS</code>).</p>
 </div>
 
 ---
 
-## 5. Flat Depth-1 `IF + WHILE` Decode, 3-Way Bit-Exactness & 3B VRAM Collapse {#blackwell-systems-codesign}
+## 2. Strictly Causal Depth Shootout & the Residual-Bypass Trap (`exp2_v3`) {#causal-depth-shootout}
 
-To execute **both** spatial chunk skipping (`IF`) and variable recurrent depth (`WHILE`) without CPU synchronisation, we extended `sleek.graph.conditional` to flat depth-1 mixed `child` + `IF` + gated `WHILE` stages (`max_conditional_depth == 1`, `0` `MEMCPY` nodes, `0 B` register spills across all 153 precompiled `sm_100f` cubins; [`decode_2d.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/decode_2d.py)).
-
-Running the **exact same `sm_100f` cubin bundle** offline across B200 (`sm_100`) and B300 (`sm_103`, `zero_recompilation_on_sm103 = True`, `$0.0826`; [`modal_b300_r104.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b300_r104.json)) alongside RTX 5070 Ti (`sm_120a`) achieved **14 / 14 bit-exact SHA-256 decode parity across all three Blackwell generations** (`summary_sha256 = a97ec73cffb18a0970769ed479dbd5f8082ff9e7d5aae2899d6683740cf1b132`):
+With the future-`chunk_ends` leak removed and verified by our bit-exact prefix-perturbation guard (`max_prefix_diff == 0.0e+00` across all 8 arms), we compared four strictly causal depth families — `fixed`, `random_depth`, `ouro_deep_sup` (`two_step` and `full`), and `causal_pchunk_depth` — plus two direct attacks on the outer byte skip (`15%` skip dropout and `0.5×` static skip attenuation) over `2,500` steps (`11.25M` `looped_hnet1_smol`, `r_train = 4`; [`exp2_v3_causal_depth_shootout.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp2_v3_causal_depth_shootout.json)):
 
 <div class="table-wrap">
-<table>
-<thead>
-<tr><th>2-D Decode Config (<code>seq=64</code>)</th><th>Skip %</th><th>Iters/Chunk</th><th>RTX 5070 Ti <code>&mu;s/B</code> (vs. Eager)</th><th>B200 <code>&mu;s/B</code> (vs. Eager)</th><th>B300 <code>&mu;s/B</code> (vs. Eager)</th><th>3-Way Parity</th></tr>
-</thead>
-<tbody>
-<tr><td><code>s1_r1_fixed_l2on</code></td><td>51.6%</td><td>1.00</td><td>147.8 (29.2&times;)</td><td>218.5 (9.3&times;)</td><td>214.7 (9.6&times;)</td><td><strong>0-bit</strong></td></tr>
-<tr><td><code>s1_r4_fixed_l2on</code></td><td>51.6%</td><td>4.00</td><td>310.4 (21.1&times;)</td><td>454.9 (6.9&times;)</td><td>435.2 (7.2&times;)</td><td><strong>0-bit</strong></td></tr>
-<tr><td><code>s1_r7_fixed_l2on</code></td><td>51.6%</td><td>7.00</td><td>499.1 (17.6&times;)</td><td>691.3 (6.3&times;)</td><td>655.6 (6.3&times;)</td><td><strong>0-bit</strong></td></tr>
-<tr><td><code>s1_r7_ouro_l2on</code></td><td>51.6%</td><td>3.65</td><td>290.2 (21.5&times;)</td><td>424.0 (7.3&times;)</td><td>407.7 (7.2&times;)</td><td><strong>0-bit</strong></td></tr>
-<tr><td><code>s2_r7_fixed_l2on</code></td><td>76.6%</td><td>7.00</td><td>316.0 (20.6&times;)</td><td>451.5 (7.2&times;)</td><td>452.8 (7.0&times;)</td><td><strong>0-bit</strong></td></tr>
-<tr><td><code>s2_r7_ouro_l2on</code></td><td>76.6%</td><td>4.13</td><td>235.8 (23.4&times;)</td><td>337.5 (8.2&times;)</td><td>349.6 (7.6&times;)</td><td><strong>0-bit</strong></td></tr>
-</tbody>
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Strictly Causal Arm<br><span class="th-unit"><code>11.25M</code> &middot; <code>2,500</code> steps &middot; <code>r_train=4</code></span></th>
+      <th>Depth Mode</th>
+      <th class="num"><code>mixed_val</code><br><span class="th-unit">BPB</span></th>
+      <th class="num"><code>F_s0</code></th>
+      <th class="num">Ovf<br><span class="th-unit">% full</span></th>
+      <th class="num"><code>core/tot</code><br><span class="th-unit">s50 &rarr; end</span></th>
+      <th class="num">Contraction<br><span class="th-unit">d4 / d1</span></th>
+      <th class="num"><code>r=1 / r=4 / r=12</code><br><span class="th-unit">BPB</span></th>
+      <th class="num">Prefix<br>Diff</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><strong><code>random_depth_reslr025</code></strong><br><span class="cmp-note">v3 winner &middot; zero extra FLOPs</span></td>
+      <td class="nowrap"><code>random_depth</code></td>
+      <td class="num cell-good-3">2.0121</td>
+      <td class="num cell-good-2">0.1659</td>
+      <td class="num cell-good-2">0.88</td>
+      <td class="num">13.3% &rarr; 1.36%</td>
+      <td class="num cell-good-2">0.141</td>
+      <td class="num">2.0122 / 2.0121 / 2.0126</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>ouro_ds_twostep_reslr025</code></td>
+      <td class="nowrap"><code>ouro_ds (2-step)</code></td>
+      <td class="num cell-good-2">2.0148</td>
+      <td class="num cell-good-3">0.1670</td>
+      <td class="num cell-good-3">0.00</td>
+      <td class="num">22.4% &rarr; 1.90%</td>
+      <td class="num">0.266</td>
+      <td class="num">2.0148 / 2.0148 / 2.0148</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>fixed_r4_base</code></td>
+      <td class="nowrap"><code>fixed</code></td>
+      <td class="num cell-good-1">2.0161</td>
+      <td class="num">0.1688</td>
+      <td class="num cell-good-3">0.00</td>
+      <td class="num">13.9% &rarr; 2.03%</td>
+      <td class="num">0.648</td>
+      <td class="num">2.0168 / 2.0161 / 2.0163</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>causal_pchunk_reslr025</code></td>
+      <td class="nowrap"><code>causal_pchunk</code></td>
+      <td class="num">2.0174</td>
+      <td class="num">0.1679</td>
+      <td class="num cell-good-2">0.10</td>
+      <td class="num">13.4% &rarr; 1.52%</td>
+      <td class="num">0.213</td>
+      <td class="num">2.0180 / 2.0174 / 2.0174</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>ouro_ds_full_reslr025</code></td>
+      <td class="nowrap"><code>ouro_ds (full)</code></td>
+      <td class="num">2.0174</td>
+      <td class="num">0.1685</td>
+      <td class="num cell-good-2">0.10</td>
+      <td class="num">15.5% &rarr; 2.08%</td>
+      <td class="num">0.484</td>
+      <td class="num">2.0174 / 2.0174 / 2.0174</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>random_depth_skipdrop15</code></td>
+      <td class="nowrap"><code>random_depth</code></td>
+      <td class="num cell-warn-1">2.0227</td>
+      <td class="num">0.1653</td>
+      <td class="num cell-good-2">0.10</td>
+      <td class="num">13.0% &rarr; 3.51%</td>
+      <td class="num">0.048</td>
+      <td class="num">2.0233 / 2.0227 / 2.0245</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>ouro_ds_twostep_skipdrop15</code></td>
+      <td class="nowrap"><code>ouro_ds (2-step)</code></td>
+      <td class="num cell-warn-1">2.0289</td>
+      <td class="num">0.1689</td>
+      <td class="num">0.58</td>
+      <td class="num">15.8% &rarr; 2.85%</td>
+      <td class="num">0.047</td>
+      <td class="num">2.0301 / 2.0289 / 2.0295</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>causal_pchunk_skip050</code></td>
+      <td class="nowrap"><code>causal_pchunk</code></td>
+      <td class="num cell-bad-1">2.0355</td>
+      <td class="num">0.1650</td>
+      <td class="num cell-good-3">0.00</td>
+      <td class="num">12.3% &rarr; 2.49%</td>
+      <td class="num">0.391</td>
+      <td class="num">2.0362 / 2.0355 / 2.0355</td>
+      <td class="num cell-good-3">0.0</td>
+    </tr>
+  </tbody>
 </table>
 </div>
 
-At `3B` scale (`SmolLM3-3B` static-slab planner, 36 effective layers, `L = 16,384` raw bytes vs. `4,096` BPE tokens), collapsing the `262.7M` BPE embedding table (`1,000×` smaller) and tying the `4`-layer core across `r = 9` loops cuts total single-card training VRAM by **`6.8×`** — from **`70.11 GB`** (dense BPE) down to **`10.33 GB` AdamW / `8.86 GB` AdamW+SR**, fitting a 36-effective-layer byte-level 3B model on a single 16 GB RTX 5070 Ti while collapsing inference KV cache per raw byte by **`324×–576×`**.
+**Key diagnosis:** Every single strictly causal depth mechanism converges to near-exact target chunk rate (`F = 0.165–0.169`, `0.00%–0.88%` overflow) with `random_depth_reslr025` winning overall (`2.0121 BPB`, zero extra FLOPs). Yet **none** reproduces v2's artificial `-0.192 BPB` `r=1 → 4` drop: across all 8 strictly causal arms, `|BPB(r=4) - BPB(r=1)| <= 0.0014` as `core/total` gradient share decays from `13%–22%` down to `1.36%–3.51%`. Even directly dropping `15%` of byte-skip channels or halving skip gain only raises `core/total` to `2.5%–3.5%` whilst degrading final BPB (`+0.011` to `+0.018`).
 
 ---
 
-## 6. Source Code, Receipts & Planned Next Iteration {#reproduce-and-next}
+## 3. 3-Seed Multi-Domain Factorial (`exp1a_v3`) & Full `5.0 MB` `enwik8` (`exp1b_v3`) {#rtx-factorial-and-enwik8}
 
-- **Code & full paper-style report:** [`github.com/ologan/sleek-experiments/tree/main/looped-hnet-smol`](https://github.com/ologan/sleek-experiments/tree/main/looped-hnet-smol) &middot; [`REPORT.md`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/REPORT.md)
-- **Core modules:** [`config.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/config.py) &middot; [`model.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/model.py) &middot; [`diagnostics.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/diagnostics.py) &middot; [`decode_2d.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/decode_2d.py) &middot; [`run_experiments.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/run_experiments.py) &middot; [`run_modal.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/run_modal.py)
-- **Raw JSON receipts:** [`exp1a_factorial.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1a_factorial.json) &middot; [`exp2_router_coupling.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp2_router_coupling.json) &middot; [`exp3_ablations.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp3_ablations.json) &middot; [`exp4_test_time_scaling.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp4_test_time_scaling.json) &middot; [`modal_b200_r104.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b200_r104.json) &middot; [`modal_b300_r104.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b300_r104.json)
+Putting our strictly causal v3 winner (`random_depth` + `injection=none` + `core_lr_scale=2.0` + `residual_proj_lr_scale=0.25` + `ratio_loss_weight=0.50`, `split_dt_proj=True`, `reset_ssd_on_doc=True`, `act_grad_dtype="bfloat16"`) head-to-head against LR-matched **`V = 16,384` `bpe_smol`** (including `bpe_smol_lr2x`) across **3 seeds × 3,500 steps (`28.7M` bytes/run)** ([`exp1a_v3_factorial.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1a_v3_factorial.json)) and the **full canonical `5,000,000`-byte `enwik8` val/test splits** ([`exp1b_v3_enwik8.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1b_v3_enwik8.json)):
 
-**What we want to tighten before a public write-up or preprint:**
-1. **Unconfounded `entropy_coupled` (`stop_gradient(P_j)` + absolute step clamping):** Separate true depth-routing gain from *Spatial-Depth Feedback Drift* (`F = 0.299`) and preserve `r_test > r_train` extrapolation (`r = 6, 8, 12`).
-2. **Combined "Best Recipe" head-to-head (`0+4×3+0` + `tbptt_k1` + `core_lr_scale=2.0` + `injection=none` + detached `entropy_coupled`):** Our main `Exp 1a` baseline used the pre-ablation defaults (`full_bptt`, `core_lr=1.0`, `huginn`); re-running `Exp 1a` + `Exp 1b` + `Exp 1c` + B200 60M (`2,000+` steps) with our discovered recipe should meaningfully widen the gap over dense BPE and close a chunk of the wall-clock tax (`1.40×` faster from `tbptt_k1` alone!).
-3. **Longer B200 horizon & MXFP8/NVFP4 byte-stage acceleration:** Run `b200_60m` past the router crossover (`1,500–2,000` steps) and evaluate low-precision byte stages to close the remaining wall-clock intensity gap.
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Strictly Causal Variant<br><span class="th-unit"><code>rtx_20m</code> &middot; <code>3,500</code> steps</span></th>
+      <th class="num">Unique<br>Params</th>
+      <th class="num"><code>mixed_val</code><br>3-Seed<br><span class="th-unit">BPB (&plusmn;sd)</span></th>
+      <th class="num">FineWeb<br><span class="th-unit">BPB</span></th>
+      <th class="num">Code<br><span class="th-unit">BPB</span></th>
+      <th class="num">SpongeBob /<br>UTF-8<br><span class="th-unit">&Delta; BPB</span></th>
+      <th class="num">Full 5 MB<br><code>enwik8</code> Test<br><span class="th-unit">BPB</span></th>
+      <th class="num"><code>enwik8</code><br>Step<br><span class="th-unit">ms (solo)</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>bpe_smol</code><br><span class="cmp-note"><code>V=16,384</code> (mixed) / <code>4,096</code> (<code>enwik8</code>)</span></td>
+      <td class="num">26.22M<br><span class="cmp-note">19.93M wiki</span></td>
+      <td class="num">1.9715 &plusmn; 0.0075</td>
+      <td class="num">2.1472</td>
+      <td class="num cell-good-3">1.4878</td>
+      <td class="num cell-bad-1">+3.977 / +1.836</td>
+      <td class="num cell-good-2">1.8698</td>
+      <td class="num cell-good-2">14.97</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>bpe_smol_lr2x</code><br><span class="cmp-note">2&times; LR control</span></td>
+      <td class="num">26.22M<br><span class="cmp-note">19.93M wiki</span></td>
+      <td class="num">1.9937 &plusmn; 0.0024</td>
+      <td class="num">2.1665</td>
+      <td class="num">1.5101</td>
+      <td class="num cell-bad-1">+3.931 / +1.851</td>
+      <td class="num">1.8867</td>
+      <td class="num cell-good-2">14.91</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>looped_bpe_smol</code><br><span class="cmp-note">0+4&times;2+0 &middot; full BPTT</span></td>
+      <td class="num">17.31M<br><span class="cmp-note">11.02M wiki</span></td>
+      <td class="num">1.9945 &plusmn; 0.0046</td>
+      <td class="num">2.1629</td>
+      <td class="num">1.5179</td>
+      <td class="num cell-bad-1">+3.976 / +1.841</td>
+      <td class="num cell-good-3">1.8410</td>
+      <td class="num cell-good-3">14.82</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>hnet1_smol</code><br><span class="cmp-note">12L dense &middot; 0.29% / 0.12% ovf</span></td>
+      <td class="num">26.73M</td>
+      <td class="num cell-good-3">1.9506 &plusmn; 0.0033</td>
+      <td class="num cell-good-2">2.1237</td>
+      <td class="num">1.5003</td>
+      <td class="num cell-good-2">+3.305 / +1.639</td>
+      <td class="num">1.9328</td>
+      <td class="num">22.66</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>looped_hnet1_smol_v3</code></strong><br><span class="cmp-note">0+4&times;3+0 &middot; <code>random_depth</code> &middot; 0.26% / 0.08% ovf</span></td>
+      <td class="num cell-good-3">11.25M</td>
+      <td class="num cell-good-3">1.9510 &plusmn; 0.0038</td>
+      <td class="num cell-good-3">2.1236</td>
+      <td class="num cell-good-1">1.4974</td>
+      <td class="num cell-good-3">+3.256 / +1.598</td>
+      <td class="num">1.9333</td>
+      <td class="num">22.39</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+- **Multi-domain `rtx_20m` win (`28.7M` bytes):** Strictly causal **`11.25M` `looped_hnet1_smol_v3`** beats `26.22M` `V=16,384` `bpe_smol` by **`-0.0205 BPB` (`>5σ`)**, beats `bpe_smol_lr2x` by `-0.0427 BPB`, crushes SpongeBob casing (`-0.721 BPB`) and multilingual UTF-8 (`-0.238 BPB`), and **ties `2.38×`-larger `26.73M` dense `hnet1_smol`** (`1.9510` vs. `1.9506`) with `0.26%` overflow and `-266 MiB` less VRAM.
+- **Honest full-`5.0 MB` `enwik8` reality check:** On single-domain Wikipedia XML scored over the full `4,999,372`-byte test split, `looped_hnet1_smol_v3` again ties `2.38×`-larger `hnet1_smol` (`1.9333` vs. `1.9328`, slightly faster at `22.39` vs. `22.66 ms/step`), whilst domain-fitted BPE (`1.8410` looped BPE / `1.8698` dense BPE) retains its clean single-domain markup advantage once the Round 107 `chunk_ends` leak is removed.
+
+---
+
+## 4. Byte-Matched Algorithmic OOD: Skip-Free Looped BPE Scales With `r` Whilst H-Net Stays Flat {#algorithmic-ood-v3}
+
+Matching raw training bytes to within `0.6%` (`22.90M` bytes for byte models vs. `23.03M` bytes for BPE via `9,011` steps, with RoPE positional jitter enabled; [`exp1c_v3_algorithmic_ood.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1c_v3_algorithmic_ood.json)) produced our sharpest mechanistic contrast between H-Net and standalone looped Transformers:
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Byte-Matched Arm<br><span class="th-unit"><code>~22.9M</code> raw bytes &middot; RoPE jitter</span></th>
+      <th class="num">Unique<br>Params</th>
+      <th class="num">ID All<br><span class="th-unit">BPB / EM</span></th>
+      <th class="num"><code>char_count</code><br>ID / OOD<br><span class="th-unit">EM %</span></th>
+      <th class="num"><code>var_bind</code><br>OOD<br><span class="th-unit">EM %</span></th>
+      <th class="num">OOD All<br><span class="th-unit">BPB / EM</span></th>
+      <th><code>r_test</code> OOD EM<br><span class="th-unit">r=1 &rarr; 4 &rarr; 12</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>hnet1_smol</code></td>
+      <td class="num">19.78M</td>
+      <td class="num cell-good-3">0.065 / 96.7%</td>
+      <td class="num cell-good-3">92.2 / 38.0</td>
+      <td class="num cell-good-3">12.5</td>
+      <td class="num cell-good-3">7.036 / 12.5%</td>
+      <td>&mdash;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>looped_hnet1_smol_v3</code></strong></td>
+      <td class="num">19.90M</td>
+      <td class="num cell-good-2">0.089 / 95.0%</td>
+      <td class="num cell-good-2">84.4 / 28.7</td>
+      <td class="num cell-good-1">9.4</td>
+      <td class="num cell-good-2">6.581 / 9.7%</td>
+      <td class="nowrap"><code>9.7% &rarr; 9.7% &rarr; 9.5%</code> <span class="cmp-note">(flat!)</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>looped_bpe_smol_v3</code></td>
+      <td class="num">26.35M</td>
+      <td class="num">0.509 / 86.9%</td>
+      <td class="num cell-bad-1">56.2 / 23.3</td>
+      <td class="num cell-good-2">11.7</td>
+      <td class="num cell-good-1">5.900 / 8.9%</td>
+      <td class="nowrap cell-good-3"><strong><code>7.6% &rarr; 8.9% &rarr; 10.3%</code></strong> <span class="cmp-note">(scales!)</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>bpe_smol</code></td>
+      <td class="num">26.22M</td>
+      <td class="num">0.439 / 89.5%</td>
+      <td class="num cell-bad-1">64.1 / 18.6</td>
+      <td class="num cell-bad-1">7.8</td>
+      <td class="num">6.076 / 6.4%</td>
+      <td>&mdash;</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+Look at that clean controlled comparison: byte-level representations win overall (`96.7%`/`95.0%` ID and `12.5%`/`9.7%` OOD EM vs. BPE's `89.5%`/`6.4%`), **but** when sweeping test-time recurrent depth `r_test ∈ {1, 2, 4, 6, 8, 12}` on unseen lengths, **skip-free `looped_bpe_smol_v3` climbs monotonically from `7.6% → 8.9% → 10.3%` OOD EM** (dropping OOD BPB `5.862 → 5.581`), whereas **`looped_hnet1_smol_v3` remains flat (`9.7% → 9.7% → 9.5%`)**. Removing the outer byte skip restores genuine test-time depth extrapolation.
+
+---
+
+## 5. 200M-Byte B200 Scaling (`b200_60m`): Looping Is Free, But the Outer Skip Bottlenecks Both H-Nets {#b200-200m-crossover}
+
+Scaling up to **`200M` training bytes per model** (`6,104` steps at `BS = 16, L = 2048` byte / `6,085` steps at `L = 576` `V=16,384` BPE, LR-matched at `1e-3`, `act_grad_dtype="bfloat16"`) inside a single air-gapped Modal B200 container (`$1.1716`, `515.7 s` worker wall, `ptxas_invocations = 0`, `torch_imported = False`, `0`-bit graph parity on all three arms; [`modal_b200_r109_v3_crossover.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b200_r109_v3_crossover.json)):
+
+<div class="bench-panel bench-panel-wide" aria-label="NVIDIA B200 200M-byte scaling BPB and VRAM comparison">
+  <div class="bench-legend" aria-label="Bar colour legend">
+    <span class="bench-legend-item"><span class="bench-swatch bench-swatch-ok"></span><code>bpe_smol</code> <code>V=16,384</code> (<code>62.93M</code>)</span>
+    <span class="bench-legend-item"><span class="bench-swatch bench-swatch-mid"></span><code>looped_hnet1_smol_v3</code> (<code>32.29M</code>, <code>2.78&times;</code> smaller than dense H-Net)</span>
+    <span class="bench-legend-item"><span class="bench-swatch bench-swatch-muted"></span><code>hnet1_smol</code> dense (<code>89.72M</code>)</span>
+  </div>
+  <div class="bench-grid-2">
+    <div class="visual-block">
+      <div class="visual-block-head">
+        <div class="bench-block-title">B200 200M-Byte <code>mixed_val</code> BPB</div>
+        <span class="visual-scale-note">0&ndash;1.70 BPB &middot; lower is better</span>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><strong><code>bpe_smol</code></strong> <span class="bar-sub">(62.93M &middot; 13.75 ms)</span></span><span class="bar-val bar-val-ok">1.2837 BPB</span></div>
+        <div class="bar-track" role="img" aria-label="bpe_smol 1.2837 BPB"><span class="bar-fill bar-fill-ok" style="width: 75.5%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>hnet1_smol</code> <span class="bar-sub">(89.72M &middot; 29.42 ms)</span></span><span class="bar-val">1.6226 BPB</span></div>
+        <div class="bar-track" role="img" aria-label="hnet1_smol 1.6226 BPB"><span class="bar-fill bar-fill-muted-2" style="width: 95.4%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><strong><code>looped_hnet1_v3</code></strong> <span class="bar-sub">(32.29M &middot; 0.00% ovf)</span></span><span class="bar-val">1.6287 BPB <span class="bar-mult bar-mult-ok">+0.006 vs 90M</span></span></div>
+        <div class="bar-track" role="img" aria-label="looped_hnet1_smol_v3 1.6287 BPB"><span class="bar-fill bar-fill-mid" style="width: 95.8%;"></span></div>
+      </div>
+    </div>
+    <div class="visual-block">
+      <div class="visual-block-head">
+        <div class="bench-block-title">B200 <code>BS=16</code> Static Training VRAM</div>
+        <span class="visual-scale-note">0&ndash;6,500 MiB &middot; lower is better</span>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>hnet1_smol</code> <span class="bar-sub">(89.72M &middot; 12L dense)</span></span><span class="bar-val">6,351.3 MiB</span></div>
+        <div class="bar-track" role="img" aria-label="hnet1_smol 6351.3 MiB"><span class="bar-fill bar-fill-muted-2" style="width: 97.7%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><strong><code>looped_hnet1_v3</code></strong> <span class="bar-sub">(32.29M &middot; 4&times;3)</span></span><span class="bar-val bar-val-ok">5,365.6 MiB <span class="bar-mult bar-mult-ok">-1.00 GiB</span></span></div>
+        <div class="bar-track" role="img" aria-label="looped_hnet1_smol_v3 5365.6 MiB"><span class="bar-fill bar-fill-mid" style="width: 82.5%;"></span></div>
+      </div>
+      <div class="bar-group bar-group-compact">
+        <div class="bar-label-row"><span class="bar-name"><code>bpe_smol</code> <span class="bar-sub">(62.93M &middot; 8L dense)</span></span><span class="bar-val bar-val-ok">3,033.1 MiB</span></div>
+        <div class="bar-track" role="img" aria-label="bpe_smol 3033.1 MiB"><span class="bar-fill bar-fill-ok" style="width: 46.7%;"></span></div>
+      </div>
+    </div>
+  </div>
+  <p class="bench-footnote"><strong>Exact zero-based linear scales.</strong> Air-gapped Modal B200 (<code>sm_100f</code>, <code>$1.1716</code>, <code>ptxas=0</code>, <code>torch=False</code>, <code>0</code>-bit graph parity across all 3 arms). <code>looped_hnet1_smol_v3</code> matches <code>2.78&times;</code>-larger dense <code>hnet1_smol</code> at <code>200M</code> bytes (<code>1.6287</code> vs. <code>1.6226</code>) and beats it at <code>100M</code> bytes (<code>1.8486</code> vs. <code>1.8512</code>), <code>Iso-Actual-GPU-FLOP</code> (<code>1.7647</code> vs. <code>1.7653</code>), and <code>Iso-Wall-Clock</code> (<code>1.8567</code> vs. <code>1.8580</code>), whilst both H-Nets trail <code>V=16,384</code> BPE (<code>1.2837</code>).</p>
+</div>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>B200 <code>b200_60m</code> Variant<br><span class="th-unit"><code>BS=16</code> &middot; <code>200M</code> bytes &middot; <code>sm_100f</code></span></th>
+      <th class="num">Unique<br>Params</th>
+      <th class="num">Step<br><span class="th-unit">ms</span></th>
+      <th class="num">Wall<br><span class="th-unit">s</span></th>
+      <th class="num"><code>mixed_val</code><br><span class="th-unit">BPB</span></th>
+      <th class="num">FineWeb<br><span class="th-unit">BPB</span></th>
+      <th class="num">Code<br><span class="th-unit">BPB</span></th>
+      <th class="num"><code>enwik8</code><br><span class="th-unit">BPB</span></th>
+      <th class="num"><code>F_s0</code> / Ovf<br><span class="th-unit">full rows</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><strong><code>bpe_smol</code></strong><br><span class="cmp-note"><code>V=16,384</code> &middot; <code>LR=1e-3</code> &middot; 0-bit</span></td>
+      <td class="num">62.93M</td>
+      <td class="num cell-good-3">13.75</td>
+      <td class="num cell-good-3">83.7</td>
+      <td class="num cell-good-3">1.2837</td>
+      <td class="num cell-good-3">1.5645</td>
+      <td class="num cell-good-3">0.7208</td>
+      <td class="num cell-good-3">1.4438</td>
+      <td class="num">&mdash;</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>hnet1_smol</code><br><span class="cmp-note">12L dense &middot; 0-bit</span></td>
+      <td class="num">89.72M</td>
+      <td class="num">29.42</td>
+      <td class="num">179.6</td>
+      <td class="num">1.6226</td>
+      <td class="num">1.8791</td>
+      <td class="num">1.1027</td>
+      <td class="num">1.7840</td>
+      <td class="num">0.1730 / 0.59%</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>looped_hnet1_smol_v3</code></strong><br><span class="cmp-note"><code>4&times;3</code> <code>random_depth</code> &middot; <code>-1.0 GiB</code> &middot; 0-bit</span></td>
+      <td class="num cell-good-3">32.29M</td>
+      <td class="num">29.44</td>
+      <td class="num">179.7</td>
+      <td class="num">1.6287</td>
+      <td class="num">1.8837</td>
+      <td class="num">1.1237</td>
+      <td class="num">1.7854</td>
+      <td class="num cell-good-3">0.1672 / 0.00%</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+**Why `rtx_20m` (`28.7M` B) and `b200_60m` (`200M` B) tell one unified scientific story:**
+1. **At `28.7M` bytes**, `V=16,384` BPE is still warming up its large `8.4M`-parameter vocabulary embedding table, so H-Net's dense `256`-byte Mamba-2 byte stages pull `-0.0205 BPB` ahead (`1.9510` vs. `1.9715`) whilst weight-tied looping compresses `26.73M → 11.25M` at zero quality loss.
+2. **At `200M` bytes**, `V=16,384` BPE finishes vocabulary warmup (`>40 MB`) and directs `100%` of its gradient into its `d=768` Transformer backbone (`1.2837 BPB`, `0.7208` on clean code!). Meanwhile, H-Net's 4+4 `d=256` Mamba-2 byte residual skip traps `>97%` of gradient flow (`core/total = 1.4%–2.5%`), starving the `d=768` chunk Transformer (dense *or* looped) and keeping `r_test` flat (`r=1: 1.6286` → `r=12: 1.6293`).
+3. **Clear architectural next step (v4):** Shrink the outer byte encoder/decoder (e.g., `m1 - Core(×r) - m1`) and/or add an auxiliary chunk-level loss directly on the Transformer core so `>50%` of gradient trains the looped chunk core instead of bypassing it.
+
+---
+
+## 6. Flat Depth-1 `IF + WHILE` 3-Way Bit-Exact Decode & 3B VRAM Collapse {#systems-codesign}
+
+All hardware systems results from Rounds 104–109 remain 100% unaffected by the causality erratum:
+- **Flat depth-1 `IF + WHILE` 2-D decode (`StagedConditionalGraphRunner`):** Captures both dynamic spatial chunk skipping (`IF`) and variable recurrent depth (`WHILE`, via pure-PTX `sleek_gated_while_step`) inside one host-free `CUDAGraph` (`max_conditional_depth == 1`, `0` `MEMCPY` nodes, `0 B` spills across all `153` `sm_100f` cubins). Executing the exact same `sm_100f` cubin bundle on B300 (`zero_recompilation_on_sm103 = True`) achieved **14 / 14 bit-exact SHA-256 decode parity across RTX 5070 Ti (`sm_120a`), B200 (`sm_100`), and B300 (`sm_103`)** (`summary_sha256 = a97ec73cffb18a0970769ed479dbd5f8082ff9e7d5aae2899d6683740cf1b132`), with `17.6×–29.3×` decode speedups on RTX 5070 Ti (`6.2×–10.1×` on B200/B300).
+- **3B-scale static-slab VRAM collapse (`SmolLM3-3B`, 36 effective layers, `act_grad_dtype="bfloat16"`):** Eliminating BPE's 128K embedding table and tying the 4-layer core across `r = 9` cuts training VRAM from **`69.82 GB`** (dense BPE + FP32 AdamW, FP32 grads) down to **`10.18 GB` FP32-master AdamW** (`9.44 GB` with BF16 grads) — and down to **`6.18 GB` / `5.45 GB`** once paired with 4-bit ZipSR-AdamW in our [follow-up optimiser study](/blog/zipsr-looped-hnet-smol-draft/) — whilst collapsing inference KV cache per raw byte by **`324×–576×`**.
+
+---
+
+## 7. Source Code, Programmatic Table Verifier & Reproduction Commands {#source-code-and-receipts}
+
+- **Experiment repository & full technical report:** [`github.com/ologan/sleek-experiments/tree/main/looped-hnet-smol`](https://github.com/ologan/sleek-experiments/tree/main/looped-hnet-smol) &middot; [`REPORT.md`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/REPORT.md) &middot; [`render_tables.py`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/render_tables.py)
+- **Round 109 v3 verified JSON receipts:** [`exp5_v3_hw_profile_rtx5070ti.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp5_v3_hw_profile_rtx5070ti.json) &middot; [`modal_b200_r109_gate1_opt.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b200_r109_gate1_opt.json) &middot; [`exp2_v3_causal_depth_shootout.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp2_v3_causal_depth_shootout.json) &middot; [`exp1a_v3_factorial.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1a_v3_factorial.json) &middot; [`exp1b_v3_enwik8.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1b_v3_enwik8.json) &middot; [`exp1c_v3_algorithmic_ood.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/exp1c_v3_algorithmic_ood.json) &middot; [`modal_b200_r109_v3_crossover.json`](https://github.com/ologan/sleek-experiments/blob/main/looped-hnet-smol/results/modal_b200_r109_v3_crossover.json)
+
+```bash
+# 1. Verify causality guards (0.000e+00 prefix diff) & render all v3 tables from JSON receipts:
+SLEEK_DSL_BLOCK=torch pytest -q tests/test_causality_guard.py tests/test_r109_v3_features.py
+python render_tables.py --check
+
+# 2. Run strictly causal v3 sweeps locally on RTX 5070 Ti:
+SLEEK_DSL_BLOCK=torch python run_experiments.py --exp 2v3,1av3,1cv3 --scale rtx_20m --workers 2
+SLEEK_DSL_BLOCK=torch python run_experiments.py --exp 1bv3 --scale rtx_20m --v3-winner-mode random_depth
+
+# 3. Air-gapped Modal B200 Gate 1 ($0.08) + 200M-byte LR-matched crossover ($1.17):
+SLEEK_DSL_BLOCK=torch python run_modal.py --precompile-only --target sm_100f --mode v3_crossover --batch-size 16 --target-train-bytes 200000000
+SLEEK_DSL_BLOCK=torch python run_modal.py --run --gpus b200 --target sm_100f --mode v3_crossover --batch-size 16 --target-train-bytes 200000000 --max-usd 1.80
+```

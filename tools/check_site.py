@@ -457,6 +457,7 @@ def main() -> int:
         "sitemap-docs.xml",
         "sitemap-blog.xml",
         "llms.txt",
+        "skill.md",
         "favicon.svg",
         "favicon-32x32.png",
         "apple-touch-icon.png",
@@ -469,6 +470,7 @@ def main() -> int:
         "benchmarks/index.html",
         "changelog/index.html",
         "docs/index.html",
+        "docs/skills/index.html",
         "policy/index.html",
         "company/index.html",
         "acknowledgements/index.html",
@@ -476,6 +478,18 @@ def main() -> int:
     for rel in required_files:
         if not (PUB / rel).exists():
             errors.append(f"Missing required generated file: docs/{rel}")
+
+    skills_json = ROOT / "data" / "skills.json"
+    if skills_json.is_file():
+        sdoc = json.loads(skills_json.read_text(encoding="utf-8"))
+        for sk in sdoc.get("skills", []):
+            sname = sk.get("name", "")
+            if sname and not (PUB / "skills" / f"{sname}.md").is_file():
+                errors.append(f"Missing mirrored skill file: docs/skills/{sname}.md")
+            for comp in sk.get("companions", []):
+                crel = comp.get("rel", "")
+                if sname and crel and not (PUB / "skills" / sname / crel).is_file():
+                    errors.append(f"Missing mirrored skill companion: docs/skills/{sname}/{crel}")
 
     cname_path = PUB / "CNAME"
     if cname_path.exists() and cname_path.read_text(encoding="utf-8").strip() != "ologan.com":
