@@ -3504,3 +3504,335 @@ table.cmp-table tbody tr:hover td {
     flex-wrap: wrap;
   }
 }
+
+/* ==========================================================================
+ * Collapsible Raw-Receipt Accordions & Optimiser Trilogy Navigation
+ * (tokens.css variables only; zero hardcoded hex values)
+ * ========================================================================== */
+
+details.receipt-details {
+  margin: 1.1rem 0;
+  width: 100%;
+  max-width: 100%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+details.receipt-details > summary {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.72rem 6.5rem 0.72rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+details.receipt-details > summary:hover {
+  background: var(--color-surface-strong);
+  color: var(--color-accent);
+}
+
+details.receipt-details > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+details.receipt-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.receipt-details > summary::marker {
+  content: "";
+}
+
+details.receipt-details > summary::after {
+  content: "+ Expand";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+details.receipt-details[open] > summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+details.receipt-details[open] > summary::after {
+  content: "− Collapse";
+}
+
+.receipt-details-body {
+  padding: 0.85rem 1rem 1rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.94rem;
+  line-height: 1.58;
+}
+
+.receipt-details-body p {
+  margin: 0 0 0.75rem;
+}
+
+.receipt-details-body > :first-child {
+  margin-top: 0;
+}
+
+.receipt-details-body > :last-child {
+  margin-bottom: 0;
+}
+
+.receipt-details-body .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.receipt-details-body .table-wrap + .table-wrap {
+  margin-top: 0.75rem;
+}
+
+.receipt-details-body .table-wrap table,
+.receipt-details-body table.data-table {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.receipt-details-body .table-wrap th,
+.receipt-details-body .table-wrap td {
+  padding: 0.56rem 0.68rem;
+}
+
+.receipt-details-body > table.data-table,
+.receipt-details-body > table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+}
+
+.receipt-details-body pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Blackwell Optimiser Compression Trilogy Navigation Card */
+.trilogy-nav {
+  margin: 1.35rem 0 1.5rem;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-top: 2px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.trilogy-nav-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.trilogy-nav-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--color-accent);
+}
+
+.trilogy-nav-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-muted-accessible);
+}
+
+.trilogy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.trilogy-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.75rem 0.85rem;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+a.trilogy-card {
+  cursor: pointer;
+  border-color: var(--color-border-strong);
+}
+
+a.trilogy-card:hover {
+  border-color: var(--color-accent);
+  background: var(--color-bg);
+  box-shadow: var(--shadow-subtle);
+  color: var(--color-text);
+}
+
+a.trilogy-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-color: var(--color-accent);
+}
+
+.trilogy-card-current {
+  background: var(--color-accent-tint);
+  border-color: var(--color-accent-border);
+  border-left: 3px solid var(--color-accent);
+}
+
+.trilogy-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.45rem;
+}
+
+.trilogy-card-part {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted-accessible);
+}
+
+.trilogy-card-current .trilogy-card-part {
+  color: var(--color-accent);
+}
+
+.trilogy-card-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0.1rem 0.44rem;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.trilogy-card-current > .trilogy-card-badge:last-child {
+  margin-top: auto;
+}
+
+.trilogy-card-current:not(:has(.trilogy-card-badge))::after {
+  content: "Current post";
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.1rem 0.44rem;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.trilogy-card-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--color-text);
+}
+
+a.trilogy-card .trilogy-card-title {
+  color: var(--color-accent);
+}
+
+a.trilogy-card:hover .trilogy-card-title,
+a.trilogy-card:focus-visible .trilogy-card-title {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.trilogy-card-metric {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.trilogy-card-takeaway {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.44;
+  color: var(--color-text-muted-accessible);
+  flex: 1 1 auto;
+}
+
+.trilogy-card-cta {
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+a.trilogy-card:hover .trilogy-card-cta,
+a.trilogy-card:focus-visible .trilogy-card-cta {
+  color: var(--color-accent-hover);
+}
+
+.trilogy-card code {
+  font-size: 0.9em;
+  padding: 0.02em 0.24em;
+}
+
+@media (max-width: 720px) {
+  .trilogy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
