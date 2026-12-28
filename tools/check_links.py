@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import html
 import html.parser
 import json
 import pathlib
@@ -86,8 +87,9 @@ def _collect_external_urls(pub_dir: pathlib.Path, ignore_prefixes: list[str]) ->
             if not f.is_file():
                 continue
             rel = f.relative_to(ROOT).as_posix()
-            # Extract real href/loc/link URLs from XML, ignoring xmlns="..." namespace URIs
-            raw_xml = re.sub(r'\bxmlns(?::[A-Za-z0-9_-]+)?="[^"]*"', "", f.read_text(encoding="utf-8"))
+            # Extract real href/loc/link URLs from XML, unescaping entities (e.g. &#34;) and ignoring xmlns="..."
+            raw_xml = html.unescape(f.read_text(encoding="utf-8"))
+            raw_xml = re.sub(r'\bxmlns(?::[A-Za-z0-9_-]+)?="[^"]*"', "", raw_xml)
             for m in URL_RE.finditer(raw_xml):
                 _add(m.group(0), rel, from_text=True)
 
