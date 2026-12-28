@@ -3,12 +3,9 @@ title: "ZipSR-AdamW Gets More Compelling as Models Scale (Part 1/3)"
 slug: "zipsr-part-1-adamw-scaling"
 date: 2026-12-28T11:30:00+01:00
 draft: false
-unlisted: true
-build:
-  list: never
-  render: always
 description: "4-bit AdamW saves 2.65× optimiser-state memory at 124M — and 6.18× at 1.0B. Enough to train a 1B transformer on one 16 GiB GPU where FP32 AdamW OOMs."
-displayTags: ["blackwell", "optimisers", "quantisation", "ptx", "modal"]
+headerNote: "In collaboration with Lngel Kyo of [A2O Labs](https://a2o-labs.github.io/zipsr-adamw/)."
+tags: ["blackwell", "optimisers", "quantisation", "ptx", "modal"]
 ---
 <figure class="figure-plate">
   <div class="figure-plate-frame">

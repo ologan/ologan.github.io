@@ -3,12 +3,9 @@ title: "ZipSR Works on Muon Too — Same 1B Fit as AdamW, Better Loss (Part 2/3
 slug: "zipsr-part-2-muon"
 date: 2026-12-28T11:35:00+01:00
 draft: false
-unlisted: true
-build:
-  list: never
-  render: always
 description: "Yes — ZipSR works on Muon just as well as AdamW. 8-bit ZipSR-Muon uses less 1.0B state than 4-bit ZipSR-AdamW, fits 16 GiB, and beats AdamW by 0.29 nat."
-displayTags: ["blackwell", "optimisers", "muon", "quantisation", "ptx", "modal"]
+headerNote: "In collaboration with Lngel Kyo of [A2O Labs](https://a2o-labs.github.io/zipsr-adamw/)."
+tags: ["blackwell", "optimisers", "muon", "quantisation", "ptx", "modal"]
 ---
 <figure class="figure-plate">
   <div class="figure-plate-frame">

@@ -35,6 +35,9 @@
       </span>
       {{- end }}
     </div>
+    {{- with .Params.headerNote }}
+    <p class="header-note">{{ . | markdownify }}</p>
+    {{- end }}
   </header>
 
   {{ .Content }}

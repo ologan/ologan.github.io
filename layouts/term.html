@@ -11,7 +11,7 @@
         <a href="{{ .RelPermalink }}">{{ .Title }}</a>
         {{- if .Draft }} <span class="badge badge-draft">draft</span>{{ end }}
       </h2>
-      {{- with .Description }}<p class="post-item-summary">{{ . }}</p>{{ end }}
+      {{- with .Description }}<p class="post-item-summary">{{ . | markdownify }}</p>{{ end }}
       <div class="meta-line">
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2 Jan 2006" }}</time>
         <span>&middot;</span>

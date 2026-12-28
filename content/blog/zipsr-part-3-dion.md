@@ -3,12 +3,9 @@ title: "Does ZipSR Work with Dion? Yes — Once You Split Its State (Part 3/3)"
 slug: "zipsr-part-3-dion"
 date: 2026-12-28T11:40:00+01:00
 draft: false
-unlisted: true
-build:
-  list: never
-  render: always
 description: "Naive 8-bit compression breaks Dion, but splitting low-rank (P, R) from M⊥ beats BF16 accuracy, cuts 1.0B state 5.45× vs. AdamW, and runs 1.89× faster."
-displayTags: ["blackwell", "optimisers", "dion", "quantisation", "ptx"]
+headerNote: "In collaboration with Lngel Kyo of [A2O Labs](https://a2o-labs.github.io/zipsr-adamw/)."
+tags: ["blackwell", "optimisers", "dion", "quantisation", "ptx"]
 ---
 <figure class="figure-plate">
   <div class="figure-plate-frame">
