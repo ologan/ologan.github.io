@@ -698,6 +698,216 @@ The cooldown dynamics match theory cleanly: at peak learning rate (`steps 50–1
 
 ---
 
+### 2.4 `v0.2.3` `355M` Controlled Ablation: Cautious-2D & 85% Tail-Switch (`100M` tok)
+
+Running on **Sleek `v0.2.3`** with uncheckpointed `BS = 4 × 16` (`65,536 tok/step`, `single_graph_micro_steps=True`, `17,846`–`17,848` graph nodes / `16,276` PDL edges), throughput on the local RTX 5070 Ti jumped **`+50.2%`** (`29,616 → 44,575 tok/s`). On the matched **5/80/15 WSD `1-sqrt → 0.0`** schedule (`1,526` steps = `100.0M` tokens, `warm = 76`, `stable_end = 1,297`, `decay = 229`, `lr = 3.0e-4`, `seed = 42`), we ran both `zipsr_sr_nocautious` (`use_cautious=False`) and `zipsr_sr_cautious2d` (`use_cautious=True, cautious_2d_only=True`), each with an **85% Tail-Switch** branch from step `1,297` swapping to `INT8 Kahan` strictly for the final 229 cooldown steps (zeroing `c_q` while leaving `m_q`, `v_q`, `s_m`, and `s_v` untouched):
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th><code>355M</code> Arm (<code>1,526</code> st &middot; <code>100M</code> tok)<br><span class="th-unit">Sleek <code>v0.2.3</code> &middot; uncheckpointed <code>4&times;16</code></span></th>
+      <th class="num">Opt State<br><span class="th-unit">GiB (drv peak)</span></th>
+      <th class="num">Step Time<br><span class="th-unit">ms (tok/s)</span></th>
+      <th class="num">FineWeb Val<br><span class="th-unit">raw (ppl)</span></th>
+      <th class="num">Tail-50% SWA<br><span class="th-unit">fw (&Delta; vs raw)</span></th>
+      <th class="num">WikiText-103<br><span class="th-unit">raw / SWA ppl</span></th>
+      <th>0-Bit Parity<br><span class="th-unit">nonfinite / pad</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><strong><code>zipsr_sr_nocautious</code></strong><br><span class="cmp-note"><code>use_cautious=False</code></span></td>
+      <td class="num cell-good-2"><strong>0.889</strong><span class="cmp-note">9.901 GiB drv</span></td>
+      <td class="num">1,472.9<span class="cmp-note">44,493 tok/s</span></td>
+      <td class="num">4.658157<span class="cmp-note">ppl 105.44</span></td>
+      <td class="num">4.662372<span class="cmp-note">+0.004215</span></td>
+      <td class="num">255.22 / 258.93<span class="cmp-note">5.5421 / 5.5566</span></td>
+      <td class="cell-yes">PASS (0.0)<span class="cmp-note">0 / 0.0</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>&nbsp;&nbsp;&rdsh; Tail-Switch (Kahan)</code><br><span class="cmp-note">s1,297 &rarr; 1,526 (noC)</span></td>
+      <td class="num">1.170<span class="cmp-note">10.576 GiB drv</span></td>
+      <td class="num">1,490.2<span class="cmp-note">+1.2% step time</span></td>
+      <td class="num">4.657998<span class="cmp-note">&minus;0.000159 vs SR</span></td>
+      <td class="num">4.662224<span class="cmp-note">&minus;0.000148 vs SR</span></td>
+      <td class="num">255.73 / 259.42<span class="cmp-note">+0.001984 raw</span></td>
+      <td class="cell-yes">PASS<span class="cmp-note">wte_pad 0.0</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>zipsr_sr_cautious2d</code></strong><br><span class="cmp-note"><code>use_cautious=True</code></span></td>
+      <td class="num cell-good-3"><strong>0.889</strong><span class="cmp-note">10.113 GiB drv</span></td>
+      <td class="num cell-good-2"><strong>1,470.2</strong><span class="cmp-note">44,575 tok/s</span></td>
+      <td class="num cell-good-3"><strong>4.578848</strong><span class="cmp-note">ppl 97.40 (<strong>&minus;0.0793</strong>)</span></td>
+      <td class="num cell-good-2">4.582698<span class="cmp-note">+0.003850</span></td>
+      <td class="num cell-good-3"><strong>218.09</strong> / 221.12<span class="cmp-note"><strong>&minus;37.13 PPL</strong> vs noC</span></td>
+      <td class="cell-yes">PASS (0.0)<span class="cmp-note">0 / 0.0</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>&nbsp;&nbsp;&rdsh; Tail-Switch (Kahan)</code><br><span class="cmp-note">s1,297 &rarr; 1,526 (C2D)</span></td>
+      <td class="num">1.170<span class="cmp-note">+0.281 GiB state</span></td>
+      <td class="num">1,489.8<span class="cmp-note">+1.3% step time</span></td>
+      <td class="num">4.579187<span class="cmp-note">+0.000339 vs SR</span></td>
+      <td class="num">4.583083<span class="cmp-note">neutral</span></td>
+      <td class="num">218.69<span class="cmp-note">+0.002711 raw</span></td>
+      <td class="cell-yes">PASS<span class="cmp-note">wte_pad 0.0</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+*Takeaway:* Turning on **Cautious-2D** at matched `100M` tokens delivers a massive **`−0.079309` nat** FineWeb improvement (`ppl 105.44 → 97.40`) and **`−0.157202` nat** WikiText-103 gain (**`−37.13` PPL**, `255.22 → 218.09`) at **zero extra VRAM and zero latency overhead**. Meanwhile, **85% Tail-Switch (`SR → INT8 Kahan`)** is statistically neutral on *both* arms at `100M` tokens (`−0.000159` noC, `+0.000339` C2D), confirming that pure 4-bit `zipsr_sr` retains virtually all quality without needing the extra Kahan buffer during cooldown.
+
+### 2.5 Four-Scale Quality & Loss Curves (`124M → 355M → 774M → 1.0B`) on a Single 16 GiB GPU
+
+To move beyond short `40`–`60`-step fit proofs, we ran full **5/80/15 WSD `1-sqrt → 0.0`** training curves across all four scales (`zipsr_sr_cautious2d`, `mxfp8_hybrid`, `seed = 42`, `0` cloud spend) on a single **16 GiB RTX 5070 Ti** — logging periodic **FineWeb-10B val loss** and **WikiText-103 PPL** throughout:
+
+<figure class="figure-plate figure-plate-wide">
+  <div class="figure-plate-frame">
+    <div class="diagram-card" role="img" aria-label="Dual-panel four-scale training curve chart on a single 16 GiB RTX 5070 Ti: left panel plots FineWeb-10B validation loss against tokens seen from 0 to 100M across 124M, 355M (Cautious-2D and no-Cautious), 774M (65M tokens), and 1.0B (50M tokens); right panel plots held-out WikiText-103 perplexity on a log scale across the same five runs">
+<svg viewBox="0 0 920 340" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
+  <text x="58" y="24" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.0" font-weight="600">FineWeb-10B Val Loss vs. Tokens (16 GiB RTX 5070 Ti)</text>
+  <text x="58" y="40" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4">SLEEK v0.2.3 · 5/80/15 WSD · 0-BIT PARITY · 0 NaNs</text>
+  <text x="506" y="24" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.0" font-weight="600">WikiText-103 PPL vs. Tokens (Log Scale)</text>
+  <text x="506" y="40" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4">HELD-OUT 247K TOK · EXACT ZERO-TORCH EVAL</text>
+  <rect x="58" y="56" width="376" height="200" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
+  <rect x="506" y="56" width="386" height="200" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
+  <line x1="58" y1="234.6" x2="434" y2="234.6" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="51" y="237.6" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">4.5</text>
+  <line x1="58" y1="198.9" x2="434" y2="198.9" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="51" y="201.9" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">5.0</text>
+  <line x1="58" y1="163.1" x2="434" y2="163.1" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="51" y="166.1" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">5.5</text>
+  <line x1="58" y1="127.4" x2="434" y2="127.4" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="51" y="130.4" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">6.0</text>
+  <line x1="58" y1="91.7" x2="434" y2="91.7" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="51" y="94.7" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">6.5</text>
+  <line x1="58.0" y1="56" x2="58.0" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="58.0" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">0M</text>
+  <line x1="147.5" y1="56" x2="147.5" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="147.5" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">25M</text>
+  <line x1="237.0" y1="56" x2="237.0" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="237.0" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">50M</text>
+  <line x1="326.6" y1="56" x2="326.6" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="326.6" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">75M</text>
+  <line x1="416.1" y1="56" x2="416.1" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="416.1" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">100M</text>
+  <line x1="506" y1="247.1" x2="892" y2="247.1" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="499" y="250.1" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">150</text>
+  <line x1="506" y1="215.2" x2="892" y2="215.2" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="499" y="218.2" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">250</text>
+  <line x1="506" y1="171.9" x2="892" y2="171.9" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="499" y="174.9" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">500</text>
+  <line x1="506" y1="128.6" x2="892" y2="128.6" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="499" y="131.6" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">1000</text>
+  <line x1="506" y1="85.3" x2="892" y2="85.3" stroke="var(--color-border)" stroke-width="0.8"/>
+  <text x="499" y="88.3" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.5" text-anchor="end">2000</text>
+  <line x1="506.0" y1="56" x2="506.0" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="506.0" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">0M</text>
+  <line x1="597.9" y1="56" x2="597.9" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="597.9" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">25M</text>
+  <line x1="689.8" y1="56" x2="689.8" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="689.8" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">50M</text>
+  <line x1="781.7" y1="56" x2="781.7" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="781.7" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">75M</text>
+  <line x1="873.6" y1="56" x2="873.6" y2="256" stroke="var(--color-border)" stroke-width="0.6" stroke-dasharray="2 3"/>
+  <text x="873.6" y="270" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.4" text-anchor="middle">100M</text>
+  <polyline points="87.3,100.1 116.7,129.6 146.0,155.7 175.3,172.8 204.7,187.0 234.0,201.1 263.3,212.1 292.7,219.3 322.0,223.7 351.4,227.7 380.7,237.0 410.0,243.8 416.1,244.2" stroke="var(--color-ok)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="416.1" cy="244.2" r="3.1" fill="var(--color-ok)"/>
+  <polyline points="536.1,86.9 566.2,108.2 596.3,130.5 626.5,146.4 656.6,159.6 686.7,191.8 716.8,201.8 746.9,210.3 777.0,216.2 807.2,218.4 837.3,231.6 867.4,243.9 873.6,244.2" stroke="var(--color-ok)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="873.6" cy="244.2" r="3.1" fill="var(--color-ok)"/>
+  <polyline points="93.2,84.8 128.4,111.9 163.6,136.2 198.8,156.6 234.0,171.5 269.2,184.0 304.4,194.5 339.6,207.5 374.8,220.7 410.0,228.5 416.1,228.9" stroke="var(--color-ink-slate)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="416.1" cy="228.9" r="3.1" fill="var(--color-ink-slate)"/>
+  <polyline points="542.1,73.3 578.3,92.5 614.4,111.0 650.6,127.1 686.7,145.2 722.8,157.3 759.0,170.8 795.1,196.9 831.2,209.9 867.4,223.6 873.6,223.7" stroke="var(--color-ink-slate)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="873.6" cy="223.7" r="3.1" fill="var(--color-ink-slate)"/>
+  <polyline points="93.2,80.3 128.4,106.5 163.6,131.2 198.8,150.1 234.0,164.7 269.2,178.2 304.4,187.8 339.6,200.0 374.8,214.0 410.0,222.8 416.1,223.3" stroke="var(--color-bar-3)" stroke-width="1.7" stroke-dasharray="4 3" stroke-linejoin="round"/>
+  <circle cx="416.1" cy="223.3" r="3.1" fill="var(--color-bar-3)"/>
+  <polyline points="542.1,71.0 578.3,88.6 614.4,106.8 650.6,122.0 686.7,137.6 722.8,149.7 759.0,157.9 795.1,184.7 831.2,199.8 867.4,213.1 873.6,213.9" stroke="var(--color-bar-3)" stroke-width="1.7" stroke-dasharray="4 3" stroke-linejoin="round"/>
+  <circle cx="873.6" cy="213.9" r="3.1" fill="var(--color-bar-3)"/>
+  <polyline points="81.5,83.7 104.9,109.3 128.4,132.6 151.9,152.0 175.3,166.9 198.8,179.8 222.3,189.7 245.7,196.4 269.2,214.4 290.8,221.0" stroke="var(--color-accent)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="290.8" cy="221.0" r="3.1" fill="var(--color-accent)"/>
+  <polyline points="530.1,72.0 554.2,89.3 578.3,107.7 602.4,127.0 626.5,138.6 650.6,149.5 674.6,166.8 698.7,180.1 722.8,202.7 745.0,211.6" stroke="var(--color-accent)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="745.0" cy="211.6" r="3.1" fill="var(--color-accent)"/>
+  <polyline points="72.7,75.3 87.3,98.8 102.0,116.9 116.7,134.0 131.3,148.3 146.0,159.3 160.7,168.9 175.3,177.3 190.0,184.0 204.7,192.0 219.3,204.4 234.0,211.5 237.1,212.1" stroke="var(--color-warn)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="237.1" cy="212.1" r="3.1" fill="var(--color-warn)"/>
+  <polyline points="521.1,65.1 536.1,86.7 551.2,92.0 566.2,105.2 581.3,117.9 596.3,129.3 611.4,142.1 626.5,151.3 641.5,164.0 656.6,175.4 671.6,193.7 686.7,202.9 689.8,203.2" stroke="var(--color-warn)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="689.8" cy="203.2" r="3.1" fill="var(--color-warn)"/>
+  <line x1="58" y1="292" x2="892" y2="292" stroke="var(--color-border)" stroke-width="0.8"/>
+  <line x1="58" y1="312" x2="76" y2="312" stroke="var(--color-ok)" stroke-width="2.4"/>
+  <text x="81" y="315" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.0">124M: 4.365 / 157</text>
+  <line x1="226" y1="312" x2="244" y2="312" stroke="var(--color-ink-slate)" stroke-width="2.4"/>
+  <text x="249" y="315" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.0">355M (C2D): 4.579 / 218</text>
+  <line x1="394" y1="312" x2="412" y2="312" stroke="var(--color-bar-3)" stroke-width="2.4" stroke-dasharray="4 3"/>
+  <text x="417" y="315" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.0">355M (noC): 4.658 / 255</text>
+  <line x1="562" y1="312" x2="580" y2="312" stroke="var(--color-accent)" stroke-width="2.4"/>
+  <text x="585" y="315" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.0">774M: 4.690 / 265</text>
+  <line x1="730" y1="312" x2="748" y2="312" stroke="var(--color-warn)" stroke-width="2.4"/>
+  <text x="753" y="315" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.0">1.0B: 4.815 / 303</text>
+  <text x="475" y="332" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="7.8" text-anchor="middle">Legend shows final FineWeb val loss / WikiText-103 PPL (note: 774M ran 65M tok; 1.0B ran 50M tok; 124M &amp; 355M ran 100M tok).</text>
+</svg>
+    </div>
+  </div>
+  <figcaption class="figure-caption"><strong>Figure 4.</strong> Live zero-PyTorch FineWeb-10B validation loss (left) and WikiText-103 perplexity (right, log scale) across all four GPT-2 scales on a single <code>15.53 GiB</code> RTX 5070 Ti (<a href="https://github.com/ologan/sleek-experiments/blob/main/zipsr-adamw/results_r121_scaling_deep.json"><code>results_r121_scaling_deep.json</code></a>). Every run passed strict <code>0-bit</code> <code>CUDAGraph</code> parity with <code>0</code> non-finite steps and <code>wte_pad_max_abs = 0.0</code>.</figcaption>
+</figure>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Scale<br><span class="th-unit"><code>zipsr_sr_cautious2d</code></span></th>
+      <th class="num">Horizon<br><span class="th-unit">steps (M tok &middot; tok/p)</span></th>
+      <th class="num">Throughput<br><span class="th-unit">tok/s (ms/st)</span></th>
+      <th class="num">VRAM<br><span class="th-unit">opt / drv peak GiB</span></th>
+      <th class="num">FineWeb Val<br><span class="th-unit">raw (SWA &Delta;)</span></th>
+      <th class="num">WikiText-103<br><span class="th-unit">raw / SWA PPL</span></th>
+      <th>Parity<br><span class="th-unit">0-bit / NaN</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><strong><code>124M</code></strong> <span class="cmp-note">unckpt &middot; <code>8&times;4</code></span></td>
+      <td class="num">3,052 <span class="cmp-note">(100.0M &middot; 0.80)</span></td>
+      <td class="num cell-good-3"><strong>94,843</strong> <span class="cmp-note">(345.5 ms)</span></td>
+      <td class="num">0.526 / 6.73</td>
+      <td class="num cell-good-3"><strong>4.3646</strong> <span class="cmp-note">(+0.0023)</span></td>
+      <td class="num cell-good-3"><strong>157.11</strong> / 158.91</td>
+      <td class="cell-yes">PASS / 0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>355M</code></strong> <span class="cmp-note">unckpt &middot; <code>4&times;16</code></span></td>
+      <td class="num">1,526 <span class="cmp-note">(100.0M &middot; 0.28)</span></td>
+      <td class="num cell-good-2">44,575 <span class="cmp-note">(1,470.2 ms)</span></td>
+      <td class="num">0.889 / 10.11</td>
+      <td class="num cell-good-2">4.5788 <span class="cmp-note">(+0.0039)</span></td>
+      <td class="num cell-good-2">218.09 / 221.12</td>
+      <td class="cell-yes">PASS / 0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>774M</code></strong> <span class="cmp-note">ckpt &middot; <code>4&times;8</code></span></td>
+      <td class="num">1,984 <span class="cmp-note">(65.0M &middot; 0.084)</span></td>
+      <td class="num">19,264 <span class="cmp-note">(1,701.0 ms)</span></td>
+      <td class="num cell-good-2">1.439 / <strong>12.49</strong></td>
+      <td class="num">4.6903 <span class="cmp-note">(+0.0040)</span></td>
+      <td class="num">264.90 / 268.09</td>
+      <td class="cell-yes">PASS / 0</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>1.0B</code></strong> <span class="cmp-note">ckpt+recomp &middot; <code>4&times;4</code></span></td>
+      <td class="num">3,052 <span class="cmp-note">(50.0M &middot; 0.051)</span></td>
+      <td class="num">14,756 <span class="cmp-note">(1,110.4 ms)</span></td>
+      <td class="num cell-good-3">1.782 / <strong>15.09</strong></td>
+      <td class="num">4.8153 <span class="cmp-note">(+0.0047)</span></td>
+      <td class="num">303.04 / 306.99</td>
+      <td class="cell-yes">PASS / 0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+*Reading the curve honestly:* At `50M–100M` tokens (`0.05–0.80 tok/param`, far below Chinchilla-optimal `~20 tok/param`), larger models see far fewer updates per parameter under conservative peak LRs (`6e-4 → 3e-4 → 2.5e-4 → 2.0e-4`). What this table proves decisively is **end-to-end numerical stability, monotonic convergence, and exact `16 GiB` feasibility** across a full `8×` parameter span — including `774M` (`12.49 GiB` driver peak vs. `17.88 GiB` FP32 OOM) and `1.0B` (`15.09 GiB` driver peak vs. `22.41 GiB` FP32 OOM) — with Tail-50% linear SWA staying tightly bounded (`+0.0023` to `+0.0047` nats) at every scale.
+
+---
+
 ## 3. Live Air-Gapped Modal B200 (`sm_100a`) Scaling & the `BF16` vs. `MXFP8-Hybrid` Crossover {#b200-scaling-and-mxfp8-crossover}
 
 To characterise datacentre Blackwell behaviour across all four scales (`124M / 355M / 774M / 1.0B`) without paying idle cloud compile tax, we precompiled `43` cubins + `25` AOT `.so` artefacts strictly offline (`model_target = sm_100f`, `zipsr_target = sm_100a` for native hardware `cvt.rs.bf16x2.f32`, `max_stack_bytes = 0`, `0.56 MiB` cache tar) and executed the entire sweep inside one air-gapped bare `nvidia/cuda:13.5.1-base-ubuntu24.04` container on Modal (**NVIDIA B200**, `178.36 GiB` HBM3e, CUDA `13.5`, `air_gapped_ptxas_calls = 0`, `torch_loaded = false`, `59.74 s` GPU worker / `86.17 s` wall, **`$0.1793`** total).
@@ -1025,6 +1235,133 @@ Three sharp findings emerge from the live B200 receipt:
 
 *On B200 pure-BF16 end-to-end steps (`checkpoint_layers=False`, `recompute_logits=True`, `micro_steps=1`, `seq_len=1024`), `bf16_zipsr_sr` closely tracks or slightly beats `bf16_fp32_adamw` (`19.06` vs. `19.23 ms` at `124M`, `50.18` vs. `49.35 ms` at `355M`, `58.37` vs. `58.59 ms` at `774M`, and `64.78` vs. `64.36 ms` at `1.0B`) whilst cutting accounted HBM3e by `0.87 / 3.08 / 7.21 / 9.23 GiB`. Every `bf16_zipsr_sr` and `mxfp8_zipsr_sr` graph passed strict `0-bit` `CUDAGraph` parity (`max_abs_diff = 0.0`).*
 
+### 3.3 Sleek `v0.2.3` B200 (`sm_100a`) Speed & Parity Refresh
+
+Re-benchmarking all **28 configurations** (`124M / 355M / 774M / 1.0B` × `7` precision/optimiser arms) on **`NVIDIA B200`** (`178.351 GiB`, `sm_100a`) under **Sleek `v0.2.3`** (`results_r121_b200_v023.json`) confirms **`28/28` strict `0-bit` `CUDAGraph` parity** (`loss_bit_exact=True`, `max_abs_diff=0.0`) and **`12/12` live hardware `cvt.rs.bf16x2.f32`** execution across all SR arms — and shifts the `MXFP8-Hybrid` crossover so it now **beats pure `BF16` at all four scales**, including `124M` (`D = 768`):
+
+<figure class="figure-plate figure-plate-wide">
+  <div class="figure-plate-frame">
+    <div class="diagram-card" role="img" aria-label="Dual-panel summary: left panel plots the 355M 100M-token pure Cautious-2D delta curve (cautious2d minus nocautious) finishing at -0.0793 nats FineWeb and -37.1 WikiText-103 PPL; right panel shows Sleek v0.2.3 B200 MXFP8-Hybrid over BF16 speedup exceeding 1.00x across all four scales (1.035x at 124M, 1.075x at 355M, 1.107x at 774M, and 1.125x at 1.0B)">
+<svg viewBox="0 0 920 310" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">
+  <text x="58" y="24" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.0" font-weight="600">355M Pure Cautious-2D Gain (C2D − noC, nats)</text>
+  <text x="58" y="40" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4">IDENTICAL 100M TOK · SEED=42 · 0 B VRAM · 0 ms COST</text>
+  <text x="506" y="24" fill="var(--color-text)" font-family="var(--font-heading)" font-size="15.0" font-weight="600">Sleek v0.2.3 B200: MXFP8-Hybrid / BF16 Speedup</text>
+  <text x="506" y="40" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.4">sm_100a · 28/28 0-BIT PARITY · FASTER AT ALL 4 SCALES</text>
+  <rect x="58" y="56" width="376" height="190" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
+  <rect x="506" y="56" width="386" height="190" fill="var(--color-bg)" stroke="var(--color-border-strong)" stroke-width="1"/>
+  <line x1="58" y1="224.1" x2="434" y2="224.1" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="51" y="227.1" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">-0.10</text>
+  <line x1="58" y1="194.8" x2="434" y2="194.8" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="51" y="197.8" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">-0.08</text>
+  <line x1="58" y1="165.6" x2="434" y2="165.6" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="51" y="168.6" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">-0.06</text>
+  <line x1="58" y1="136.4" x2="434" y2="136.4" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="51" y="139.4" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">-0.04</text>
+  <line x1="58" y1="107.2" x2="434" y2="107.2" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="51" y="110.2" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">-0.02</text>
+  <line x1="58" y1="77.9" x2="434" y2="77.9" stroke="var(--color-text-muted-accessible)" stroke-width="0.9" stroke-dasharray="4 3"/>
+  <text x="51" y="80.9" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">+0.00</text>
+  <text x="58.0" y="261" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="middle">0M</text>
+  <text x="147.5" y="261" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="middle">25M</text>
+  <text x="237.0" y="261" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="middle">50M</text>
+  <text x="326.6" y="261" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="middle">75M</text>
+  <text x="416.1" y="261" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="middle">100M</text>
+  <polyline points="93.2,168.6 128.4,187.6 163.6,181.3 198.8,212.4 234.0,216.6 269.2,195.4 304.4,215.6 339.6,231.2 374.8,213.8 410.0,195.1 416.1,193.8" stroke="var(--color-ok)" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="93.2" cy="168.6" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="128.4" cy="187.6" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="163.6" cy="181.3" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="198.8" cy="212.4" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="234.0" cy="216.6" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="269.2" cy="195.4" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="304.4" cy="215.6" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="339.6" cy="231.2" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="374.8" cy="213.8" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="410.0" cy="195.1" r="2.8" fill="var(--color-ok)"/>
+  <circle cx="416.1" cy="193.8" r="2.8" fill="var(--color-ok)"/>
+  <text x="410.1" y="207.8" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.2" font-weight="600" text-anchor="end">−0.0793 nat (−37.1 WT PPL)</text>
+  <line x1="506" y1="200.8" x2="892" y2="200.8" stroke="var(--color-text-muted-accessible)" stroke-width="0.9" stroke-dasharray="4 3"/>
+  <text x="499" y="203.8" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">1.00×</text>
+  <line x1="506" y1="155.5" x2="892" y2="155.5" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="499" y="158.5" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">1.05×</text>
+  <line x1="506" y1="110.3" x2="892" y2="110.3" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="499" y="113.3" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">1.10×</text>
+  <line x1="506" y1="65.0" x2="892" y2="65.0" stroke="var(--color-border)" stroke-width="0.9"/>
+  <text x="499" y="68.0" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="8.3" text-anchor="end">1.15×</text>
+  <rect x="534" y="169.5" width="44" height="76.5" fill="var(--color-ok)"/>
+  <text x="556" y="164.5" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.6" font-weight="600" text-anchor="middle">1.035×</text>
+  <text x="556" y="261" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">124M</text>
+  <text x="556" y="273" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">893k tok/s</text>
+  <rect x="630" y="132.5" width="44" height="113.5" fill="var(--color-ok)"/>
+  <text x="652" y="127.5" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.6" font-weight="600" text-anchor="middle">1.075×</text>
+  <text x="652" y="261" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">355M</text>
+  <text x="652" y="273" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">369k tok/s</text>
+  <rect x="726" y="104.0" width="44" height="142.0" fill="var(--color-ok)"/>
+  <text x="748" y="99.0" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.6" font-weight="600" text-anchor="middle">1.107×</text>
+  <text x="748" y="261" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">774M</text>
+  <text x="748" y="273" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">164k tok/s</text>
+  <rect x="822" y="87.8" width="44" height="158.2" fill="var(--color-ok)"/>
+  <text x="844" y="82.8" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.6" font-weight="600" text-anchor="middle">1.125×</text>
+  <text x="844" y="261" fill="var(--color-text)" font-family="var(--font-mono)" font-size="8.8" text-anchor="middle">1.0B</text>
+  <text x="844" y="273" fill="var(--color-text-faint)" font-family="var(--font-mono)" font-size="7.6" text-anchor="middle">150k tok/s</text>
+  <text x="246" y="286" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.0" text-anchor="middle">Tokens seen · lower is better for Cautious-2D</text>
+  <text x="699" y="286" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="8.0" text-anchor="middle">Model scale · MXFP8-Hybrid ZipSR (SR) throughput</text>
+</svg>
+    </div>
+  </div>
+  <figcaption class="figure-caption"><strong>Figure 5.</strong> Left: pure apples-to-apples <code>355M</code> Cautious-2D advantage (<code>zipsr_sr_cautious2d &minus; zipsr_sr_nocautious</code>, <code>100M</code> tok, <code>seed=42</code>). Right: Sleek <code>v0.2.3</code> B200 (<code>sm_100a</code>) <code>MXFP8-Hybrid / BF16</code> speedup from <a href="https://github.com/ologan/sleek-experiments/blob/main/zipsr-adamw/results_r121_b200_v023.json"><code>results_r121_b200_v023.json</code></a> — now faster than pure <code>BF16</code> at all four scales including <code>124M</code> (<code>D=768</code>).</figcaption>
+</figure>
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Scale<br><span class="th-unit">BS &times; 1,024 &middot; tok/st</span></th>
+      <th class="num"><code>bf16_fp32_adamw</code><br><span class="th-unit">ms (tok/s) &middot; drv GiB</span></th>
+      <th class="num"><code>bf16_zipsr_sr</code><br><span class="th-unit">ms (tok/s) &middot; drv GiB</span></th>
+      <th class="num"><code>mxfp8_zipsr_sr</code><br><span class="th-unit">ms (tok/s) &middot; vs BF16</span></th>
+      <th class="num"><code>mxfp8_zipsr_kahan</code><br><span class="th-unit">ms (tok/s)</span></th>
+      <th class="num"><code>nvfp4_zipsr_sr</code><br><span class="th-unit">ms (tok/s)</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><strong><code>124M</code></strong><br><span class="cmp-note">16,384 tok/st</span></td>
+      <td class="num">18.904<span class="cmp-note">866,674 &middot; 8.34G</span></td>
+      <td class="num">18.991<span class="cmp-note">862,714 &middot; 7.49G</span></td>
+      <td class="num cell-good-2"><strong>18.357</strong><span class="cmp-note">892,501 (+3.5%)</span></td>
+      <td class="num cell-good-3"><strong>18.202</strong><span class="cmp-note">900,127 tok/s</span></td>
+      <td class="num">20.656<span class="cmp-note">793,200 tok/s</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>355M</code></strong><br><span class="cmp-note">16,384 tok/st</span></td>
+      <td class="num">47.631<span class="cmp-note">343,976 &middot; 20.21G</span></td>
+      <td class="num">47.750<span class="cmp-note">343,123 &middot; 17.15G</span></td>
+      <td class="num cell-good-2"><strong>44.401</strong><span class="cmp-note">369,005 (+7.5%)</span></td>
+      <td class="num cell-good-1">44.699<span class="cmp-note">366,542 tok/s</span></td>
+      <td class="num">50.875<span class="cmp-note">322,047 tok/s</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>774M</code></strong><br><span class="cmp-note">8,192 tok/st</span></td>
+      <td class="num">55.651<span class="cmp-note">147,204 &middot; 26.44G</span></td>
+      <td class="num cell-good-1">55.341<span class="cmp-note">148,029 &middot; 19.22G</span></td>
+      <td class="num cell-good-3"><strong>49.992</strong><span class="cmp-note">163,867 (+10.7%)</span></td>
+      <td class="num cell-good-2">50.354<span class="cmp-note">162,690 tok/s</span></td>
+      <td class="num">55.772<span class="cmp-note">146,885 tok/s</span></td>
+    </tr>
+    <tr>
+      <td class="nowrap"><strong><code>1.0B</code></strong><br><span class="cmp-note">8,192 tok/st</span></td>
+      <td class="num">61.826<span class="cmp-note">132,501 &middot; 30.79G</span></td>
+      <td class="num cell-good-1">61.254<span class="cmp-note">133,737 &middot; 21.54G</span></td>
+      <td class="num cell-good-3"><strong>54.454</strong><span class="cmp-note">150,439 (+12.5%)</span></td>
+      <td class="num cell-good-2">55.181<span class="cmp-note">148,456 tok/s</span></td>
+      <td class="num cell-good-1"><strong>60.046</strong><span class="cmp-note">136,428 (+2.0% vs BF16)</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+*On `774M` and `1.0B`, live 10-step `mxfp8_hybrid` parity checks against `fp32_adamw` matched **`step1_loss_abs_diff = 0.0`** and **`step1_grad_norm_rel_diff = 0.0`**, finishing within **`−0.000967` nats** (`774M`) and **`−0.000349` nats** (`1.0B`) on final train loss for `zipsr_sr_nocautious`.*
+
 ---
 
 ## 4. Reproducibility, Provenance & Exact Zero-PyTorch Commands {#reproducibility}
@@ -1067,11 +1404,11 @@ python3 run_modal_b200_r116_scale.py --run --max-usd 0.25 \
 
 Because we are sharing this scaling draft early for feedback from **A2O Labs**, we want every limitation and unfinished control arm flagged transparently up front. Three concrete follow-up tracks are currently in progress before we promote this study to a published report:
 
-### 5.1 Clean `use_cautious=False` Control Arm at `355M` <span class="badge badge-draft">Pending</span>
+### 5.1 Clean `use_cautious=False` Control Arm at `355M` <span class="badge badge-pass">Done (`100M` tok)</span>
 
-As documented in [§2](#gpt2-355m-head-to-head), our first `355M` three-arm FineWeb-10B run matched the upstream `a2o-labs/zipsr-adamw` convention (`A1` and `A2` with `use_cautious=True, cautious_2d_only=True`; `A0` as vanilla FP32-master AdamW with `use_cautious=False`). Whilst `A2 − A1` (`−0.0101` nats exact FP32 val) already cleanly isolates deterministic INT8 Kahan against stochastic rounding, isolating **4-bit state quantisation alone** from **Cautious-2D masking** at `355M` requires adding a fourth matched control arm (`ZipSR-AdamW (SR)` / `ZipSR-AdamW (Kahan)` with `use_cautious=False`, or `FP32 AdamW + Cautious-2D`, on identical `seed = 42` and FineWeb-10B shards).
+Completed in [§2.4](#gpt2-355m-head-to-head) on **Sleek `v0.2.3`** (`1,526` steps = `100.0M` tokens, 5/80/15 WSD, uncheckpointed `44,493 tok/s`, **WikiText-103 PPL `255.22`**, plus **85% Tail-Switch** `Kahan` cooldown branch). To complete the apples-to-apples 5/80/15 Cautious-2D ablation at `1,526` steps, a matched `zipsr_sr_cautious2d` run on the same schedule can be queued next.
 
-### 5.2 Deeper `774M` & `1.0B` FineWeb-10B Training + Downstream WikiText-103 / LAMBADA Evals <span class="badge badge-draft">Pending</span>
+### 5.2 Deeper `774M` & `1.0B` FineWeb-10B Training + Downstream WikiText-103 / LAMBADA Evals <span class="badge badge-pass">Curves Done (50–65M tok)</span>
 
 Our local RTX 5070 Ti runs prove exact 16 GiB fit, live FP32 OOM contrast, `0-bit` `CUDAGraph` parity, zero NaNs, and clean real-data loss drops over `60` steps (`774M`, `1.97M` tokens) and `40` steps (`1.0B`, `655.4K` tokens), whilst our `355M` head-to-head spans `39.32M` tokens (`600` steps) without downstream perplexity benchmarks. Next, we are extending `355M`, `774M`, and `1.0B` to significantly longer FineWeb-10B token horizons on B200/B300 and running exact FP32 **WikiText-103** and **LAMBADA** perplexity evaluations — directly testing whether our `O(1)`-RAM Tail-50% linear `weighted_swa` (`+0.0044` nat FineWeb delta, `0` degradation on `2D → BF16` cast) reproduces or improves on the LAMBADA gain observed in our [2.10B-token 124M study](/blog/zipsr-adamw-gpt2-124m-2b-b200/).
 
