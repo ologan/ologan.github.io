@@ -2028,6 +2028,10 @@ thead th .th-unit {
   color: var(--color-text-muted-accessible);
 }
 
+thead th code {
+  text-transform: none;
+}
+
 .prose > .table-wrap td[style*="text-align: right"],
 .prose > .table-wrap td[style*="text-align:right"],
 .prose > .table-wrap td:first-child code {
