@@ -1,9 +1,93 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.2.2",
-  "release_count": 8,
+  "latest_version": "0.2.3",
+  "release_count": 9,
   "releases": [
+    {
+      "version": "0.2.3",
+      "tag": "v0.2.3",
+      "has_github_release": true,
+      "date": "2026-12-27",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added native Blackwell Ultra (<code>sm_103a</code>) <code>block_scale::block16</code> <code>K = 96</code> (<code>4×</code> scale factor IDs, <code>sm103_8x4x4</code> layout, <code>tcgen05.sf_stages</code> circular pipeline) across <code>sleek.dsl</code> (<code>NVFP4_SM103</code> preset, <code>plan/sm10x_gemm.py</code>, <code>ws/tcgen05_gemm.py</code>, <code>emit/sm10x/gemm.py</code>, epilogue quantiser), verified with <code>0 B</code> spills, <code>0</code> <code>LDL</code>/<code>STL</code>, and <code>UTCMMA</code>/<code>UTCCP</code> SASS audits on 1-CTA (<code>128×128</code>, <code>128×256</code>) and 2-CTA (<code>256×128</code>, <code>256×256</code>) tiles."
+                },
+                {
+                  "html": "Promoted <code>sm_100a</code> and <code>sm_103a</code> to first-class arch-specific targets across <code>sleek.ptx</code>, <code>sleek.hosted</code>, <code>sleek.models</code>, and AOT target lists while preserving <code>sm_100f</code>/<code>sm_103f</code> portable fallback chains and zero capture-time driver queries (<code>_hosted_live_device_arch</code>)."
+                }
+              ],
+              "html": "<strong>B300 Native Ultra FP4 (<code>SM103MmaMXF4NVF4Op</code>, <code>K = 96</code>, <code>NVFP4_SM103</code>) &amp; First-Class <code>sm_100a</code>/<code>sm_103a</code> Targets (<code>sleek.dsl</code>, <code>sleek.quant</code>, <code>sleek.ptx</code>, <code>sleek.models</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>bv_tile = 16</code> forward state recurrence (<code>make_delta_state_recurrence_kernel</code>, <code>_select_state_rec_bv_tile</code>) in <code>sleek.ssm</code> (<code>GDN</code>/<code>GDP</code> and autograd lowering), doubling CTA count (<code>96 -&gt; 192</code> at <code>Hv = 48, Dv = 64</code>) to saturate high-SM Blackwell GPUs (<code>148–170+</code> SMs) with <code>+11%–+14.5%</code> kernel speedup, <code>0 B</code> spills across all 6 Blackwell targets, and 0-bit exact parity vs. <code>bv_tile = 32</code>."
+                },
+                {
+                  "html": "Added <code>L1::no_allocate</code> streaming weight loads (<code>ld.global.nc.L1::no_allocate[.L2::256B].v4.b32</code>) across <code>MXFP8</code>, <code>NVFP4</code>, and fused <code>multi_linear</code> GEMVs in <code>sleek.quant._cute_gemv</code>, delivering <code>+5.3%–+9.2%</code> latency reduction (<code>89%–96%</code> DRAM SOL) while keeping activations L1-cached (<code>0 B</code> spills, 0-bit exact parity)."
+                },
+                {
+                  "html": "Added single-launch NVFP4 <code>amax</code> fast path (<code>sleek_nvfp4_amax_part_s1_*</code>, <code>nvfp4_amax_use_single_cta</code>, <code>1.26×–1.89×</code> faster on decode/small-M activations) with versioned AOT export names preventing stale offline cache collisions and zero-alloc <code>CUDAGraph</code> compatibility."
+                }
+              ],
+              "html": "<strong>High-SM-Count Blackwell Inference Fast Paths (<code>sleek.ssm</code>, <code>sleek.quant</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Published the full 7-skill Blackwell Agent Skills toolkit (including <code>sleek-quickstart</code> onboarding) bundled into <code>ologan-sleek</code> wheels (<code>sleek skills list</code> / <code>sleek skills install</code>) and <code>npx skills add ologan/sleek</code>."
+                }
+              ],
+              "html": "<strong>7-Skill Blackwell Agent Skills Toolkit (<code>sleek skills</code>, <code>.agents/skills/</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Bounded <code>apache-tvm-ffi&gt;=0.1.16,&lt;0.2</code> in <code>pyproject.toml</code> (avoiding yanked <code>0.1.14.post1</code>) and added a <code>uv pip install --dry-run</code> pre-release resolver gate plus cross-arch <code>--python-platform</code> support in <code>scripts/test-wheels.sh</code>."
+                },
+                {
+                  "html": "Guarded all CuTe-dependent CPU unit tests with <code>pytest.importorskip(&quot;cutlass&quot;)</code> across 33 test modules so driver-less / no-<code>cutlass</code> wheel CI runs cleanly (<code>542+</code> passed, <code>0</code> failed)."
+                }
+              ],
+              "html": "<strong>Packaging &amp; Wheel CI Hardening:</strong>"
+            }
+          ],
+          "slug": "changed"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [],
+              "html": "Fixed SM103 <code>tcgen05</code> planner/ws/emitter cluster validation (rejecting illegal 1-CTA <code>(2, 1)</code> multicast clusters and <code>split_ab=True</code> on SM103 <code>K = 96</code> with <code>E-PIN</code>/<code>E-SHAPE</code> while preserving 2-CTA <code>(2, 1)</code> <code>mcast_sfb</code>) and achieved exact 1:1 SMEM budget parity across <code>plan</code>, <code>ws</code>, and <code>emit</code> (including <code>compact_pair_stores</code>, <code>tma_epi_names</code>, <code>sQColTmp + sColVec</code> joint <code>ctas_per_sm</code> cap, and <code>tcgen05_ctas_per_sm_limit</code> feasibility fields)."
+            },
+            {
+              "children": [],
+              "html": "Fixed capture-time driver-query safety in <code>sleek.models._dsl_ops._hosted_target_chain(None)</code> and <code>sleek.models.attention.hosted_lowp_attention_kernel</code> (<code>0</code> CUDA driver calls when <code>_capture.depth &gt; 0</code>)."
+            },
+            {
+              "children": [],
+              "html": "Fixed <code>tests/autograd/test_r117_hf2026_ops_cpu.py::test_lower_hf2026_dispatch_and_norms_cpu</code> tuple-index check after <code>dt_dw</code> addition in <code>rms_norm_gated_bwd</code>."
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 7
+    },
     {
       "version": "0.2.2",
       "tag": "v0.2.2",
