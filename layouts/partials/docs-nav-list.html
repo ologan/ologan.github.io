@@ -1,0 +1,42 @@
+{{- $docs := .Site.GetPage "section" "docs" -}}
+{{- $current := .RelPermalink -}}
+{{- $groups := slice
+  (dict "key" "start"     "label" "Start Here")
+  (dict "key" "core"      "label" "Core Runtime & Ops")
+  (dict "key" "systems"   "label" "Training, Graphs & Serving")
+  (dict "key" "verify"    "label" "Verification & Profiling")
+  (dict "key" "reference" "label" "Remote & Reference")
+-}}
+<ul class="docs-nav">
+  <li>
+    <a href="{{ $docs.RelPermalink }}"{{ if eq $current $docs.RelPermalink }} aria-current="page"{{ end }}>Overview</a>
+  </li>
+</ul>
+{{- range $g := $groups }}
+  {{- $pages := where $docs.RegularPages.ByWeight "Params.group" $g.key -}}
+  {{- if gt (len $pages) 0 }}
+<div class="docs-nav-group">
+  <p class="docs-nav-group-label">{{ $g.label }}</p>
+  <ul class="docs-nav">
+    {{- range $pages }}
+    <li>
+      <a href="{{ .RelPermalink }}"{{ if eq $current .RelPermalink }} aria-current="page"{{ end }}>{{ .Params.navTitle | default .Title }}</a>
+    </li>
+    {{- end }}
+  </ul>
+</div>
+  {{- end }}
+{{- end }}
+{{- $ungrouped := where $docs.RegularPages.ByWeight "Params.group" nil -}}
+{{- if gt (len $ungrouped) 0 }}
+<div class="docs-nav-group">
+  <p class="docs-nav-group-label">More</p>
+  <ul class="docs-nav">
+    {{- range $ungrouped }}
+    <li>
+      <a href="{{ .RelPermalink }}"{{ if eq $current .RelPermalink }} aria-current="page"{{ end }}>{{ .Params.navTitle | default .Title }}</a>
+    </li>
+    {{- end }}
+  </ul>
+</div>
+{{- end }}

@@ -69,7 +69,7 @@ sleek-ptx symbols libkernels.so
 - **Blackwell `tcgen05` TMEM lifecycle (`SLK-TCGEN05-*`):** Missing `tcgen05.alloc`/`dealloc`, missing `tcgen05.wait::st` before tensor-memory reuse, TMEM SF/accumulator WAR hazards (`SLK-TCGEN05-008`), and advisory `tcgen05.wait::ld` padding checks (`SLK-TCGEN05-005`, `SLK-TCGEN05-007`).
 - **Named barriers & divergence (`SLK-BAR-*`):** Mismatched named barrier thread counts and divergent barrier traps.
 - **PDL ordering (`SLK-PDL-*`):** Missing `griddepcontrol.wait` before global reads or premature `griddepcontrol.launch_dependents` in Programmatic Dependent Launch kernels.
-- **Spills, ISA hygiene & anti-reward-hacking (`SLK-SPILL-*`, `SLK-ISA-*`, `SLK-INTEGRITY-*`):** Register spills (`--max-stack 0`), mismatched arch targets, and `--anti-hack` detection of no-op/stubbed kernels in agent evaluation harnesses.
+- **Spills, ISA hygiene & anti-reward-hacking (`SLK-SPILL-*`, `SLK-ISA-*`, `SLK-AGENT-*`):** Register spills (`--max-stack 0`), mismatched arch targets, and `--anti-hack` detection (`SLK-AGENT-001`/`002`) of no-op/stubbed or timer-gated kernels in agent evaluation harnesses.
 
 ## 3. GitHub Actions CI Gate
 
@@ -107,9 +107,9 @@ Configure in Claude Code, Cursor, or Codex MCP settings:
 
 *(If installed inside a virtual environment, point `"command"` to `/path/to/.venv/bin/sleek-ptx`.)*
 
-## 5. Cross-Card Port Verification (with `ologan-sleek`)
+## 5. Unified Repo Linting & Cross-Card Port Verification (with `ologan-sleek`)
 
-When `ologan-sleek` is installed, pair static PTX checks with adversarial numerical port verification:
+When `ologan-sleek` is installed, run `sleek lint` (67 rules uniting all 26 `sleek-ptx` checks with Python/DSL/AOT rules, `--fix`, and SARIF) or pair static PTX checks with adversarial numerical port verification:
 
 ```bash
 sleek verify-port \
@@ -118,4 +118,4 @@ sleek verify-port \
   --record-out port_record.json
 ```
 
-`sleek verify-port` diffs PTX fingerprints, runs adversarial inputs (normals, signed zeros, subnormals, wide-range values), and emits Schema-3 port records (`same_bytes_as_ref` / `within_bound_of_ref`).
+`sleek verify-port` diffs PTX fingerprints, runs adversarial inputs (normals, signed zeros, subnormals, wide-range values, optional non-finite) with NaN-safe byte-exact SHA-256 digests and ULP bounds, and emits Markdown reports and Schema-3 port records (`same_bytes_as_ref` / `within_bound_of_ref`). Pass `--ref-backend` / `--port-backend` (`local`, `modal:B200`, `modal:B300`), `--modal-max-usd`, `--dry-run-plan`, or `--spec PATH` for cross-card manifests.

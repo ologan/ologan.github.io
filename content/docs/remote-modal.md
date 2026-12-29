@@ -1,7 +1,9 @@
 ---
-title: "Remote B200 / B300 with .so Bundles & Modal"
-description: "Compile kernels once locally on CPU into cached .so bundles and verify or benchmark on local GPU or Modal B200/B300 for pennies."
+title: "Remote B200 / B300 with .so Bundles, Forecast & Modal"
+navTitle: "Remote B200 / B300"
+description: "Forecast step time and VRAM on CPU, compile kernels once locally into cached .so bundles / two-level CAS closures, replay preflight air-gapped, and execute on local GPU or Modal/Vast.ai/Verda for pennies."
 url: "/docs/guides/remote-modal/"
+group: "reference"
 weight: 40
 ---
 
@@ -18,10 +20,10 @@ compact `.so` bundle (10&ndash;350 KiB) crosses the network to Modal, a typical 
 
 ## Prerequisites
 
-Install Sleek with the `compile` (for local CPU AOT compilation) and `remote` (for Modal) extras:
+Install Sleek (which includes the CuTe DSL AOT compiler out of the box) with the `[remote]` extra for Modal:
 
 ```bash
-pip install "ologan-sleek[all]"
+pip install "ologan-sleek[remote]"
 modal setup   # one-time Modal authentication (stored locally by Modal; Sleek never reads or logs tokens)
 ```
 
@@ -35,7 +37,7 @@ sleek doctor --no-gpu
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00" >}}</div>
 
-Compile any catalog program on CPU (`CUDA_VISIBLE_DEVICES=""`) for Blackwell data-centre (`sm_100f`) or native B300
+Compile any catalogue program on CPU (`CUDA_VISIBLE_DEVICES=""`) for Blackwell data-centre (`sm_100f`) or native B300
 (`sm_103f`):
 
 ```bash
@@ -50,15 +52,19 @@ Sleek automatically:
 4. Caches the result under `$SLEEK_HOME/cache/aot/<target>/<key>/`. Running `sleek build` again is an instant
    `CACHE HIT` (`0.0 s`).
 
-## 2. Preflight Cost Estimate (`--dry-run`)
+## 2. Forecast &amp; Preflight Before Spending (`sleek forecast` &amp; `--dry-run`)
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00" >}}</div>
 
-Before spending anything on Modal, inspect bundle size and worst-case cost:
+Before renting a cloud GPU, estimate step time, VRAM headroom, and USD cost purely on CPU with `sleek forecast`, preview
+exact bundle sizes and worst-case billing with `--dry-run`, or replay a packaged `.tar.gz` bundle air-gapped under
+`python -I`:
 
 ```bash
+sleek forecast --to B200 --backend modal --model-params 135000000 --steps 500 --local-step-ms 4.2 --max-usd 1.00
 sleek run rms_norm_bf16 --backend modal:B200 --dry-run
 sleek bench rms_norm_bf16 --backend modal:B300 --dry-run
+sleek remote preflight --replay bundle.tar.gz
 ```
 
 ## 3. Switch Seamlessly Between Local GPU and Modal
@@ -118,11 +124,33 @@ for v in sess.verdicts:
 
 To run the exact same Python script locally with zero changes, swap `"modal:B200"` to `"local"`.
 
+## 5. Air-Gapped Script Jobs, Multi-Cloud Backends &amp; CAS Tiers
+
+<div class="zone-row">{{< zone "cpu" "Dry-run AOT record: Local CPU" >}} {{< zone "remote" "Execute: Modal / Vast.ai / Verda" >}}</div>
+
+Beyond single catalogue kernels, `sleek.remote.run` (`sleek remote run` or shorthand `sleek run SCRIPT.py --gpu B200`)
+runs full Python training or benchmark scripts air-gapped across pluggable **Modal**, **Vast.ai**, **Verda**, or local
+subprocess backends:
+
+- **Local dry-run AOT recording:** exercises your script on local CPU with `SLEEK_AOT_RECORD`, precompiles the exact
+  used kernel closure (`sleek aot warm --from-record`), and ships only compiled artefacts (`SLEEK_AOT_OFFLINE=1`) so zero
+  remote compilation happens on paid GPUs.
+- **Cross-target verification:** `sleek verify PROGRAM --local sm_120a --remote sm_100f` chains local and remote
+  compilation, static lint, and `VerdictCache`-backed verification in one command.
+- **Two-level CAS tiers:** push or pull compiled blobs across local directories, Modal Volumes, HTTP, or S3 with
+  SHA-256 verification (`sleek cache push modal://my-vol/cas --target sm_100f`, `sleek cache export bundle.tar.gz --closure`).
+- **Async-signal-safe checkpoints:** `sleek.remote.Checkpointer` writes atomic checkpoints safely on preemption signals.
+
+```bash
+sleek run train.py --gpu B200 --backend modal --max-usd 1.00 --dry-run
+sleek remote run train.py --gpu B200 --backend modal --max-usd 1.00 --result metrics.json
+```
+
 ## Spend Guardrails &amp; Security
 
-- **Hard cap before launch:** `BudgetLedger` checks worst-case billable seconds (`boot_est + timeout +
-  scaledown_window`) against `--max-usd` (or `SLEEK_MODAL_MAX_USD`) *before* creating a Modal container and raises
-  `BudgetExceededError` if it would exceed your cap.
+- **Hard cap before launch:** `BudgetLedger` (`flock`-locked Ledger v2) requires a mandatory `--max-usd` cap for paid
+  backends, checks worst-case billable seconds (`boot_est + timeout + scaledown_window`) *before* creating a remote GPU
+  job, and raises `BudgetExceededError` if it would exceed your cap.
 - **Minimal idle billing:** Containers launch with `scaledown_window=2` and `max_containers=1`, guarded by a
   per-kernel subprocess watchdog so hangs or sticky CUDA errors cannot burn GPU seconds.
 - **Zero credential handling:** Sleek never reads, logs, or transmits `~/.modal.toml` or `MODAL_TOKEN_*`;

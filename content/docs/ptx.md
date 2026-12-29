@@ -1,7 +1,9 @@
 ---
-title: "PTX checks (sleek-ptx)"
-description: "Static synchronisation lint, register-erased PTX fingerprinting, PTX diff, and SASS inspection with Python standard library only."
-weight: 30
+title: "PTX checks & unified linting (sleek-ptx / sleek lint)"
+navTitle: "PTX & Unified Lint"
+description: "Static synchronisation lint (26 SLK-* rules), OASIS SARIF 2.1.0 CI gating, stdio MCP server, register-erased PTX fingerprinting, SASS inspection, and unified Layer-2 sleek lint."
+group: "verify"
+weight: 32
 ---
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · no GPU required" >}}</div>
@@ -49,8 +51,10 @@ Remove the fence from the other kernel and the lint refuses it, naming what is m
 $ grep -v 'fence.proxy.async' bulk_two_phase.ptx > no_fence.ptx
 $ sleek-ptx lint no_fence.ptx
 [lint] no_fence.ptx: bulk_two_phase: refills 1, empty barriers 0, releases 0, fenced 0, fence+warp-sync 0
-[lint] no_fence.ptx: bulk_two_phase: missing fence.proxy.async between the reads of the stage and its refill (no mbarrier.try_wait on an empty barrier either) (at: cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [%r5], [%rd6], %r1, [%r4])
-[lint] no_fence.ptx: bulk_two_phase: missing fence.proxy.async between the reads of the stage and its refill (no mbarrier.try_wait on an empty barrier either) (at: cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [%r6], [%rd11], %r2, [%r4])
+[lint] no_fence.ptx:88: bulk_two_phase: [SLK-FENCE-001] (error) missing fence.proxy.async between the reads of the stage and its refill (no mbarrier.try_wait on an empty barrier either) (at: cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes 	[%r5], [%rd6], %r1, [%r4])
+  fix: Insert an unpredicated `fence.proxy.async.shared::cta;` after the last `ld.shared`/`ldmatrix` reading the stage (before releasing `mbarrier.arrive` or subsequent bulk refill) and after the last generic shared-memory write (`st.shared`/`stmatrix`/`red.shared`/`atom.shared`) before any bulk TMA store or reduce (`cp.async.bulk` / `cp.reduce.async.bulk`).
+[lint] no_fence.ptx:89: bulk_two_phase: [SLK-FENCE-001] (error) missing fence.proxy.async between the reads of the stage and its refill (no mbarrier.try_wait on an empty barrier either) (at: cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes 	[%r6], [%rd11], %r2, [%r4])
+  fix: Insert an unpredicated `fence.proxy.async.shared::cta;` after the last `ld.shared`/`ldmatrix` reading the stage (before releasing `mbarrier.arrive` or subsequent bulk refill) and after the last generic shared-memory write (`st.shared`/`stmatrix`/`red.shared`/`atom.shared`) before any bulk TMA store or reduce (`cp.async.bulk` / `cp.reduce.async.bulk`).
 [lint] no_fence.ptx: FAIL
 ```
 
@@ -72,15 +76,36 @@ only in B (0 lines):
 
 | Command | What it prints |
 |---|---|
-| `sleek-ptx lint FILE.ptx ...` | Per function: refilled barriers, empty barriers, releases, fenced releases, fenced and warp-synchronised releases; structured `SLK-*` rule IDs and `fix:` hints; per file a verdict (`PASS`, `FAIL`, or `VACUOUS`). Supports `--json`, `--sarif` (OASIS SARIF 2.1.0), `--strict` (promotes `advice` to `error`), `--rules`, and `--pdl-entry-wait`. |
-| `sleek-ptx check FILE ...` | Unified single-command CI gate for `.ptx`, `.cubin`, `.o`, and `.so`: runs fence lint, PDL checks, SASS `STACK <= --max-stack` spill budgets, and optional `--baseline LOCK.json` / `--write-baseline LOCK.json` fingerprint drift checks (`--sarif`, `--json`, `--strict`). |
-| `sleek-ptx rules` | Lists all 15 static `SLK-*` rules with severities, categories, hardware contracts, and fixes (`--json` supported). See the full [Blackwell PTX Rule Book](/docs/ptx-rules/) with failing/fixed PTX examples and GitHub Actions SARIF YAML. |
+| `sleek-ptx lint FILE.ptx ...` | Per function: refilled barriers, empty barriers, releases, fenced releases, fenced and warp-synchronised releases; structured `SLK-*` rule IDs and `fix:` hints; per file a verdict (`PASS`, `FAIL`, or `VACUOUS`). Supports `--json`, `--sarif` (OASIS SARIF 2.1.0), `--strict` (promotes `advice` to `error`), `--rules`, `--anti-hack`, and `--pdl-entry-wait`. |
+| `sleek-ptx check FILE ...` | Unified single-command CI gate for `.ptx`, `.cubin`, `.o`, `.so`, `.fatbin`, or `--inductor-cache DIR` (TorchInductor / Helion caches): runs all 26 `SLK-*` rules (fence, `mbarrier`, `tcgen05`, named barriers, ISA, PDL, optional `--anti-hack`), SASS `STACK <= --max-stack` spill budgets, and optional `--baseline LOCK.json` / `--write-baseline LOCK.json` fingerprint drift checks (`--sarif`, `--json`, `--strict`). |
+| `sleek-ptx rules` | Lists all 26 static `SLK-*` rules with severities, categories, hardware contracts, and fixes (`--json` supported). See the full [Blackwell PTX Rule Book](/docs/ptx-rules/) with failing/fixed PTX examples and GitHub Actions SARIF YAML. |
+| `sleek-ptx mcp` | Launches the pure-stdlib JSON-RPC 2.0 stdio Model Context Protocol (MCP) server for coding agents (`ptx_check`, `ptx_rules`, `ptx_sass_stats`, `ptx_fingerprint_diff`, `verify_port_static`). |
 | `sleek-ptx fingerprint FILE.ptx ...` | Per function: instruction count, the `raw`, `norm`, and `bag` hashes, the instruction classes, and the mbarrier operations. `--json` prints everything. |
 | `sleek-ptx diff A B` | The instructions only in A and only in B, registers erased. A and B may be files or folders of PTX files. |
 | `sleek-ptx sass FILE ...` | Registers, stack, and SASS instruction counts of the device code in an object (`.o`, `.so`, `.cubin`). Needs `cuobjdump` and `nvdisasm` (`--no-sass`: only `cuobjdump`; `--symbols`: include parsed ELF symbol table). |
 | `sleek-ptx symbols FILE ...` | Human-readable CUDA ELF symbol table (name, section, binding, type, size) via `cuobjdump --dump-elf-symbols` (`--json` supported). |
 
-For auditing two compiled kernels (or one portable binary across cards such as RTX 5070 Ti, B200, and B300) against deterministic edge-case probes (signed zeros, subnormals, wide range, NaN/Inf), use `sleek verify-port --ref A --port B` to emit a NaN-safe byte-exact SHA-256 and Schema-3 port equivalence report. For pull-request gating in GitHub Actions, see the reusable composite action (`.github/actions/sleek-ptx-check`) and 15-rule corpus audit (`F1 = 1.0000`, `43/43` unique kernels) in the [Blackwell PTX Rule Book](/docs/ptx-rules/).
+For auditing two compiled kernels (or one portable binary across cards such as RTX 5070 Ti, B200, and B300) against deterministic edge-case probes (signed zeros, subnormals, wide range, NaN/Inf), use `sleek verify-port --ref A --port B` to emit a NaN-safe byte-exact SHA-256 and Schema-3 port equivalence report. For pull-request gating in GitHub Actions, see the reusable composite action (`.github/actions/sleek-ptx-check`) and 26-rule corpus audit (`F1 = 1.0000`, `53/53` unique clean PTX bodies, `46/46` fault cases, `0` false positives) in the [Blackwell PTX Rule Book](/docs/ptx-rules/).
+
+## Unified Layer-2 static linter (`sleek lint` &amp; `sleek.lint`)
+
+When `ologan-sleek` is installed, **`sleek lint`** (and the Python API `sleek.lint.check` / `check_source`) extends all
+26 `sleek-ptx` rules across Python, `@kernel` DSL, PTX/CUBIN, and AOT manifests in a single zero-PyTorch command:
+
+- **Additional rule families:** `SLK-PTX-001..004` (DSL-first raw-PTX/fragment hygiene), `SLK-PY-001..034` (CUDA Graph
+  capture hazards, stream/interop checks, and `SLK-PY-020` private-import enforcement in the default `user` profile),
+  `SLK-AOT-001..003` (AOT manifest &amp; offline cache invariants), and config-driven `SLK-INT-001..010` (configured
+  under `[tool.sleek.lint]` in `pyproject.toml`, ignoring `[tool.ruff]` suppressions).
+- **Workflow ergonomics:** safe deterministic `--fix` autofixes, inline `# sleek: ignore[RULE] -- reason` suppressions,
+  `--diff [REF]` PR scoping, `text`/`concise`/`json`/`sarif`/`github` reporters, stat-indexed disk caching, opt-in
+  `@kernel(..., lint="warn"|"error")` / `SLEEK_LINT=1`, `.pre-commit-hooks.yaml`, and the reusable
+  `.github/actions/sleek-lint/action.yml` GitHub Action.
+
+```bash
+sleek lint src/ build/*.ptx --format sarif > sleek-lint.sarif
+sleek lint --rules
+sleek lint --explain SLK-PY-020
+```
 
 Exit status: `0` when every file was read and, for `lint`, none failed; `1` when `lint` failed a file; `2` for a usage
 error, a file that cannot be read, or a missing CUDA tool. `python -m sleek_ptx` is the same command.
@@ -132,7 +157,14 @@ Sleek finds the verification record of a module by that pair, its target, and it
 ## From Python
 
 ```python
-from sleek_ptx import fingerprint, lint_text, module_fingerprint, reasons, verdict
+from sleek_ptx import (
+    check_artifact,
+    fingerprint_text,
+    lint_text,
+    module_fingerprint,
+    reasons,
+    verdict,
+)
 
 text = open("bulk_two_phase.ptx").read()
 reports = lint_text(text)                     # one report per function
@@ -140,5 +172,7 @@ print(verdict(reports))                       # "pass", "fail" or "vacuous"
 for function, line, missing in reasons(reports):
     print(function, missing, line)
 
+print(fingerprint_text(text))                 # norm + bag hashes directly from PTX text
 print(module_fingerprint("bulk_two_phase.ptx"))
+print(check_artifact(path="bulk_two_phase.ptx"))  # unified check over .ptx/.cubin/.o/.so/.fatbin
 ```

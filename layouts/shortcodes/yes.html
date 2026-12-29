@@ -1,1 +1,7 @@
-{{- partial "cmp-yes.html" (dict "label" (.Get 0 | default "yes") "note" (.Get 1 | default "")) -}}
+{{- $note := .Get 1 | default "" -}}
+{{- if strings.Contains $note "{fact:" -}}
+  {{- range $k, $v := hugo.Data.sleek_facts.values -}}
+    {{- $note = replace $note (printf "{fact:%s}" $k) $v -}}
+  {{- end -}}
+{{- end -}}
+{{- partial "cmp-yes.html" (dict "label" (.Get 0 | default "yes") "note" $note) -}}

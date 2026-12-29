@@ -1,11 +1,13 @@
 ---
 title: "Schema-3 Verification Records"
+navTitle: "Schema-3 Records"
 description: "How Sleek enforces verified-before-launch execution using content-keyed PTX fingerprints, static fence lint, and GPU oracle digests."
 url: "/docs/guides/verification-records/"
-weight: 35
+group: "verify"
+weight: 38
 ---
 
-Sleek's host runtime (`sleek.hosted` and `sleek.kernel(...)`) enforces a **verified-before-launch** contract: a
+Sleek's unified kernel front door (`sleek.kernel(...)`, backed by `import sleek.hosted`) enforces a **verified-before-launch** contract: a
 compiled kernel cannot launch through the guarded host unless a matching Schema-3 verification record exists for its
 `(norm, bag, target, contracts, numeric_hash)` tuple.
 
@@ -46,6 +48,9 @@ sleek verify rms_norm_bf16 --backend local --write-record
 
 # Remote B200 via cached .so bundle (zero remote compile)
 sleek verify rms_norm_bf16 --backend modal:B200 --max-usd 0.50 --write-record
+
+# Cross-target compile/lint/verify-port workflow backed by VerdictCache
+sleek verify rms_norm_bf16 --local sm_120a --remote sm_100f
 ```
 
 Because records are keyed by PTX fingerprint `(norm, bag)` rather than file timestamps, any rebuild that produces the

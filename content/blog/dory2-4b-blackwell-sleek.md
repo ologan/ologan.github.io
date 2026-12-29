@@ -57,7 +57,7 @@ displayTags: ["sleek", "blackwell", "dory2", "nvfp4", "elr", "rtx5090", "rtx5070
       <text x="548.0" y="317.0" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle">Single-User Decode Interactivity / Throughput at k = 3, B = 1 (tok/s · higher is better →)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>Matched RTX 5090 <code>k=3, B=1</code>:</strong> Live Sleek <code>v0.2.3</code> NVFP4 (<code>250.5 tok/s</code>, <code>3.99 ms</code>, <code>1.72&times;&ndash;2.19&times;</code>; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_opt_v023.json">receipt</a>) vs. published SuperBolt Labs <a href="https://github.com/ggml-org/llama.cpp/pull/32766"><code>llama.cpp</code> PR #32766</a> (<code>SB-IQ4_XS</code>&ndash;<code>SB-Q8_0</code>). Self-speculative decoding is in Section 3.4.</p>
+  <p class="bench-footnote"><strong>Matched RTX 5090 <code>k=3, B=1</code>:</strong> Live Sleek <code>v0.2.3</code> NVFP4 (<code>250.5 tok/s</code>, <code>3.99 ms</code>, <code>1.72&times;&ndash;2.19&times;</code>; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_opt_v023.json">receipt</a>) vs. published SuperBolt Labs <a href="https://github.com/ggml-org/llama.cpp/pull/32766"><code>llama.cpp</code> PR #32766</a> (<code>SB-IQ4_XS</code>&ndash;<code>SB-Q8_0</code>). Self-speculative decoding is in Section 3.4.</p>
 </div>
 
 <div class="bench-panel bench-panel-wide" aria-label="Live-measured Blackwell RTX 5090 Decode Interactivity versus Aggregate Throughput curves across all Sleek v0.2.3 NVFP4 TC ELR loop counts k=1 to k=4">
@@ -217,7 +217,7 @@ displayTags: ["sleek", "blackwell", "dory2", "nvfp4", "elr", "rtx5090", "rtx5070
       <text x="19" y="253.0" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle" transform="rotate(-90 19 253.0)">Aggregate Decode Throughput (tok/s total, log scale · higher ↑)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>All Sleek RTX 5090 decode curves (<code>k=1..4</code>, <code>B=1..512</code>):</strong> Log&ndash;log axes along dashed iso-batch lines (<code>Y = B &times; X</code>) from <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_pareto_v023.json"><code>pareto receipt</code></a>; native <code>OMMA.SF</code> W4A4 Tensor Cores kick in at <code>B=64</code> (<code>30.27 / 31.42 GiB</code> VRAM). Batched graph plots <code>455.3 tok/s</code> at <code>B=1, k=1</code>; the dedicated fast path in Section 3.2 measures <code>472.6 tok/s</code>.</p>
+  <p class="bench-footnote"><strong>All Sleek RTX 5090 decode curves (<code>k=1..4</code>, <code>B=1..512</code>):</strong> Log&ndash;log axes along dashed iso-batch lines (<code>Y = B &times; X</code>) from <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_pareto_v023.json"><code>pareto receipt</code></a>; native <code>OMMA.SF</code> W4A4 Tensor Cores kick in at <code>B=64</code> (<code>30.27 / 31.42 GiB</code> VRAM). Batched graph plots <code>455.3 tok/s</code> at <code>B=1, k=1</code>; the dedicated fast path in Section 3.2 measures <code>472.6 tok/s</code>.</p>
 </div>
 
 <div class="bench-panel bench-panel-wide" aria-label="Live-measured Blackwell RTX 5090 Prefill TTFT Interactivity versus Prompt Throughput curve comparing Sleek v0.2.3 NVFP4 TC and W4A16 against SuperBolt Labs llama.cpp PR 32766 pp2048">
@@ -320,7 +320,7 @@ displayTags: ["sleek", "blackwell", "dory2", "nvfp4", "elr", "rtx5090", "rtx5070
       <text x="19" y="251.0" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle" transform="rotate(-90 19 251.0)">Prompt Processing / Prefill Throughput (tok/s · higher ↑)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>RTX 5090 prefill (<code>pp128..pp2048</code>):</strong> Reversed log TTFT keeps top-right better. Live Sleek <code>NVFP4 TC</code> reaches <strong><code>38.9k tok/s</code></strong> (<code>k=1</code>) and <strong><code>19.6k tok/s</code></strong> (<code>k=3, 104.4 ms</code>, <strong><code>3.30&times;&ndash;3.55&times;</code></strong> <code>llama.cpp</code>; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_pp2048_v023.json">receipt</a>) vs. published <code>llama.cpp</code> PR #32766 (<code>5.5k&ndash;5.9k tok/s</code>, <code>345&ndash;371 ms</code>). Details in Section 3.1.</p>
+  <p class="bench-footnote"><strong>RTX 5090 prefill (<code>pp128..pp2048</code>):</strong> Reversed log TTFT keeps top-right better. Live Sleek <code>NVFP4 TC</code> reaches <strong><code>38.9k tok/s</code></strong> (<code>k=1</code>) and <strong><code>19.6k tok/s</code></strong> (<code>k=3, 104.4 ms</code>, <strong><code>3.30&times;&ndash;3.55&times;</code></strong> <code>llama.cpp</code>; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_pp2048_v023.json">receipt</a>) vs. published <code>llama.cpp</code> PR #32766 (<code>5.5k&ndash;5.9k tok/s</code>, <code>345&ndash;371 ms</code>). Details in Section 3.1.</p>
 </div>
 
 **Imagine a `3.26 GiB` language model that thinks silently inside its own weights instead of burning ten thousand chain-of-thought tokens — or requiring a `35B` MoE.** NVIDIA Nemotron Labs' **Dory 2.0 4B** ([arXiv:2610.12582](https://arxiv.org/abs/2610.12582)) achieves exactly that via **Elastic Latent Recurrence (`k = 1..4`)**: orbiting its 24-layer recurrent core `1` to `4` times per token jumps **AIME25 from `74.8` to `94.6`** and **SWE-bench Verified from `47.1` to `65.5`**, whilst generating **`34%–44%` fewer output tokens** than a single pass.
@@ -328,7 +328,7 @@ displayTags: ["sleek", "blackwell", "dory2", "nvfp4", "elr", "rtx5090", "rtx5070
 **The catch is that looping `52 → 124` layers per token breaks conventional inference engines.** In SuperBolt Labs' published [`llama.cpp` PR #32766](https://github.com/ggml-org/llama.cpp/pull/32766) benchmarks on **RTX 5090**, native `k = 3` decode stalls at **`114.4–145.7 tok/s`**, `pp2048` prefill sits at **`5,526–5,939 tok/s`**, and speculative decoding actually *slows down* by half (`55.5–74.1 tok/s`). Running on [Sleek `v0.2.3`](https://github.com/ologan/sleek) (`ologan-sleek`, unified CuTe DSL 4.9.0 AOT stack, zero PyTorch, zero hand-written PTX, `0` runtime `ptxas` calls), Dory 2.0 eliminates the launch wall with single-`CUDAGraph` execution, native `OMMA.SF` W4A4 Tensor Cores, and `O(1)` 2-slab rollback — measuring **`250.5 tok/s`** native `k = 3` decode on **RTX 5090 (`575 W`)** (**`1.72×–2.19×`** `llama.cpp`), **`19,614 tok/s`** at `k = 3, pp2048` (**`3.30×–3.55×`** `llama.cpp`), **`472.6 tok/s`** at `k = 1`, **`21,889 tok/s`** max-VRAM serving at `B = 512` (`30.27 / 31.42 GiB`), and flipping speculative decoding into a **`+10.3%` to `+31.7%` bit-exact single-weight speedup** (alongside **`277.4 tok/s`** single-user and **`9,718 tok/s`** max-VRAM at `B = 192` on `16 GiB` **RTX 5070 Ti**).
 
 <div class="callout">
-  <p><strong>100% Live-Measured Hardware Transparency (Sleek <code>v0.2.3</code>):</strong> Every <strong>RTX 5090</strong> (<code>32 GiB</code> GDDR7, <code>575 W</code>), <strong>RTX 5070 Ti</strong> (<code>16 GiB</code> GDDR7), <strong>NVIDIA B200</strong> (<code>178.4 GiB</code> HBM3e, <code>sm_100a</code>), <strong>NVIDIA B300 SXM6 AC</strong> (<code>267.7 GiB</code> HBM3e, <code>sm_103a</code>), and official <strong>NVIDIA vLLM</strong> parity result (<code>99.69%</code> BF16 / <code>99.77%</code> NVFP4 teacher-forced top-1) in this study is <strong>100% live-measured</strong> from committed JSON receipts in <a href="https://github.com/ologan/sleek-experiments/tree/main/dory2-4b"><code>ologan/sleek-experiments/dory2-4b</code></a> (<code>0</code> runtime <code>ptxas</code> calls, zero PyTorch, zero placeholders). Consumer Blackwell GeForce and server Blackwell Datacenter results are kept in strictly separate sections, charts, and tables.</p>
+  <p><strong>100% Live-Measured Hardware Transparency (Sleek <code>v0.2.3</code>):</strong> Every <strong>RTX 5090</strong> (<code>32 GiB</code> GDDR7, <code>575 W</code>), <strong>RTX 5070 Ti</strong> (<code>16 GiB</code> GDDR7), <strong>NVIDIA B200</strong> (<code>178.4 GiB</code> HBM3e, <code>sm_100a</code>), <strong>NVIDIA B300 SXM6 AC</strong> (<code>267.7 GiB</code> HBM3e, <code>sm_103a</code>), and official <strong>NVIDIA vLLM</strong> parity result (<code>99.69%</code> BF16 / <code>99.77%</code> NVFP4 teacher-forced top-1) in this study is <strong>100% live-measured</strong> from committed JSON receipts in the standalone BSD-3-Clause <a href="https://github.com/ologan/dory2-4b"><code>ologan/dory2-4b</code></a> repo (<code>0</code> runtime <code>ptxas</code> calls, zero PyTorch, zero placeholders). Consumer Blackwell GeForce and server Blackwell Datacenter results are kept in strictly separate sections, charts, and tables.</p>
 </div>
 
 <nav class="callout" aria-label="Table of contents">
@@ -356,7 +356,7 @@ Instead of scaling parameter count or burning thousands of verbose chain-of-thou
 
 NVIDIA has already published Dory 2.0's downstream reasoning benchmarks (AIME25, SWE-bench Verified, and GPQA). Our job here is simply to verify that Sleek's zero-PyTorch runtime (`SLEEK_DSL_BLOCK=torch`) reproduces **NVIDIA's official vLLM Dory 2.0 implementation** ([`fladhak/vllm@dory2-rebase-20261103`](https://github.com/fladhak/vllm/tree/dory2-rebase-20261103), PR [`vllm-project/vllm#69214`](https://github.com/vllm-project/vllm/pull/69214), commit `ff70447f`, `vllm 0.23.1rc1`, `torch 2.14.0+cu130`) identically — so all speed numbers below measure the exact same model.
 
-On the same local RTX 5070 Ti (`sm_120a`), we ran five prompts (`math`, `code`, `prose`, and two competition-maths prompts up to `T = 244`) × `k ∈ {1, 2, 3, 4}` × `64` greedy tokens across **both** KV-cache modes (`per_loop` and `last_loop`, whose trajectories diverge strongly for `k ≥ 2`) plus sliding-window WikiText-103 perplexity (`2,044` tokens, `W = 512`), comparing Sleek directly against official NVIDIA vLLM on both official checkpoints ([`results_dory2_vllm_parity.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_vllm_parity.json)):
+On the same local RTX 5070 Ti (`sm_120a`), we ran five prompts (`math`, `code`, `prose`, and two competition-maths prompts up to `T = 244`) × `k ∈ {1, 2, 3, 4}` × `64` greedy tokens across **both** KV-cache modes (`per_loop` and `last_loop`, whose trajectories diverge strongly for `k ≥ 2`) plus sliding-window WikiText-103 perplexity (`2,044` tokens, `W = 512`), comparing Sleek directly against official NVIDIA vLLM on both official checkpoints ([`results_dory2_vllm_parity.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_vllm_parity.json)):
 
 <div class="table-wrap">
 <table class="data-table">
@@ -406,7 +406,7 @@ Consumer GDDR7 cards (`16–32 GiB`) and datacenter HBM3e accelerators (`178–2
 
 ### 3.1 Same-GPU RTX 5090 Head-to-Head: Sleek `v0.2.3` vs. SuperBolt `llama.cpp` PR #32766
 
-To keep the external runtime comparison strictly **apples-to-apples on the exact same GPU (`RTX 5090`, `32 GiB`, `575 W`, `1.79 TB/s`)**, the table below pairs SuperBolt Labs' published [`llama.cpp` PR #32766](https://github.com/ggml-org/llama.cpp/pull/32766) RTX 5090 benchmarks ([`superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF`](https://huggingface.co/superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF)) directly against our live-measured Sleek `v0.2.3` RTX 5090 receipts ([`opt`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_opt_v023.json) &amp; [`pp2048`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_pp2048_v023.json)), summarising the exact `B = 1` decode and `pp2048` prefill operating points plotted at the top of this report:
+To keep the external runtime comparison strictly **apples-to-apples on the exact same GPU (`RTX 5090`, `32 GiB`, `575 W`, `1.79 TB/s`)**, the table below pairs SuperBolt Labs' published [`llama.cpp` PR #32766](https://github.com/ggml-org/llama.cpp/pull/32766) RTX 5090 benchmarks ([`superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF`](https://huggingface.co/superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF)) directly against our live-measured Sleek `v0.2.3` RTX 5090 receipts ([`opt`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_opt_v023.json) &amp; [`pp2048`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_pp2048_v023.json)), summarising the exact `B = 1` decode and `pp2048` prefill operating points plotted at the top of this report:
 
 <div class="table-wrap">
 <table class="data-table">
@@ -533,7 +533,7 @@ Across consumer GDDR7, `B = 1` decode is strictly weight-bandwidth-bound, so com
       <text x="506.0" y="387.0" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle">Single-User Decode Throughput (tok/s, higher is better →)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>GeForce roofline (both cards live-measured on Sleek <code>v0.2.3</code>):</strong> <strong>RTX 5070 Ti</strong> (<code>~896 GB/s</code> GDDR7, <code>16 GiB</code>; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5070ti_opt_v023.json"><code>5070 Ti opt receipt</code></a>) vs. <strong>RTX 5090</strong> (<code>1.79 TB/s</code> GDDR7, <code>32 GiB</code>, <code>575 W</code>, <code>60 MiB</code> persisting L2; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_opt_v023.json"><code>5090 opt receipt</code></a>). RTX 5090 scales <code>1.69&times;&ndash;1.73&times;</code> above RTX 5070 Ti in NVFP4 single-user decode and <code>1.88&times;</code> in BF16, tracking GDDR7 memory bandwidth cleanly.</p>
+  <p class="bench-footnote"><strong>GeForce roofline (both cards live-measured on Sleek <code>v0.2.3</code>):</strong> <strong>RTX 5070 Ti</strong> (<code>~896 GB/s</code> GDDR7, <code>16 GiB</code>; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5070ti_opt_v023.json"><code>5070 Ti opt receipt</code></a>) vs. <strong>RTX 5090</strong> (<code>1.79 TB/s</code> GDDR7, <code>32 GiB</code>, <code>575 W</code>, <code>60 MiB</code> persisting L2; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_opt_v023.json"><code>5090 opt receipt</code></a>). RTX 5090 scales <code>1.69&times;&ndash;1.73&times;</code> above RTX 5070 Ti in NVFP4 single-user decode and <code>1.88&times;</code> in BF16, tracking GDDR7 memory bandwidth cleanly.</p>
 </div>
 
 <div class="table-wrap">
@@ -726,7 +726,7 @@ Sweeping lockstep multi-sequence `CUDAGraph` decode (`kv_cache_mode="last_loop"`
       <text x="301.5" y="120.6" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.3" font-weight="600" text-anchor="middle">B=512 (21.9k)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>RTX 5090 serving Pareto (<code>32 GiB</code> GDDR7 &middot; <code>575 W</code>, <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_pareto_v023.json"><code>results_dory2_rtx5090_pareto_v023.json</code></a>):</strong> Compressing weights from <code>7.67 &rarr; 3.26 GiB</code> expands max concurrency from <code>B=416</code> (<code>BF16</code>) to <code>B=512</code> (<code>30.27 / 31.42 GiB = 96.3%</code> VRAM). Activating native <code>OMMA.SF</code> W4A4 Tensor Cores at <code>B&ge;64</code> lifts <code>NVFP4 TC</code> to <strong><code>21,889 tok/s</code></strong> (<code>k=1</code>) and <strong><code>9,133 tok/s</code></strong> (<code>k=4</code>) &mdash; <code>+71.2%</code> over <code>W4A16</code> at <code>B=512</code> and <code>+75.1%</code> over <code>BF16</code> max.</p>
+  <p class="bench-footnote"><strong>RTX 5090 serving Pareto (<code>32 GiB</code> GDDR7 &middot; <code>575 W</code>, <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_pareto_v023.json"><code>results_dory2_rtx5090_pareto_v023.json</code></a>):</strong> Compressing weights from <code>7.67 &rarr; 3.26 GiB</code> expands max concurrency from <code>B=416</code> (<code>BF16</code>) to <code>B=512</code> (<code>30.27 / 31.42 GiB = 96.3%</code> VRAM). Activating native <code>OMMA.SF</code> W4A4 Tensor Cores at <code>B&ge;64</code> lifts <code>NVFP4 TC</code> to <strong><code>21,889 tok/s</code></strong> (<code>k=1</code>) and <strong><code>9,133 tok/s</code></strong> (<code>k=4</code>) &mdash; <code>+71.2%</code> over <code>W4A16</code> at <code>B=512</code> and <code>+75.1%</code> over <code>BF16</code> max.</p>
 </div>
 
 <div class="bench-panel bench-panel-wide" aria-label="Live-measured Blackwell RTX 5070 Ti interactivity versus aggregate throughput Pareto curve">
@@ -827,7 +827,7 @@ Sweeping lockstep multi-sequence `CUDAGraph` decode (`kv_cache_mode="last_loop"`
       <text x="435.9" y="138.9" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.3" font-weight="600" text-anchor="middle">B=192 (9.72k)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>RTX 5070 Ti serving Pareto (<code>16 GiB</code> GDDR7, <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5070ti_pareto_v023.json"><code>results_dory2_rtx5070ti_pareto_v023.json</code></a>):</strong> Plotted on its own dedicated linear scale (<code>0&ndash;12k tok/s</code>), <code>NVFP4 TC</code> doubles maximum concurrency from <code>B=96</code> (<code>BF16</code>, <code>4,757 tok/s</code>) to <code>B=192</code> (<code>14.44 / 15.53 GiB = 93.0%</code> VRAM) and reaches <strong><code>9,718 tok/s</code></strong> (<code>k=1</code>, <code>2.04&times;</code> BF16, <code>+76.6%</code> over <code>W4A16</code> at <code>5,504 tok/s</code>) and <strong><code>4,043 tok/s</code></strong> (<code>k=4</code>). (The multi-sequence batched graph plots <code>262.1 tok/s</code> at <code>B=1, k=1</code>; the dedicated single-user fast path in Section 3.2 measures <code>277.4 tok/s</code>.)</p>
+  <p class="bench-footnote"><strong>RTX 5070 Ti serving Pareto (<code>16 GiB</code> GDDR7, <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5070ti_pareto_v023.json"><code>results_dory2_rtx5070ti_pareto_v023.json</code></a>):</strong> Plotted on its own dedicated linear scale (<code>0&ndash;12k tok/s</code>), <code>NVFP4 TC</code> doubles maximum concurrency from <code>B=96</code> (<code>BF16</code>, <code>4,757 tok/s</code>) to <code>B=192</code> (<code>14.44 / 15.53 GiB = 93.0%</code> VRAM) and reaches <strong><code>9,718 tok/s</code></strong> (<code>k=1</code>, <code>2.04&times;</code> BF16, <code>+76.6%</code> over <code>W4A16</code> at <code>5,504 tok/s</code>) and <strong><code>4,043 tok/s</code></strong> (<code>k=4</code>). (The multi-sequence batched graph plots <code>262.1 tok/s</code> at <code>B=1, k=1</code>; the dedicated single-user fast path in Section 3.2 measures <code>277.4 tok/s</code>.)</p>
 </div>
 
 <div class="table-wrap">
@@ -1168,7 +1168,7 @@ On `8.0 TB/s` HBM3e, `7.67 GiB` BF16 weights stream swiftly across the memory bu
       <text x="506.0" y="387.0" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle">Single-User Decode Throughput (tok/s, higher is better →)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>Datacenter single-user roofline (both cards live-measured, air-gapped):</strong> <strong>NVIDIA B200</strong> (<code>sm_100a</code>, <code>178.4 GiB</code> HBM3e; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b200_opt_v023.json"><code>b200 opt receipt</code></a>) vs. <strong>NVIDIA B300 SXM6 AC</strong> (<code>sm_103a</code>, <code>267.7 GiB</code> HBM3e; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b300_opt_v023.json"><code>b300 opt receipt</code></a>), both with <code>0</code> runtime <code>ptxas</code> calls and zero PyTorch. B300 edges B200 by <code>+1.9%&ndash;2.1%</code> across <code>k=1..4</code> NVFP4 decode.</p>
+  <p class="bench-footnote"><strong>Datacenter single-user roofline (both cards live-measured, air-gapped):</strong> <strong>NVIDIA B200</strong> (<code>sm_100a</code>, <code>178.4 GiB</code> HBM3e; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b200_opt_v023.json"><code>b200 opt receipt</code></a>) vs. <strong>NVIDIA B300 SXM6 AC</strong> (<code>sm_103a</code>, <code>267.7 GiB</code> HBM3e; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b300_opt_v023.json"><code>b300 opt receipt</code></a>), both with <code>0</code> runtime <code>ptxas</code> calls and zero PyTorch. B300 edges B200 by <code>+1.9%&ndash;2.1%</code> across <code>k=1..4</code> NVFP4 decode.</p>
 </div>
 
 <div class="table-wrap">
@@ -1327,7 +1327,7 @@ On `8.0 TB/s` HBM3e, `7.67 GiB` BF16 weights stream swiftly across the memory bu
       <text x="19" y="258.0" fill="var(--color-text-muted-accessible)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle" transform="rotate(-90 19 258.0)">Prompt Processing / Prefill Throughput (tok/s · higher ↑)</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>Datacenter prefill scaling (<code>pp128&ndash;pp2048</code>, <code>48/48</code> bit-exact <code>CUDAGraph</code>s on both GPUs):</strong> Source receipts <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b300_pp2048_v023.json"><code>results_dory2_b300_pp2048_v023.json</code></a> and <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b200_pp2048_v023.json"><code>results_dory2_b200_pp2048_v023.json</code></a>. Native <code>tcgen05</code> NVFP4+MXFP8 lifts <code>pp2048</code> prefill <strong><code>1.49&times;&ndash;1.53&times;</code></strong> ahead of BF16 (<code>58,747</code> vs. <code>39,373 tok/s</code> on B300; <code>57,729</code> vs. <code>38,194 tok/s</code> on B200 at <code>k=1</code>) and <strong><code>2.49&times;&ndash;2.59&times;</code></strong> ahead of weight-only <code>W4A16</code>. B300&rsquo;s native <code>sm_103a</code> Ultra FP4 (<code>K=96</code>) and <code>tcgen05</code> FlashAttention-4 pull <code>+1.8%&ndash;1.9%</code> ahead of B200 at <code>pp2048</code>.</p>
+  <p class="bench-footnote"><strong>Datacenter prefill scaling (<code>pp128&ndash;pp2048</code>, <code>48/48</code> bit-exact <code>CUDAGraph</code>s on both GPUs):</strong> Source receipts <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b300_pp2048_v023.json"><code>results_dory2_b300_pp2048_v023.json</code></a> and <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b200_pp2048_v023.json"><code>results_dory2_b200_pp2048_v023.json</code></a>. Native <code>tcgen05</code> NVFP4+MXFP8 lifts <code>pp2048</code> prefill <strong><code>1.49&times;&ndash;1.53&times;</code></strong> ahead of BF16 (<code>58,747</code> vs. <code>39,373 tok/s</code> on B300; <code>57,729</code> vs. <code>38,194 tok/s</code> on B200 at <code>k=1</code>) and <strong><code>2.49&times;&ndash;2.59&times;</code></strong> ahead of weight-only <code>W4A16</code>. B300&rsquo;s native <code>sm_103a</code> Ultra FP4 (<code>K=96</code>) and <code>tcgen05</code> FlashAttention-4 pull <code>+1.8%&ndash;1.9%</code> ahead of B200 at <code>pp2048</code>.</p>
 </div>
 
 ### 4.2 Max-VRAM Serving Pareto on NVIDIA B200 (`B = 1..3,328`) & NVIDIA B300 (`B = 1..4,992`)
@@ -1530,7 +1530,7 @@ Pushing lockstep `CUDAGraph` decode all the way to **`96.7%–97.5%` HBM3e capac
       <text x="329.6" y="144.7" fill="var(--color-ok)" font-family="var(--font-mono)" font-size="8.3" font-weight="600" text-anchor="end">B300 B=4,992 (68.8k) 🚀</text>
     </svg>
   </div>
-  <p class="bench-footnote"><strong>Source receipts (<a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b300_opt_v023.json"><code>results_dory2_b300_opt_v023.json</code></a> &amp; <a href="https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b200_opt_v023.json"><code>results_dory2_b200_opt_v023.json</code></a>):</strong> Air-gapped NVIDIA B300 SXM6 AC (<code>sm_103a</code>, <code>267.7 GiB</code> HBM3e, <code>B=1..4,992</code>) and NVIDIA B200 (<code>sm_100a</code>, <code>178.4 GiB</code> HBM3e, <code>B=1..3,328</code>), both <code>0</code> runtime <code>ptxas</code> calls. Notice how B300 and B200 track the shared <code>8.0 TB/s</code> HBM3e throughput ceiling tightly (<code>68.8k</code> vs. <code>68.2k tok/s</code>) whilst B300 extends concurrent capacity <code>1.50&times;</code> further to the left (<code>B=4,992</code> vs. <code>B=3,328</code>).</p>
+  <p class="bench-footnote"><strong>Source receipts (<a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b300_opt_v023.json"><code>results_dory2_b300_opt_v023.json</code></a> &amp; <a href="https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b200_opt_v023.json"><code>results_dory2_b200_opt_v023.json</code></a>):</strong> Air-gapped NVIDIA B300 SXM6 AC (<code>sm_103a</code>, <code>267.7 GiB</code> HBM3e, <code>B=1..4,992</code>) and NVIDIA B200 (<code>sm_100a</code>, <code>178.4 GiB</code> HBM3e, <code>B=1..3,328</code>), both <code>0</code> runtime <code>ptxas</code> calls. Notice how B300 and B200 track the shared <code>8.0 TB/s</code> HBM3e throughput ceiling tightly (<code>68.8k</code> vs. <code>68.2k tok/s</code>) whilst B300 extends concurrent capacity <code>1.50&times;</code> further to the left (<code>B=4,992</code> vs. <code>B=3,328</code>).</p>
 </div>
 
 <div class="table-wrap">
@@ -1726,7 +1726,7 @@ On `8.0 TB/s` HBM3e, pure `k = 4` decode is already so fast (`219–223 tok/s` s
 
 ## 5. Under the Hood: Dory 2.0 Serving Mechanics & Reproducing It Yourself {#under-the-hood}
 
-Everything above runs on **Sleek `v0.2.3`**'s unified CuTe DSL 4.9.0 AOT stack (`ologan-sleek`, zero PyTorch, zero hand-written PTX, `0 B` spills) with Dory 2.0's model orchestration cleanly isolated inside [`sleek-experiments/dory2-4b/dory2.py`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/dory2.py). Three **Dory 2.0-specific serving mechanics** turn Elastic Latent Recurrence from a launch-bound prototype into a production Blackwell engine:
+Everything above runs on **Sleek `v0.2.3`**'s unified CuTe DSL 4.9.0 AOT stack (`ologan-sleek`, zero PyTorch, zero hand-written PTX, `0 B` spills) with Dory 2.0's model orchestration cleanly isolated inside [`ologan/dory2-4b` (`dory2/model.py`)](https://github.com/ologan/dory2-4b/blob/main/dory2/model.py). Three **Dory 2.0-specific serving mechanics** turn Elastic Latent Recurrence from a launch-bound prototype into a production Blackwell engine:
 
 ### 5.1 Single-`CUDAGraph` Loop Elimination & Hybrid Layer Anatomy
 
@@ -1898,12 +1898,12 @@ Why does Sleek's single-weight self-speculation beat `k = 4` by `1.25×–1.34×
 
 ### 5.4 Quick-Start API, Reproducible Commands & Raw Receipts {#reproduce}
 
-Every primitive kernel ships in **`ologan-sleek == 0.2.3`** (`pip install ologan-sleek`), whilst the Dory 2.0 4B engine, showcase CLI, Modal runner, archival SVG chart generator, and raw JSON receipts live in [`ologan/sleek-experiments/dory2-4b`](https://github.com/ologan/sleek-experiments/tree/main/dory2-4b) — 100% `SLEEK_DSL_BLOCK=torch` clean (zero PyTorch).
+Every primitive kernel ships in **`ologan-sleek`** (`pip install ologan-sleek`, originally benchmarked on `v0.2.3`; the standalone repo targets `ologan-sleek >= 0.3.0`), whilst the standalone BSD-3-Clause Dory 2.0 4B engine, showcase CLI, Modal runner, archival SVG chart generator, and raw JSON receipts live in [`ologan/dory2-4b`](https://github.com/ologan/dory2-4b) — 100% `SLEEK_DSL_BLOCK=torch` clean (zero PyTorch).
 
 #### Minimal Python API (14 Lines, Zero PyTorch) {#quick-start-api}
 
 ```python
-from dory2 import Dory2ForCausalLM  # from ologan/sleek-experiments/dory2-4b on ologan-sleek >= 0.2.3
+from dory2 import Dory2ForCausalLM  # from ologan/dory2-4b (BSD-3-Clause, ologan-sleek >= 0.3.0)
 
 # Loads official ModelOpt NVFP4+MXFP8 checkpoint (3.26 GiB) directly into static Blackwell arenas
 model = Dory2ForCausalLM.from_pretrained(
@@ -1924,42 +1924,42 @@ print(model.tokenizer.decode(spec_ids), f"| accept={stats['acceptance_rate']:.1%
 #### Reproducible Commands (Desktop RTX 50-Series or Datacenter B200/B300) {#repro-commands}
 
 ```bash
-# 0. Install Sleek v0.2.3 (zero PyTorch; bundles CuTe DSL 4.9.0) & clone sleek-experiments
-pip install "ologan-sleek==0.2.3"
-git clone https://github.com/ologan/sleek-experiments.git && cd sleek-experiments/dory2-4b
+# 0. Clone standalone BSD-3-Clause repo & install (zero PyTorch; ologan-sleek >= 0.3.0)
+git clone https://github.com/ologan/dory2-4b.git && cd dory2-4b
+pip install -e .
 
 # 1. Instant 5-second smoke test (synthetic 6-layer mini checkpoint — no 3.5 GB download!)
 SLEEK_DSL_BLOCK=torch python3 showcase/run.py --mini --precision nvfp4 --loops 1,4
 
 # 2. Full RTX 50-series local matrix (k=1..4, graphed prefill, self-spec, batch Pareto)
-SLEEK_DSL_BLOCK=torch python3 run_modal_dory2_b200_opt.py \
+SLEEK_DSL_BLOCK=torch python3 scripts/run_modal_dory2_b200_opt.py \
     --mode full_matrix --local-dry-run --use-hf-cache \
-    --out-json results_dory2_rtx5070ti_opt_v023.json
+    --out-json results/results_dory2_rtx5070ti_opt_v023.json
 
 # 3. Air-gapped Modal B200 (sm_100a) & B300 (sm_103a) offline CPU bundle build + full max-VRAM matrix
-SLEEK_DSL_BLOCK=torch python3 run_modal_dory2_b200_opt.py \
+SLEEK_DSL_BLOCK=torch python3 scripts/run_modal_dory2_b200_opt.py \
     --mode full_matrix --cpu-smoke --build-bundle --verify-bundle --target sm_100a --workers 32
-SLEEK_DSL_BLOCK=torch python3 run_modal_dory2_b200_opt.py \
+SLEEK_DSL_BLOCK=torch python3 scripts/run_modal_dory2_b200_opt.py \
     --mode full_matrix --run-b200 --max-usd 0.85 --timeout 360 --bound-timeout \
-    --out-json results_dory2_b200_opt_v023.json
-SLEEK_DSL_BLOCK=torch python3 run_modal_dory2_b200_opt.py \
+    --out-json results/results_dory2_b200_opt_v023.json
+SLEEK_DSL_BLOCK=torch python3 scripts/run_modal_dory2_b200_opt.py \
     --mode full_matrix --cpu-smoke --build-bundle --verify-bundle --target sm_103a --workers 32
-SLEEK_DSL_BLOCK=torch python3 run_modal_dory2_b200_opt.py \
+SLEEK_DSL_BLOCK=torch python3 scripts/run_modal_dory2_b200_opt.py \
     --mode full_matrix --run-b300 --max-usd 1.25 --timeout 480 --bound-timeout \
-    --out-json results_dory2_b300_opt_v023.json
+    --out-json results/results_dory2_b300_opt_v023.json
 
 # 4. Regenerate all 12 archival SVGs from raw v0.2.3 receipts (GeForce + Datacenter)
-python3 plot_pareto_charts.py \
-    --rtx5070ti-full results_dory2_rtx5070ti_opt_v023.json \
-    --rtx5070ti-pareto results_dory2_rtx5070ti_pareto_v023.json \
-    --rtx5070ti-pp2048 results_dory2_rtx5070ti_pp2048_v023.json \
-    --rtx5090-full results_dory2_rtx5090_opt_v023.json \
-    --rtx5090-pareto results_dory2_rtx5090_pareto_v023.json \
-    --rtx5090-pp2048 results_dory2_rtx5090_pp2048_v023.json \
-    --b200-full results_dory2_b200_opt_v023.json \
-    --b200-pp2048 results_dory2_b200_pp2048_v023.json \
-    --b300-full results_dory2_b300_opt_v023.json \
-    --b300-pp2048 results_dory2_b300_pp2048_v023.json \
+python3 scripts/plot_pareto_charts.py \
+    --rtx5070ti-full results/results_dory2_rtx5070ti_opt_v023.json \
+    --rtx5070ti-pareto results/results_dory2_rtx5070ti_pareto_v023.json \
+    --rtx5070ti-pp2048 results/results_dory2_rtx5070ti_pp2048_v023.json \
+    --rtx5090-full results/results_dory2_rtx5090_opt_v023.json \
+    --rtx5090-pareto results/results_dory2_rtx5090_pareto_v023.json \
+    --rtx5090-pp2048 results/results_dory2_rtx5090_pp2048_v023.json \
+    --b200-full results/results_dory2_b200_opt_v023.json \
+    --b200-pp2048 results/results_dory2_b200_pp2048_v023.json \
+    --b300-full results/results_dory2_b300_opt_v023.json \
+    --b300-pp2048 results/results_dory2_b300_pp2048_v023.json \
     --out-dir ./figures
 
 # 5. Pure-CPU $0 unit suite
@@ -1968,9 +1968,9 @@ CUDA_VISIBLE_DEVICES="" SLEEK_DSL_BLOCK=torch pytest -q tests/test_dory2_cpu.py
 
 #### Source Code, External Baselines & Raw Receipts {#receipts}
 
-- **Dory 2.0 4B engine, runners & archival chart generator:** [`ologan/sleek-experiments/dory2-4b`](https://github.com/ologan/sleek-experiments/tree/main/dory2-4b) (`dory2.py`, `showcase/run.py`, `run_modal_dory2_b200_opt.py`, `plot_pareto_charts.py`, `REPORT.md`).
+- **Dory 2.0 4B standalone BSD-3-Clause repo (engine, runners, docs &amp; archival chart generator):** [`ologan/dory2-4b`](https://github.com/ologan/dory2-4b) ([`dory2/model.py`](https://github.com/ologan/dory2-4b/blob/main/dory2/model.py), [`dory2/nvfp4_tcgen05.py`](https://github.com/ologan/dory2-4b/blob/main/dory2/nvfp4_tcgen05.py), [`showcase/run.py`](https://github.com/ologan/dory2-4b/blob/main/showcase/run.py), [`scripts/run_modal_dory2_b200_opt.py`](https://github.com/ologan/dory2-4b/blob/main/scripts/run_modal_dory2_b200_opt.py), [`scripts/plot_pareto_charts.py`](https://github.com/ologan/dory2-4b/blob/main/scripts/plot_pareto_charts.py), [`docs/REPORT.md`](https://github.com/ologan/dory2-4b/blob/main/docs/REPORT.md), [`docs/VLLM_PARITY.md`](https://github.com/ologan/dory2-4b/blob/main/docs/VLLM_PARITY.md)).
 - **Official NVIDIA checkpoints & paper:** [`nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-NVFP4`](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-NVFP4) (`3.52 GB`), [`nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16`](https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16) (`8.23 GB`), and [arXiv:2610.12582](https://arxiv.org/abs/2610.12582).
 - **External `llama.cpp` RTX 5090 reference:** SuperBolt Labs [`superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF`](https://huggingface.co/superbolt-labs/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16-GGUF) benchmarked on [`ggml-org/llama.cpp#32766`](https://github.com/ggml-org/llama.cpp/pull/32766).
-- **Official NVIDIA vLLM parity reference:** [`fladhak/vllm@dory2-rebase-20261103`](https://github.com/fladhak/vllm/tree/dory2-rebase-20261103) (PR [`vllm-project/vllm#69214`](https://github.com/vllm-project/vllm/pull/69214), commit `ff70447f`), verified in [`results_dory2_vllm_parity.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_vllm_parity.json).
-- **Sleek `v0.2.3` GeForce raw receipts:** [`results_dory2_rtx5090_opt_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_opt_v023.json) (RTX 5090 `575 W` `B=1`, prefill &amp; self-spec), [`results_dory2_rtx5090_pareto_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_pareto_v023.json) (`B=1..512` `k=1..4` Pareto), [`results_dory2_rtx5090_pp2048_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_pp2048_v023.json) (`pp128..pp2048` exact prefill), [`results_dory2_rtx5090_tuning_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5090_tuning_v023.json) (L2 persist &amp; TC crossover), [`results_dory2_rtx5070ti_opt_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5070ti_opt_v023.json), [`results_dory2_rtx5070ti_pareto_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5070ti_pareto_v023.json) (`B=1..192` NVFP4 TC), and [`results_dory2_rtx5070ti_pp2048_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_rtx5070ti_pp2048_v023.json).
-- **Sleek `v0.2.3` Datacenter raw receipts:** [`results_dory2_b200_opt_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b200_opt_v023.json) (air-gapped B200 `sm_100a`, `B=1..3,328`), [`results_dory2_b200_pp2048_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b200_pp2048_v023.json), [`results_dory2_b300_opt_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b300_opt_v023.json) (air-gapped B300 SXM6 AC `sm_103a`, `B=1..4,992`), and [`results_dory2_b300_pp2048_v023.json`](https://github.com/ologan/sleek-experiments/blob/main/dory2-4b/results_dory2_b300_pp2048_v023.json).
+- **Official NVIDIA vLLM parity reference:** [`fladhak/vllm@dory2-rebase-20261103`](https://github.com/fladhak/vllm/tree/dory2-rebase-20261103) (PR [`vllm-project/vllm#69214`](https://github.com/vllm-project/vllm/pull/69214), commit `ff70447f`), verified in [`results_dory2_vllm_parity.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_vllm_parity.json).
+- **Sleek `v0.2.3` GeForce raw receipts:** [`results_dory2_rtx5090_opt_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_opt_v023.json) (RTX 5090 `575 W` `B=1`, prefill &amp; self-spec), [`results_dory2_rtx5090_pareto_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_pareto_v023.json) (`B=1..512` `k=1..4` Pareto), [`results_dory2_rtx5090_pp2048_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_pp2048_v023.json) (`pp128..pp2048` exact prefill), [`results_dory2_rtx5090_tuning_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5090_tuning_v023.json) (L2 persist &amp; TC crossover), [`results_dory2_rtx5070ti_opt_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5070ti_opt_v023.json), [`results_dory2_rtx5070ti_pareto_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5070ti_pareto_v023.json) (`B=1..192` NVFP4 TC), and [`results_dory2_rtx5070ti_pp2048_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_rtx5070ti_pp2048_v023.json).
+- **Sleek `v0.2.3` Datacenter raw receipts:** [`results_dory2_b200_opt_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b200_opt_v023.json) (air-gapped B200 `sm_100a`, `B=1..3,328`), [`results_dory2_b200_pp2048_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b200_pp2048_v023.json), [`results_dory2_b300_opt_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b300_opt_v023.json) (air-gapped B300 SXM6 AC `sm_103a`, `B=1..4,992`), and [`results_dory2_b300_pp2048_v023.json`](https://github.com/ologan/dory2-4b/blob/main/results/results_dory2_b300_pp2048_v023.json).

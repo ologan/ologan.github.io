@@ -18,7 +18,7 @@ Run every applicable gate **before** launching a paid or multi-minute Modal GPU 
 - **Choose arch explicitly:** Use portable `sm_100f` / `sm_103f` for cross-SKU zero-recompile cubins; use arch-specific `sm_100a` / `sm_103a` when hardware-specific instructions require it (e.g., `cvt.rs.bf16x2.f32`, arch-specific `tcgen05`, CLC).
 - **Precompile 100% of branches on CPU** using parallel `sleek.ptx.compile_ptx_batch` / AOT precompile helpers: trunk, eval, checkpoint reload, cooldown/hot-swap forks, and every enabled precision arm.
 - **Static safety gates:** Assert `STACK == 0 B`, `fence_lint=PASS`, and `GLIBC <= 2.39` / `GLIBCXX <= 3.4.33` (Modal Ubuntu 24.04 base image).
-- **Prove true air-gap:** Run containers with `SLEEK_PTX_OFFLINE=1` and `SLEEK_AOT_OFFLINE=1` (zero `nvcc`/`ptxas` at runtime) and verify `air_gapped_ptxas_calls == 0` so a late branch can never fail at runtime with missing compiler tools.
+- **Prove true air-gap:** Run containers with `SLEEK_PTX_OFFLINE=1`, `SLEEK_AOT_OFFLINE=1`, and `SLEEK_PTXAS_GUARD=1` (zero `nvcc`/`ptxas` at runtime), verify closure replay locally with `sleek remote preflight --replay <bundle.tar.gz>` (`sleek.remote.replay_bundle`), and confirm `air_gapped_ptxas_calls == 0` so a late branch can never fail at runtime with missing compiler tools.
 
 ## Gate 2 — Exact Reference Parity & Isolated `--local-dry-run` (`$0.00` GPU)
 
@@ -38,7 +38,7 @@ Run every applicable gate **before** launching a paid or multi-minute Modal GPU 
 
 ## Gate 5 — Atomic Checkpoints & Idempotent Resume
 
-- Write every checkpoint and JSON receipt atomically (`.tmp.<pid>` + `fsync` -> `os.replace`), then call **`out_vol.commit()` immediately** (and `out_vol.reload()` at container start).
+- Write every checkpoint and JSON receipt atomically (`.tmp.<pid>` + `fsync` -> `os.replace`, or use `sleek.remote.Checkpointer` with async-signal-safe `SIGTERM` preemption handling), then call **`out_vol.commit()` immediately** (and `out_vol.reload()` at container start).
 - Implement idempotent resume-skip (`_plan_arm_resume()`) that validates checkpoint schema and step metadata so retries skip finished trunks or branches without re-billing completed work.
 
 ## Gate 6 — Blackwell & CUDA 13.5 Performance Gate
@@ -56,10 +56,12 @@ Run every applicable gate **before** launching a paid or multi-minute Modal GPU 
 
 ## Gate 8 — Pricing, Hard `--max-usd` Cap & Spend Discipline
 
-- Always preview cost first with `--dry-run` and enforce a hard `--max-usd` cap (refusing launch or bounding `timeout_s` so worst-case billing cannot exceed the cap):
+- Always preview cost first with `--dry-run` or `sleek forecast --to B200` and enforce a hard `--max-usd` cap (`sleek.remote.run` / `sleek run --gpu` / `sleek verify` refuse paid launches without an explicit positive cap and record actual spend in `flock`-protected Ledger v2 under `WatchdogTeardown`):
   ```bash
+  sleek forecast --to B200 my_kernel.py
   sleek verify my_kernel.py --backend modal:B200 --dry-run
   sleek verify my_kernel.py --backend modal:B200 --max-usd 0.25
+  sleek run train.py --gpu B200 --max-usd 0.50 --dry-run
   sleek spend    # inspect cumulative Sleek remote spend
   ```
 - Batch multiple shapes, variants, or A/B comparisons into **one** Modal container (`sleek compare`, `sleek tune`, `sleek batch`, or `Executor.session()`) to avoid paying container startup overhead per kernel.

@@ -143,7 +143,7 @@ Modal's container sandbox drops CUPTI `.nsys-rep` captures. Wrap Sleek launch en
 from collections import defaultdict
 import sleek
 import sleek.ptx as _ptx
-from sleek import CompiledAttention, CompiledKernel
+from sleek.kernel import CompiledAttention, CompiledKernel
 
 def profile_step_events(step_fn, *, reps: int = 3) -> list[tuple[str, int, float]]:
     """Return sorted (kernel_name, launches_per_rep, total_ms_per_rep) via cuEventRecord."""

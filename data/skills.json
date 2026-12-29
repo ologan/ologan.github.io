@@ -21,13 +21,13 @@
         "SKILL.md"
       ],
       "companions": [],
-      "bytes": 10107
+      "bytes": 10176
     },
     {
       "name": "sleek-ptx",
       "title": "PTX Verifier, CI Gate & MCP",
       "badge": "Any OS · CPU Only",
-      "summary": "Standalone 82 KB stdlib static verifier for .ptx, .cubin, .so, and TorchInductor/Helion caches: 26 SLK-* rules, SARIF 2.1.0 CI, cross-card verify-port, and sleek-ptx mcp server setup.",
+      "summary": "Standalone 87 KB stdlib static verifier for .ptx, .cubin, .so, and TorchInductor/Helion caches: 26 SLK-* rules, SARIF 2.1.0 CI, cross-card verify-port, and sleek-ptx mcp server setup.",
       "description": "Audit NVIDIA Blackwell and CUDA PTX, cubin, fatbin, `.so`, or TorchInductor / Helion caches with `sleek-ptx` (82 KB pure-Python stdlib static verifier, zero GPU required): 26-rule `SLK-*` sync/TMA/tcgen05/PDL/spill checks, OASIS SARIF 2.1.0 CI gating, register-erased PTX fingerprinting, cross-card `sleek verify-port`, and the `sleek-ptx mcp` stdio server.",
       "raw_url": "https://ologan.com/skills/sleek-ptx.md",
       "short_url": "https://ologan.com/skills/sleek-ptx.md",
@@ -37,62 +37,82 @@
         "SKILL.md"
       ],
       "companions": [],
-      "bytes": 5361
+      "bytes": 5787
     },
     {
       "name": "sleek-kernels",
       "title": "Blackwell Kernels & Attention",
       "badge": "Blackwell · CPU AOT",
       "summary": "Author, port, inspect, and verify Blackwell @kernel DSL ops, 3-tier custom attention (AttentionVariant, Peled-POR schedules, ExternalKernel), zero-copy sleek.torch interop, and Modal tuning.",
-      "description": "Write, port, audit, verify, and benchmark NVIDIA Blackwell GPU kernels with Sleek (`ologan-sleek` / `sleek-ptx`): `@kernel` DSL authoring, implementing new attention architectures (3-tier reuse ladder: `AttentionVariant`, Peled-POR schedule synthesis, `ExternalKernel.from_cute`), CPU static preflight (`explain`, `inspect`, `audit`, `0 B` spills, `fence_lint`), portable `sm_120a` / `sm_100f` / `sm_103f` targeting, single-container Modal B200/B300 verification & autotuning, and zero-copy PyTorch interop.",
+      "description": "Write, port, audit, verify, and benchmark NVIDIA Blackwell GPU kernels with Sleek (`ologan-sleek` / `sleek-ptx`): `@kernel` DSL authoring, implementing new attention architectures (3-tier reuse ladder: `AttentionVariant`, Peled-POR schedule synthesis, `ExternalKernel.from_cute`), CPU static preflight (`explain`, `inspect`, `lint`, `0 B` spills, `fence_lint`), portable `sm_120a` / `sm_100f` / `sm_103f` targeting, single-container Modal B200/B300 verification & autotuning, and zero-copy PyTorch interop.",
       "raw_url": "https://ologan.com/skills/sleek-kernels.md",
       "short_url": "https://ologan.com/skills/sleek-kernels.md",
       "github_raw_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-kernels/SKILL.md",
       "npx_cmd": "npx skills add ologan/sleek@sleek-kernels",
       "files": [
         "SKILL.md",
-        "references/attention-and-targets.md"
+        "references/attention-and-targets.md",
+        "references/specialized-modules.md"
       ],
       "companions": [
         {
           "rel": "references/attention-and-targets.md",
           "url": "https://ologan.com/skills/sleek-kernels/references/attention-and-targets.md",
           "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-kernels/references/attention-and-targets.md"
+        },
+        {
+          "rel": "references/specialized-modules.md",
+          "url": "https://ologan.com/skills/sleek-kernels/references/specialized-modules.md",
+          "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-kernels/references/specialized-modules.md"
         }
       ],
-      "bytes": 15740
+      "bytes": 7878
     },
     {
       "name": "sleek-autograd-runtime",
       "title": "Static Autograd, Graphs & Serving",
       "badge": "Blackwell · Zero PyTorch",
       "summary": "Build zero-PyTorch static-slab autograd loops, single-CUDAGraph training, ParameterizedGraph & conditional IF/WHILE graphs, continuous-batching serving, and NVLink 5 DDP/TP.",
-      "description": "Build zero-PyTorch static-slab autograd training loops, single-CUDAGraph steps, explicit memory arenas/workspaces, safetensors I/O, and device-wide parallel algorithms (`sleek.algorithms`) with Sleek. Use when implementing training steps, optimizing VRAM via static lifetime packing, capturing CUDA graphs, cross-compiling offline training bundles, or using Sleek's runtime primitives.",
+      "description": "Build zero-PyTorch static-slab autograd training loops, single-CUDAGraph steps, explicit memory arenas/workspaces, safetensors I/O, device-wide parallel algorithms (`sleek.algorithms`), continuous-batching serving, and multi-GPU DDP/TP with Sleek.",
       "raw_url": "https://ologan.com/skills/sleek-autograd-runtime.md",
       "short_url": "https://ologan.com/skills/sleek-autograd-runtime.md",
       "github_raw_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-autograd-runtime/SKILL.md",
       "npx_cmd": "npx skills add ologan/sleek@sleek-autograd-runtime",
       "files": [
-        "SKILL.md"
+        "SKILL.md",
+        "references/api-catalog.md"
       ],
-      "companions": [],
-      "bytes": 18597
+      "companions": [
+        {
+          "rel": "references/api-catalog.md",
+          "url": "https://ologan.com/skills/sleek-autograd-runtime/references/api-catalog.md",
+          "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-autograd-runtime/references/api-catalog.md"
+        }
+      ],
+      "bytes": 9142
     },
     {
       "name": "sleek-perf-profiling",
       "title": "Blackwell Performance & Profiling",
       "badge": "Blackwell · nsys / ncu",
       "summary": "Early nsys/ncu profiling, multi-regime roofline & prefill host-tax audits, PDL safety laws, CLC, contiguous L2 persistence windows, Blackwell ISA checklist, and Linux PCIe NUMA placement.",
-      "description": "Blackwell kernel, CUDA Graph, prefill/decode, and training performance & profiling playbook for Sleek: early `nsys`/`ncu` profiling before optimizing, multi-regime roofline & prefill host-tax audits, PDL (Programmatic Dependent Launch) safety laws, CUDA 13.5 Parameterized/Conditional Graphs, contiguous L2 persistence windows, Blackwell ISA checklist, and Linux PCIe NUMA locality.",
+      "description": "Blackwell kernel, CUDA Graph, prefill/decode, and training performance & profiling playbook for Sleek: early `nsys`/`ncu` profiling before optimizing, multi-regime roofline & prefill host-tax audits, PDL/CLC/L2/CUDA 13.5 checklists, experiment harness utilization, and Linux PCIe NUMA locality.",
       "raw_url": "https://ologan.com/skills/sleek-perf-profiling.md",
       "short_url": "https://ologan.com/skills/sleek-perf-profiling.md",
       "github_raw_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-perf-profiling/SKILL.md",
       "npx_cmd": "npx skills add ologan/sleek@sleek-perf-profiling",
       "files": [
-        "SKILL.md"
+        "SKILL.md",
+        "references/blackwell-checklist.md"
       ],
-      "companions": [],
-      "bytes": 16313
+      "companions": [
+        {
+          "rel": "references/blackwell-checklist.md",
+          "url": "https://ologan.com/skills/sleek-perf-profiling/references/blackwell-checklist.md",
+          "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-perf-profiling/references/blackwell-checklist.md"
+        }
+      ],
+      "bytes": 8750
     },
     {
       "name": "sleek-modal-preflight",
@@ -115,30 +135,48 @@
           "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-modal-preflight/references/modal-patterns.md"
         }
       ],
-      "bytes": 6669
+      "bytes": 7134
     },
     {
       "name": "sleek-adversarial-review",
       "title": "Adversarial Kernel & Graph Audit",
       "badge": "Any OS · Code Review",
       "summary": "Iterative adversarial review playbook covering 7 Blackwell failure classes (mbarrier/tcgen05 deadlocks, capture retention, 6-scenario PyTorch stream routing, Int32/shift/NaN UB, offline AOT) plus a stdlib AST linter.",
-      "description": "Iterative adversarial review playbook for Blackwell CuTe DSL / PTX kernels, CUDA Graph capture, stream/PyTorch interop, integer/NaN edge cases, and offline AOT caches (`SLEEK_AOT_OFFLINE=1`) using independent read-only review passes and a stdlib AST hygiene pre-scanner.",
+      "description": "Iterative adversarial review playbook for Blackwell CuTe DSL / PTX kernels, CUDA Graph capture, stream/PyTorch interop, integer/NaN edge cases, and offline AOT caches (`SLEEK_AOT_OFFLINE=1`) using independent read-only review passes, work-type bug catalogs, and a stdlib AST hygiene pre-scanner.",
       "raw_url": "https://ologan.com/skills/sleek-adversarial-review.md",
       "short_url": "https://ologan.com/skills/sleek-adversarial-review.md",
       "github_raw_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-adversarial-review/SKILL.md",
       "npx_cmd": "npx skills add ologan/sleek@sleek-adversarial-review",
       "files": [
         "SKILL.md",
+        "references/catalog-aot-packaging.md",
+        "references/catalog-graphs-streams.md",
+        "references/catalog-kernels-ptx.md",
         "scripts/lint_gpu_hygiene.py"
       ],
       "companions": [
+        {
+          "rel": "references/catalog-aot-packaging.md",
+          "url": "https://ologan.com/skills/sleek-adversarial-review/references/catalog-aot-packaging.md",
+          "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-adversarial-review/references/catalog-aot-packaging.md"
+        },
+        {
+          "rel": "references/catalog-graphs-streams.md",
+          "url": "https://ologan.com/skills/sleek-adversarial-review/references/catalog-graphs-streams.md",
+          "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-adversarial-review/references/catalog-graphs-streams.md"
+        },
+        {
+          "rel": "references/catalog-kernels-ptx.md",
+          "url": "https://ologan.com/skills/sleek-adversarial-review/references/catalog-kernels-ptx.md",
+          "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-adversarial-review/references/catalog-kernels-ptx.md"
+        },
         {
           "rel": "scripts/lint_gpu_hygiene.py",
           "url": "https://ologan.com/skills/sleek-adversarial-review/scripts/lint_gpu_hygiene.py",
           "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-adversarial-review/scripts/lint_gpu_hygiene.py"
         }
       ],
-      "bytes": 12584
+      "bytes": 6964
     }
   ]
 }

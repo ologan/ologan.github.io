@@ -1,0 +1,3 @@
+{{- $b := hugo.Data.benchmarks -}}
+{{- $num := cond (and $b (not (not $b.fastkernels_eval))) 5 4 -}}
+<h2 id="{{ .Get 0 | anchorize }}">{{ $num }}. {{ .Get 0 }}</h2>

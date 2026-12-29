@@ -1,0 +1,76 @@
+# External Bug Catalog: Blackwell PTX, CuTe DSL & Kernel Concurrency
+
+Load this catalog alongside `sleek-adversarial-review/SKILL.md` when auditing Blackwell PTX, CuTe DSL (`@cute.jit` / `@cute.kernel`), `@sleek.dsl.kernel`, or pure-PTX device code and host launchers.
+
+---
+
+## 1. Blackwell `tcgen05`, `mbarrier` & Warp/CTA Concurrency
+
+1. **`tcgen05` / `mbarrier` arrival-count & phase mismatches:**
+   - Verify every `mbarrier.init` arrival count in generated PTX matches the exact number of arriving threads or async commits (e.g., `consumer_group=2` vs single-commit `tcgen05.commit...arrive::one` deadlocks 100% on B200/B300 — catchable on CPU PTX inspection before touching a GPU).
+   - Trace WAR/RAW lifetimes across `c_idx == 0` vs `c_idx > 0`, `K_iters == 1` vs `2`, odd `k_tiles`, and `split_k` `k_len == 0`.
+   - Verify `mbarrier.try_wait.parity` phase toggling, exact `expect_tx` byte counts, and `fence.proxy.async.shared::cta` / `fence.proxy.tensormap::generic` around TMA and CLC loads (`sleek-ptx check --max-stack 0 --strict`).
+
+2. **Divergent warp collectives (`shfl.sync` / `redux.sync` / `bar.sync`):**
+   - Never wrap `shfl.sync.*(..., membermask=0xFFFFFFFF)`, `redux.sync`, or `sync_threads()` inside an **intra-warp divergent** predicate (e.g., sub-warp `n = n_base + (tid >> log2_sw)` crossing tail `N`).
+   - Inspect generated `.ptx` directly: verify no `@%p bra` jumps around `shfl.sync` or `bar.sync`. Keep collectives warp-/CTA-uniform and guard only SMEM/global writes.
+
+3. **Cross-CTA monotonic ticket barriers (`atom.acq_rel.gpu` + `ld.acquire.gpu`):**
+   - **Co-residency cap:** Enforce `G <= min_resident_ctas` accounting for `GreenContext` `stream.sm_count`, register granularity, and SMEM budget. Never query device attributes during `CUDAGraph` capture; key SM caches by device index.
+   - **Power-of-2 wraparound:** For `uint32` tickets (`((old // G) + 1) * G`), require power-of-2 `G` (or `uint64` tickets) so 32-bit wraparound never splits a wave and deadlocks.
+   - **Ambient stream leak:** Never fall back to the current stream's `sm_count` when given an **explicit** primary-context `stream`, or `G` silently mutates on a live `bar_slot` and hangs the GPU.
+   - **Slot isolation:** Zero-init each fixed call site's `bar_slot` **once** at workspace init; never reset `bar_slot` in `reset_state()`; never share one `bar_slot` across different grid sizes `G`.
+
+4. **PDL (`griddepcontrol`) & CLC (`clusterlaunchcontrol`) hazards:**
+   - Gate `pdl` with `sleek.target.supports_pdl(target)` in **both** runtime launchers and AOT precompile builders (respecting explicit `enable_pdl=False`).
+   - Emit `griddepcontrol.launch_dependents` only after the final phase of a multi-phase kernel.
+   - Gate `use_clc` by `supports_clc(target)` and verify `0 B` spills plus offline AOT coverage for every runtime `(use_clc, v8_256b)` combination (e.g., unaligned `K` or 16B-only pointers forcing `v8_256b=False`).
+
+---
+
+## 2. Inline PTX, NVVM & Register/Cache Policy Traps
+
+1. **`has_side_effects=False` on stateful PTX:**
+   - Set `has_side_effects=False` **only** on pure ALU, conversion, or dequant instructions — **never** on `ld.global`, `st.global`, `bar.sync`, `shfl.sync`, volatile `tid` reads, atomics, `mbarrier`, `tcgen05`, or CLC.
+2. **NVVM dead-argument elimination:**
+   - Conditionally unused `.entry` pointer or scalar parameters can be stripped by NVVM, shifting the C/ctypes launch ABI. Keep unused parameters alive or avoid dead `.entry` args.
+3. **Early-clobber outputs (`=f` vs `=&f`):**
+   - Never write an output operand `$w0` before finishing all reads of input operands `$r*` inside one inline PTX block (copy shared inputs to local `.reg` temporaries at the top of the block, or use `=&` early-clobber constraints).
+4. **Fail-closed stack spills across all Blackwell targets:**
+   - Enforce `stack_bytes is not None and not isinstance(stack_bytes, bool) and stack_bytes == 0` (plus `spill_stores == 0 and spill_loads == 0`) across `sm_120a`, `sm_100a`, `sm_100f`, `sm_103a`, `sm_103f`, and `sm_107f` — including tighter-register variants (`fp16`, `has_doc_id=True`, fused epilogues).
+5. **Activation vs. weight cache policies (`L1::no_allocate` & `.L2::256B`):**
+   - Confirm `ld.global.nc.L1::no_allocate` targets streaming weights `W`, never reused activations `x` (which should remain L1-cached via `ld.global.v4` / `cp.async.ca`).
+   - Gate `.L2::256B` strictly on `sleek.target.supports_v8_256b(target)` (never emit `.L2::256B` on `sm_120a`).
+
+---
+
+## 3. Integer Overflow, Shift UB, NaN/Inf & Memory Safety
+
+1. **Signed `Int32` & CUDA grid-dimension overflow:**
+   - Audit every loop counter, tail computation, stride multiply, and grid-size ceiling across device code and host launchers:
+     - Rewrite `t + step <= limit` as `t <= limit - step` to prevent signed `Int32` wraparound.
+     - Audit `tail_i = (n_vec << 2) + tid`, `idx += stride`, `b_idx * nh`, `m * n_blocks + bx`, `n_blocks << 11`.
+     - Enforce CUDA hardware launch limits on host before allocation/launch: `grid_x <= 0x7FFFFFFF`, `grid_y <= 65535`, `grid_z <= 65535`.
+     - Verify host ctypes `_ARG_*` signatures match `@cute.jit` parameter widths 1:1.
+2. **MLIR / PTX shift-by-bitwidth UB:**
+   - Scan every `<<` / `>>` in device code: e.g., `0xFFFFFFFF << sh` is UB when `sh == 32`. Guard with `select_(sh < 32, 0xFFFFFFFF << (sh & 31), 0)` or compile-time constants `< 32`.
+3. **NaN, `±inf`, subnormal & degenerate-shape traps:**
+   - PTX `min.f32` / `max.f32` (`minNum`/`maxNum`) silently swallow `NaN` — use NaN-propagating `min.NaN.f32` / `max.NaN.f32` whenever `NaN` must propagate.
+   - Top-k / argmax total ordering on `NaN` and all-`-Inf` rows.
+   - `SiLU(-inf)` -> `0.0` (avoid `(-inf) * 0.0 = NaN` or `exp(+inf)`).
+   - `inv_temp` FP32 underflow (`temp >= 3.4e38` -> `inv_temp == 0.0` -> `(-inf) * 0.0 = NaN` on masked logits).
+   - Quantization scale subnormal underflow (`g_amax = 1e-43` -> `scale = 0.0` -> `0/0` NaN FP8/FP4 codes).
+   - Degenerate inputs: `numel == 0`, `B == 0`, `M == 0`, `T == 0`, `V == 0` (never launch `grid=(0, 1, 1)`!), `temperature <= 0`, `softcap < 0`, `valid_vocab` out of `[1, vocab_size]`, `top_k >= 2^32` (never truncate `& 0xFFFFFFFF`), `bool` passed where `int` is expected.
+4. **Vector pointer alignment, aliasing & buffer validation:**
+   - Match every device vector instruction's alignment requirement 1:1 with host pointer checks on sliced views (`v8` 32B with 16B `v4` fallback; `v4`/TMA/`cp.async` 16B; `v2` 8B; `b32` 4B; `u16` scales 2B).
+   - Check memory-range aliasing across **all** outputs vs **all** inputs **and pairwise among multiple write outputs** (outputs, scratch, workspaces, barrier slots).
+   - Validate `is_cuda`, writability, same/primary CUDA device, exact buffer dtypes via `sleek.ptx.dtype_name(t)`, and version-counter bumps on mutated outputs.
+5. **Epilogue ordering on biased nonlinear projections:**
+   - Adding `bias` *after* nonlinear/gating epilogues (`relu2`, `row_mul`, `silu`) instead of before silently produces wrong math; reject `bias is not None` when not fused pre-epilogue.
+6. **Launch-time `fallback_cluster` paired with compile-time multicast constants:**
+   - Do not enable `fallback_cluster_shape_mn != cluster_shape_mn` when multicast masks, `CLUSTER_CTAS`, `MCAST_M/N`, or tile coordinates are baked as compile-time constants; reject the mismatch or branch dynamically on runtime cluster dimensions.
+7. **Non-persistent `bidx` indexing of `[max_ctas, 16]` TMA descriptor scratch buffers:**
+   - Under `tile_schedule='clc'` (`grid=[max_tiles]`) or `cta_group=2` (`grid=[2*n_ctas]`), `blockIdx.x` exceeds `max_ctas` and writes TMA descriptors out of bounds; reject `online_tma_desc=True` on non-persistent launches or index by `%smid` / size workspace to the actual grid.
+8. **Partial-entry PTX lint pass on mixed active/inactive PDL modules:**
+   - Static PDL verification must inspect every `.entry` function in a module (failing closed on any inactive `.entry` or `SLK-PDL-003` drain violation) and emit error-severity findings whenever `pdl_verdict == "fail"` so `ok`/`verdict`/SARIF never pass vacuously.
+   - Track `launched` across basic blocks via forward may-dataflow so cross-block `griddepcontrol.launch_dependents; bra L1; L1: griddepcontrol.wait;` cannot bypass `SLK-PDL-002`.

@@ -1,6 +1,8 @@
 ---
 title: "Install"
+navTitle: "Install"
 description: "Install ologan-sleek and sleek-ptx from wheels or build from source on Linux x86_64 and aarch64."
+group: "start"
 weight: 10
 ---
 
@@ -22,7 +24,7 @@ linting with zero dependencies, you can install **`sleek-ptx`** on its own:
       <td><code>ologan-sleek</code><span class="pkg-ver">{{< fact "version" >}}</span></td>
       <td><code>sleek</code></td>
       <td>{{< fact "wheel_mb_str" >}}</td>
-      <td>Rust/PyO3 runtime, CUDA 13.5 locality domains &amp; parameterised graphs, Schema-3 records, CuTe DSL generator, unified <code>sleek.attention</code> &amp; <code>PagedKVCache</code>, <code>sleek.ptx</code>, <code>sleek.quant</code>, static-slab autograd, differentiable <code>sleek.torch</code>, bundled Agent Skills, Modal <code>.so</code> runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
+      <td>Rust/PyO3 runtime, CUDA 13.5 locality domains &amp; parameterised graphs, Schema-3 records, CuTe DSL generator, unified <code>sleek.kernel</code>, <code>sleek.attention</code>, <code>sleek.ops</code> (<code>PagedKVCache</code>, SSM, Split-K, Stream-K, MLA, FP8 blockwise, CUB algorithms), <code>sleek.memory</code>, <code>sleek.target</code>/<code>sleek.ptx</code>, <code>sleek.aot</code> + 2-level CAS, <code>sleek.lint</code>, <code>sleek.bench</code>/<code>check</code>/<code>probe</code>/<code>bisect</code>, static-slab autograd, differentiable <code>sleek.torch</code>, bundled Agent Skills, remote GPU runner, and CLI &mdash; <strong>includes <code>sleek-ptx</code></strong>.</td>
     </tr>
     <tr>
       <td><code>sleek-ptx</code><span class="pkg-ver">{{< fact "ptx_version" >}}</span></td>
@@ -43,7 +45,7 @@ Install prebuilt wheels below, or build from source ([Building from source](#bui
 |---|---|
 | {{< zone "cpu" "Local CPU" >}}<br>Use CPU tools (PTX checks, host tensors, flat tensor files, memory plans) | Linux on `x86_64` or `aarch64` with glibc 2.28 or later.<br>CPython 3.11 or later. |
 | {{< zone "gpu" "Local GPU" >}}<br>Place tensors on a GPU and launch kernels | An NVIDIA GPU and its driver (`libcuda.so.1`);<br>no CUDA toolkit. |
-| {{< zone "cpu" "Local CPU (AOT)" >}}<br>Compile portable `.so` kernels | Included out of the box with `ologan-sleek` (bundles pinned CuTe DSL `4.9.0`).<br>Compiles offline on CPU; running locally on a GPU requires a CUDA 13-capable driver. |
+| {{< zone "cpu" "Local CPU (AOT)" >}}<br>Compile portable `.so` kernels | Included out of the box with `ologan-sleek` (bundles pinned CuTe DSL `{{< fact "cutlass_dsl_version" >}}`).<br>Compiles offline on CPU; running locally on a GPU requires a CUDA 13-capable driver. |
 | {{< zone "remote" "Remote · Modal GPU" >}}<br>Run on rented B200 / B300 | The `[remote]` (or `[all]`) extra + `modal setup`. Ships only your local `.so` bundle with a hard USD cap. |
 
 The kernels target NVIDIA Blackwell: Blackwell GeForce cards ({{< term "sm_120a" >}}), B200 ({{< term "sm_100f" >}} / {{< term "sm_100a" >}}), and B300
@@ -56,13 +58,13 @@ Install from PyPI on any Linux `x86_64` or `aarch64` machine (Python 3.11+):
 {{< install-bar id="install-cmd-docs" >}}
 
 ```bash
-# Full stack: runtime + CuTe DSL 4.9.0 AOT compiler + sleek-ptx + CLI (no GPU or PyTorch required)
+# Full stack: runtime + CuTe DSL AOT compiler + sleek-ptx + CLI (no GPU or PyTorch required)
 pip install ologan-sleek
 
 # Add Modal SDK for penny-scale remote B200 / B300 .so runs
 pip install "ologan-sleek[remote]"
 
-# Or install the standalone 82 KB stdlib static PTX verifier & MCP server on any OS
+# Or install the standalone stdlib static PTX verifier & MCP server on any OS
 pip install sleek-ptx
 ```
 
@@ -72,7 +74,7 @@ Verify from the command line without touching a GPU:
 sleek --version
 sleek doctor --no-gpu
 sleek explain bf16_gemm --target sm_100f
-sleek audit path/to/kernel.ptx --target sm_100f
+sleek lint path/to/kernel.ptx --target sm_100f
 ```
 
 ## Agent Skills (Try Sleek with a Coding Agent)

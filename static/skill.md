@@ -11,7 +11,7 @@ description: >-
 
 # Try Sleek in 2 Minutes (Interactive Agent Quickstart)
 
-Use this skill when a user pastes this URL or asks you to install and try **Sleek** (`ologan-sleek` / `sleek-ptx`), NVIDIA Blackwell GPU infrastructure built on CUDA 13.5, CUTLASS, and NVIDIA CuTe DSL 4.9.0.
+Use this skill when a user pastes this URL or asks you to install and try **Sleek** (`ologan-sleek` / `sleek-ptx`), NVIDIA Blackwell GPU infrastructure built on CUDA 13.5, CUTLASS, and NVIDIA CuTe DSL 4.9.1.
 
 - Website & docs: `https://ologan.com/` (`https://ologan.com/docs/skills/`)
 - Source repository: `https://github.com/ologan/sleek` (BSD-3-Clause)
@@ -56,8 +56,8 @@ Classify the machine from the probe output:
 
 | Detected Environment | Recommended Package | Best 60-Second Demo |
 |---|---|---|
-| **macOS, Windows, non-Blackwell GPU, or CPU-only** | `sleek-ptx` (82 KB, pure stdlib, any OS) — or `ologan-sleek` on Linux `x86_64`/`aarch64` for CPU-only `explain` / `audit` | **Path 1:** Static PTX/cubin/TorchInductor audit + `sleek-ptx mcp` setup |
-| **Linux + Local Blackwell GPU** (`compute_cap` `12.0`, `12.1`, `10.0`, or `10.3`) | `ologan-sleek` (~5.1 MB wheel, bundles `sleek-ptx` + CuTe DSL 4.9.0 AOT stack; requires Python `>= 3.11`) | **Path 2:** Live `@kernel` compile + `sleek verify` + `time_graph` (or `sleek.torch` / `ag.Trainer`) |
+| **macOS, Windows, non-Blackwell GPU, or CPU-only** | `sleek-ptx` (82 KB, pure stdlib, any OS) — or `ologan-sleek` on Linux `x86_64`/`aarch64` for CPU-only `explain` / `lint` | **Path 1:** Static PTX/cubin/TorchInductor audit + `sleek-ptx mcp` setup |
+| **Linux + Local Blackwell GPU** (`compute_cap` `12.0`, `12.1`, `10.0`, or `10.3`) | `ologan-sleek` (~5.1 MB wheel, bundles `sleek-ptx` + CuTe DSL 4.9.1 AOT stack; requires Python `>= 3.11`) | **Path 2:** Live `@kernel` compile + `sleek verify` + `time_graph` (or `sleek.torch` / `ag.Trainer`) |
 | **Linux without local Blackwell GPU, has Modal** | `ologan-sleek[remote]` (adds `modal>=1.0,<2`) | **Path 3:** CPU AOT preflight (`0 B` spills) + `--dry-run` B200/B300 preview |
 
 ---
@@ -81,7 +81,7 @@ Install the confirmed package inside `.venv-sleek`:
 # Path 1 (any OS, zero GPU, pure-stdlib PTX verifier & MCP server — 82 KB)
 .venv-sleek/bin/pip install sleek-ptx
 
-# Path 2 (Linux x86_64/aarch64: full Sleek runtime, @kernel DSL, CuTe DSL 4.9.0, sleek-ptx)
+# Path 2 (Linux x86_64/aarch64: full Sleek runtime, @kernel DSL, CuTe DSL 4.9.1, sleek-ptx)
 .venv-sleek/bin/pip install ologan-sleek
 
 # Path 3 (adds Modal SDK for penny-scale remote B200/B300 .so runs)
@@ -134,7 +134,7 @@ Verify the install immediately (works with or without a GPU):
 
    M, N, K = dims(M=None, N=None, K=None)
 
-   @kernel(target=sleek.ptx.resolve_target())
+   @kernel(target=sleek.target.resolve_target())
    def linear_silu(a: BF16[M, K], b: BF16[N, K]):
        return {"c": BF16(stdlib.silu(a @ b.T))}
 
@@ -160,7 +160,7 @@ Verify the install immediately (works with or without a GPU):
    ```
 3. Mention the next 1-line explorations depending on the user's workflow:
    - **PyTorch drop-in (zero copy):** `import sleek.torch as st` (`st.attention`, `st.mamba2_ssd_chunk_scan`, `st.linear_cross_entropy`, `st.fp8_blockwise_gemm`).
-   - **Zero-PyTorch static-slab autograd:** `sleek init autograd my_train.py`.
+   - **Zero-PyTorch static-slab autograd & tooling:** `sleek init autograd my_train.py`, `sleek lint`, `sleek bench`, `sleek forecast --to B200`.
    - **Custom Blackwell attention:** `sleek init attention my_attn.py`.
 
 ### Path 3 — Remote Blackwell on Modal B200 / B300 (Preview First)

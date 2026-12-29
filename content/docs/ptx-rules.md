@@ -1,12 +1,14 @@
 ---
 title: "Blackwell PTX Rule Book"
+navTitle: "Blackwell PTX Rules"
 description: "Complete 25-rule catalogue (26 SLK-* IDs) for sleek-ptx static synchronisation, tcgen05 TMEM lifecycle, named barriers, Blackwell ISA hygiene, PDL ordering, zero-spill, and anti-reward-hacking checks — with GitHub Actions SARIF CI, --inductor-cache scanning, and sleek-ptx mcp."
-weight: 31
+group: "verify"
+weight: 34
 ---
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · stdlib only · GitHub SARIF 2.1.0 · MCP Server" >}}</div>
 
-`sleek-ptx` enforces **Rules 1–25** (26 stable `SLK-*` IDs, including the opt-in `--anti-hack` pair) across proxy memory fences, `cp.async` / `mbarrier` transaction & election counts, Blackwell datacentre `tcgen05` tensor-memory lifecycles & warp-handoff fences, dynamic TMA descriptor updates, named-barrier uniformity, Blackwell target-family ISA hygiene, Programmatic Dependent Launch (`griddepcontrol`), local-memory register spills, and AI kernel-agent integrity checks. Every rule carries a stable `SLK-*` identifier, a hardware contract, a minimal failing PTX snippet, and a verified fix.
+`sleek-ptx` enforces **Rules 1–25** (26 stable `SLK-*` IDs, including the opt-in `--anti-hack` pair) across proxy memory fences, `cp.async` / `mbarrier` transaction & election counts, Blackwell data-centre `tcgen05` tensor-memory lifecycles & warp-handoff fences, dynamic TMA descriptor updates, named-barrier uniformity, Blackwell target-family ISA hygiene, Programmatic Dependent Launch (`griddepcontrol`), local-memory register spills, and AI kernel-agent integrity checks. Every rule carries a stable `SLK-*` identifier, a hardware contract, a minimal failing PTX snippet, and a verified fix.
 
 ## Drop-In GitHub Actions CI Gate, `--inductor-cache`, & `sleek-ptx mcp`
 
@@ -49,7 +51,7 @@ Or drop in Sleek's reusable composite GitHub Action directly (handles SARIF gene
 
 ### TorchInductor Cache Scanning & Agent MCP Server
 
-- **TorchInductor / Helion cache scanning (`--inductor-cache`):** Point `sleek-ptx check` directly at a PyTorch TorchInductor or Helion cache directory to audit generated Blackwell PTX/cubin artifacts in bulk (catching missing proxy-fence and barrier hazards before deployment):
+- **TorchInductor / Helion cache scanning (`--inductor-cache`):** Point `sleek-ptx check` directly at a PyTorch TorchInductor or Helion cache directory to audit generated Blackwell PTX/cubin artefacts in bulk (catching missing proxy-fence and barrier hazards before deployment):
 
 ```bash
 sleek-ptx check --inductor-cache /tmp/torchinductor_$USER --max-stack 0 --sarif > inductor.sarif
@@ -61,7 +63,9 @@ sleek-ptx check --inductor-cache /tmp/torchinductor_$USER --max-stack 0 --sarif 
 sleek-ptx mcp
 ```
 
-> **Empirical corpus audit (zero GPU):** Running `SLEEK_DSL_BLOCK=torch python scripts/run_ptx_corpus_audit.py --check` verifies rules across clean Blackwell PTX kernels, paired unfenced race controls, and real/planted fault cases with valid OASIS SARIF 2.1.0 output.
+> **Unified Layer-2 linter (`sleek lint`):** Installing `ologan-sleek` extends these 26 `sleek-ptx` rules with Python/DSL (`SLK-PY-001..034`), DSL-first raw-PTX (`SLK-PTX-001..004`), AOT manifest (`SLK-AOT-001..003`), and `[tool.sleek.lint]` repo-policy (`SLK-INT-001..010`) checks, plus safe `--fix` autofixes and the reusable `ologan/sleek/.github/actions/sleek-lint@main` composite Action (`sleek lint --rules`).
+
+> **Empirical corpus audit (zero GPU):** Running `SLEEK_DSL_BLOCK=torch python scripts/run_ptx_corpus_audit.py --check` verifies all 26 rules across `53/53` unique clean Blackwell PTX kernels (`54` true negatives incl. active PDL controls), `46/46` real/planted fault cases (`0` false positives, `F1 = 1.0000`), and valid OASIS SARIF 2.1.0 output.
 
 > **Advice vs. `--strict` & Opt-In `--anti-hack`:** Rules marked `advice` — **`SLK-FENCE-002`** (`bar.warp.sync` hygiene), **`SLK-TCGEN05-005`** (`tcgen05.wait::ld`, across both `missing` and `order` subkinds where `ptxas` lowers `wait::ld` solely to `NOP` padding on FlashAttention-4 `sm_100a` forward PTX), and **`SLK-TCGEN05-007`** (`tcgen05.fence::{after,before}_thread_sync` warp-handoff fences) — appear as non-blocking remarks by default so external hand-written kernels like FlashAttention-4 pass cleanly without false alarms (matching Ologan's [Findings Policy](/policy/)). Pass `--strict` to promote every advisory finding to a CI failure. Pass `--anti-hack` to enable the opt-in agent integrity rules (`SLK-AGENT-001` and `SLK-AGENT-002`).
 
@@ -1198,7 +1202,7 @@ bar.arrive 1, 128;
 
 - **Default severity:** `error` · **Category:** `isa`
 - **Summary:** Flags incompatible target/instruction pairings: (a) `tcgen05.*` emitted under `.target sm_120*` / `sm_121*` or `< sm_100`; (b) `sm_103a` unsupported `.kind::i8` MMA forms; (c) `griddepcontrol.*` under `< sm_90`; (d) `.entry` symbols containing the substring `"cutlass"` (which triggers an unexpected `ptxas` spill heuristic); and (e) missing `griddepcontrol.wait` when `--pdl-expected` is asserted (catching silently dropped compile flags).
-- **Hardware contract:** Workstation Blackwell (`sm_120a`/`sm_121a`) does not implement datacentre `tcgen05` TMEM instructions; Hopper/Blackwell PDL requires `sm_90+` and an active `griddepcontrol.wait` when launched with PDL attributes.
+- **Hardware contract:** Workstation Blackwell (`sm_120a`/`sm_121a`) does not implement data-centre `tcgen05` TMEM instructions; Hopper/Blackwell PDL requires `sm_90+` and an active `griddepcontrol.wait` when launched with PDL attributes.
 - **Fix:** Compile `tcgen05` kernels for `sm_100f`/`sm_100a`/`sm_103f`/`sm_103a`/`sm_107f`, remove `"cutlass"` from generated `.entry` names, and ensure build flags preserve `griddepcontrol.wait` whenever PDL launch attributes are enabled.
 
 <details>

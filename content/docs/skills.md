@@ -1,7 +1,9 @@
 ---
 title: "Agent Skills"
+navTitle: "Agent Skills"
 description: "Seven open Agent Skills for NVIDIA Blackwell: paste a raw Markdown URL to try Sleek in two minutes, audit PTX in CI/MCP, profile with nsys/ncu, run Modal B200/B300 pre-flight checks, and review CuTe DSL & CUDA Graph code."
 url: "/docs/skills/"
+group: "start"
 weight: 12
 ---
 

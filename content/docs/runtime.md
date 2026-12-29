@@ -1,47 +1,40 @@
 ---
 title: "The runtime"
-description: "Minimal GPU/host tensors, zero-copy DLPack, streams, CUDA graphs, safetensors I/O, arenas, memory plans, and interleaved timing."
+navTitle: "The Runtime"
+description: "Core Sleek runtime: explicit GPU/host/meta tensors, zero-copy DLPack, streams, CUDA graphs, GreenContexts, sleek.memory arenas & CPU plans, sleek.target/ptx, safetensors I/O, and v0.3.0 migration notes."
+group: "core"
 weight: 20
 ---
 
 `sleek` holds tensors on the GPU and on the host, moves bytes between them, and launches kernels on streams and in
 CUDA graphs. There is no hidden dynamic tape, no hidden caching allocator, and no operator dispatcher: a computation is
-a compiled kernel you launch directly (or trace statically into a single pre-sized VRAM slab with `sleek.autograd`).
+an explicit kernel you launch directly, or a static graph you plan before allocating a byte.
 
-What it gives you:
+What the core runtime gives you:
 
-- **Tensors** with torch's names and semantics for what they share (`shape`, `stride()`, `dtype`, views, `copy_`, `to`,
-  `fill_`), across three devices:
-  - `cuda` &mdash; GPU device memory.
-  - `cpu` &mdash; host NumPy arrays (page-locked when `pin_memory=True`).
-  - `meta` &mdash; shapes, dtypes, and strides only, with zero memory allocated.
-- **DLPack** both ways, without copies: torch, NumPy, and kernels compiled with the CuTe DSL take Sleek tensors, and
-  Sleek takes torch's and NumPy's. `sleek.from_dlpack(obj)` honours producer `DLPACK_FLAG_BITMASK_READ_ONLY` flags and
-  automatically marks tensors with `requires_grad=True` read-only by default (preventing silent PyTorch autograd
-  version-counter corruption; pass `readonly=False` only when intentionally mutating a writable buffer).
-- **Streams, events, and CUDA graphs** (`sleek.cuda`): explicit stream control, zero-overhead kernel binding
-  (`PreparedCall` / `CEntryBatch`), graph upload and batched replay (`replay_n`), plus native L2 persistence and
-  cluster-occupancy queries.
-- **Static-slab autograd** (`sleek.autograd`): reverse-mode differentiation (`value_and_grad`, `ag.Trainer`) with zero
-  PyTorch and no hidden tape (see [Static-slab autograd](#static-slab-autograd)):
-  - Liveness-packed VRAM slab captured into a single CUDA graph.
-  - Activation checkpointing (`ag.checkpoint`).
-  - Fused Blackwell ops (`tcgen05` FlashAttention, SwiGLU, norms, RoPE, `AdamW`).
-  - Offline CPU cross-compilation (`step.precompile("sm_100f")`) and zero-pickle checkpoints.
-- **Flat tensor files** (`sleek.io`): the safetensors layout, checked before anything is installed, loaded straight into
-  device memory.
-- **Arenas** (`sleek.arena`), **memory plans** made before anything is allocated (`sleek.memory_plan`), and an
-  interleaved **timing** protocol for competing kernels (`sleek.timing`).
-- **Multi-GPU NVLink 5 &amp; dynamic NCCL** (`sleek.dist`): cross-process POSIX-FD `MulticastRank` hardware NVLink `multimem`
-  inside `CUDAGraph` (`30.04 µs/replay`), dynamic `dlopen("libnccl.so.2")` `ProcessGroup` with zero static link bloat,
-  `TP=2` continuous-batching serving (`ContinuousBatchEngine` + `sleek serve`), and Static-Slab DDP (`ag.Trainer`).
-- **Blackwell sequence &amp; decode primitives** (`sleek.ssm`, `sleek.splitk`, `sleek.mla`, `sleek.blockwise_fp8`): pure-PTX
-  `0 B`-spill Mamba-2 SSD forward + 9-gradient analytic backward, Split-K BF16 &amp; FP8 blockwise GEMMs with deterministic
-  and single-kernel 2-D hardware TMA reduce-store, absorbed MLA decode, and 2-CTA `tcgen05` FP8 blockwise GEMMs.
+- **Tensors** (`sleek.Tensor`) with PyTorch's names and semantics across `cuda`, `cpu` (optional `pin_memory=True`),
+  and zero-byte `meta` devices, plus zero-copy **DLPack** both ways (`sleek.from_dlpack`, honouring
+  `DLPACK_FLAG_BITMASK_READ_ONLY` and `readonly=True` for detached `requires_grad=True` PyTorch tensors).
+- **Streams, events, `GreenContext`s &amp; CUDA graphs** (`sleek.cuda`, `sleek.graph`): explicit stream control,
+  CUDA 13.5 spatial SM slicing and locality domains (`LocalityMismatchError` guard), zero-overhead `.prepare(...)`
+  handles (backed internally by Rust `CEntryBatch`), graph upload/batched replay, and native L2 persistence windows.
+- **Arenas &amp; CPU memory plans** (`sleek.memory`): Protocol-only `Workspace`, `Layout`, `Arena`, `VmmArena`, Blackwell
+  `preset(...)`, `planning(...)`, and `MemoryPlan.show(format="text"|"svg")` (`sleek mem show`).
+- **Target queries &amp; PTX escape hatch** (`sleek.target`, `sleek.ptx`): SM target resolution, ISA feature predicates,
+  live SM count probing, `NativeKernel`, `compile_ptx_to_cubin`, and typed `sleek.ptx.typed_ptx`.
+- **Flat tensor files** (`sleek.io`): validated, zero-pickle `safetensors` I/O straight into device memory.
 
-Importing `sleek` loads only the standard library, and nothing touches CUDA until a tensor is placed on the GPU. The
-native module needs the NVIDIA driver (`libcuda`) at run time, and no CUDA toolkit. By default Sleek drives device 0;
-select a GPU with `CUDA_VISIBLE_DEVICES` or set `SLEEK_CUDA_DEVICE` for multi-process `sleek.dist` workers.
+Importing `sleek` loads only the Python standard library, and nothing touches CUDA until a tensor is placed on the GPU.
+The native Rust module loads `libcuda.so.1` dynamically at run time (no CUDA toolkit required). Select a GPU with
+`CUDA_VISIBLE_DEVICES` or `SLEEK_CUDA_DEVICE`.
+
+> **Looking for higher-level subsystems?** They now live in focused guides:
+> [Ops &amp; Kernels](/docs/guides/ops-and-kernels/) (`sleek.kernel`, `sleek.attention`, `sleek.ops`),
+> [AOT &amp; Caching](/docs/guides/aot-and-caching/) (`sleek.aot`, 2-level CAS, `sleekd`),
+> [Static-Slab Autograd](/docs/guides/autograd/),
+> [Parameterised CUDA 13.5 Graphs](/docs/guides/parameterized-graphs/),
+> [Serving &amp; Multi-GPU](/docs/guides/serving-and-dist/) (`sleek serve`, `sleek.dist`), and
+> [Forensics &amp; Benchmarking](/docs/guides/forensics-and-bench/) (`sleek.bench`, `check`, `probe`, `bisect`).
 
 ## Tensors
 
@@ -74,22 +67,18 @@ Sleek uses PyTorch's dtype names so tensors move smoothly across DLPack:
 | Packed FP4 | `float4_e2m1fn_x2` | Two 4-bit FP4 (`E2M1`) values packed per byte (DLPack 2&times;4-bit lanes). |
 
 Blackwell block-scaled Tensor Core formats pair a low-precision data tensor with a separate scale-factor tensor:
+**MXFP8** (`float8_e4m3fn`/`e5m2` + `float8_e8m0fnu` per 32), **MXFP4** (`float4_e2m1fn_x2` + `float8_e8m0fnu` per 32),
+and **NVFP4** (`float4_e2m1fn_x2` + `float8_e4m3fn` per 16). For non-NumPy dtypes (`bfloat16`, FP8, FP4), `.numpy()`
+returns exact raw bits (`uint16` or `uint8`) with zero silent conversion, and `.view(dtype)` reinterprets bits of the
+same width.
 
-- **MXFP8:** `float8_e4m3fn` (or `float8_e5m2`) data + `float8_e8m0fnu` scale per 32 elements.
-- **MXFP4:** `float4_e2m1fn_x2` data + `float8_e8m0fnu` scale per 32 elements.
-- **NVFP4:** `float4_e2m1fn_x2` data + `float8_e4m3fn` scale per 16 elements.
+An implicit operation on a GPU tensor that Sleek will not run behind your back raises `NoKernelError` (for example an
+implicit device cast, non-pitched strided copy, non-contiguous `reshape()`, or indexing gather). Calling `bool(tensor)`
+on a CUDA tensor raises `TypeError` (preventing hidden device-to-host syncs). When you want explicit device casts,
+strided copies, or row gathers, call `sleek.ops.cast`, `sleek.ops.copy_strided`, or `sleek.ops.gather_rows` directly
+(see [Ops &amp; Kernels](/docs/guides/ops-and-kernels/)).
 
-For dtypes that NumPy does not natively support (`bfloat16`, FP8, FP4), the host holds their raw bits in an unsigned
-integer array of the same byte width (`uint16` or `uint8`). Calling `.numpy()` returns those exact raw bits with no
-silent conversion, and `.view(dtype)` reinterprets bits of the same width.
-
-An operation that would need a kernel Sleek does not have raises `NoKernelError` instead of doing something slow: a
-dtype conversion on the device, a copy between two strided layouts that is not a 2-D pitched copy, a non-contiguous
-device `reshape()`, or gathering with an index tensor. Calling `bool(tensor)` on a CUDA tensor raises `TypeError`
-(preventing hidden device-to-host syncs), and `bool(tensor)` on a multi-element host tensor raises `RuntimeError`. Do
-such work in your own kernel, or on the host with NumPy, where you can see it.
-
-The `meta` device has shapes, dtypes, and strides and no memory, for checking a layout before anything is allocated:
+The `meta` device tracks shapes, dtypes, and strides with zero memory allocated:
 
 ```python
 import sleek
@@ -98,8 +87,7 @@ w = sleek.empty(4096, 4096, dtype=sleek.bfloat16, device="meta")
 assert (w.shape, w.stride(), w.numel() * w.dtype.itemsize) == ((4096, 4096), (4096, 1), 32 << 20)
 ```
 
-On the GPU, copies follow the current stream, and so do kernels compiled with the CuTe DSL for TVM-FFI
-(`--enable-tvm-ffi`): they take Sleek tensors as they are and launch on Sleek's current stream.
+On the GPU, copies and CuTe DSL TVM-FFI kernels follow Sleek's current stream:
 
 <div class="zone-row" style="margin-top: 0.2rem;">{{< zone "gpu" "Needs a GPU" >}}</div>
 
@@ -118,16 +106,12 @@ side.synchronize()
 assert y.cpu().numpy().tolist() == list(range(8))
 ```
 
-## CUDA graphs
+## CUDA graphs &amp; `GreenContext` locality {#cuda-graphs}
 
 <div class="zone-row">{{< zone "gpu" "Local GPU" >}}</div>
 
-`sleek.cuda.graph` captures what the block issues into a `CUDAGraph`; `replay()` runs it again on the current stream.
-A graph keeps alive every tensor its work touches, so dropping your references cannot free memory a replay still uses.
-Allocating, compiling an uncached kernel (`sleek.compile` / `sleek.hosted`), or performing synchronous host/device
-transfers (`cpu()`, `item()`, `tolist()`, `numpy(force=True)`, or synchronous `copy_()`) during a capture raises
-`CaptureError` (allocate, warm up, and transfer before capturing, or use pinned memory with `non_blocking=True`);
-frees during a capture wait for its end.
+`sleek.cuda.graph` captures work into a `CUDAGraph`, keeps alive every tensor the graph touches, and raises
+`CaptureError` on any allocation, uncached compile, or synchronous host/device transfer during capture:
 
 ```python
 # Needs a GPU
@@ -148,91 +132,47 @@ except sleek.CaptureError as e:
     print("refused:", e)
 ```
 
-`sleek.PreparedCall(kernel, *args)` (and `CEntryBatch` for multi-kernel sequences) binds compiled kernels to their
-arguments once so calls launch with zero Python conversion overhead. `CUDAGraph.upload()` and `replay_n(count)` reduce
-replay launch latency, while `l2_persist_window(...)` and GPC-aware `max_active_clusters(cm, cn)` expose Blackwell
-hardware controls directly from Rust.
+- **Zero-overhead dispatch &amp; hardware controls:** Call `.prepare(...)` on a `sleek.kernel(...)` handle to
+  eliminate Python dispatch overhead (backed internally by Rust `CEntryBatch` for multi-kernel sequences); use
+  `CUDAGraph.upload()` and `CUDAGraph.replay_n(count)` on captured graphs, plus `sleek.cuda.l2_persist_window(..., miss_prop="streaming", auto_limit=True)`
+  and `sleek.cuda.max_active_clusters(cm, cn)` for Blackwell cache and cluster controls.
+- **Inspectable graphs:** Wrap stages in `with sleek.cuda.graph_region(name):` to populate `g.regions`, `g.explain()`,
+  Graphviz `g.debug_dot("step.dot")`, and optional NVTX markers (`nsys --cuda-graph-trace=node`).
+- **CUDA 13.5 `GreenContext` &amp; locality domains:** Partition SMs spatially with `GreenContext`, pin allocations to a
+  localised `MemoryPool`, and enforce domain boundaries loudly via `LocalityMismatchError`.
+- **Dynamic shapes &amp; conditionals:** For unbucketed sequence lengths, TMA pointer patching, and `sleek.graph.{capture,while_,if_}`,
+  see [Parameterised Dynamic-Shape CUDA Graphs](/docs/guides/parameterized-graphs/).
 
-To keep captured graphs inspectable rather than opaque blobs, wrap logical stages in
-`with sleek.cuda.graph_region(name):` during capture: `g.regions`, `g.explain()`, and `g.to_dict()` report exact node ranges per region
-(via `cuStreamGetCaptureInfo_v2`) alongside `private_pool_bytes = 0`, `g.debug_dot("step.dot", verbose=True)` exports
-the Graphviz topology via `cuGraphDebugDotPrint`, and optional NVTX markers (`sleek.cuda.nvtx_range`) bridge
-automatically to `nvtx` or `libnvToolsExt.so.1` for `nsys --cuda-graph-trace=node`. Set `SLEEK_LINEINFO=1` during kernel
-compilation to forward `CUTE_DSL_LINEINFO=1` for Nsight Compute (`ncu`) source correlation. For one-line CUDA-graphed
-latency timing with optional L2 flushes, call `sleek.cuda.time_graph(fn, flush_l2_mb=64)`.
+## Static-slab autograd {#static-slab-autograd}
 
-When buffer pointers or sequence lengths vary across calls without bucket padding, use
-[Parameterised Dynamic-Shape CUDA Graphs](/docs/guides/parameterized-graphs/) (`sleek.graph.ParameterizedGraph`,
-`memory_mode="liveness_arena"`, `cuTensorMapReplaceAddress` TMA patching, and CUDA 13.5 `memcpy_batch`, `WHILE`/`IF`
-conditionals, and PDL edges).
+For fixed-shape, zero-allocation Blackwell training inside a single `CUDAGraph` (with `ag.checkpoint`, grouped
+`ag.Trainer` configuration, `AdamW`/`AdamWSR`, and Static-Slab DDP), see the full
+[Static-Slab Autograd vs. PyTorch](/docs/guides/autograd/) guide.
 
-## Static-slab autograd
+## Target queries &amp; PTX escape hatch (`sleek.target`, `sleek.ptx`)
 
-<div class="zone-row">{{< zone "cpu" "Trace & precompile: Local CPU" >}} {{< zone "gpu" "Train: Local GPU" >}} {{< zone "remote" "Train: Modal B200 / B300" >}}</div>
+<div class="zone-row">{{< zone "cpu" "Target queries: Local CPU" >}} {{< zone "gpu" "NativeKernel: Local GPU" >}}</div>
 
-`sleek.autograd` provides reverse-mode training with zero PyTorch and no hidden dynamic tape (see [Static-Slab Autograd vs. PyTorch](/docs/guides/autograd/) for a full side-by-side comparison, liveness diagram, and code examples):
+- **`sleek.target`:** Blackwell SM target resolution (`resolve_target`), live SM count probing without creating a
+  primary CUDA context (`resolve_sm_count`), PTX ISA version (`ptx_version_for`), and feature predicates
+  (`is_sm10x_target`, `supports_pdl`, `supports_clc`, `supports_v8_256b`, `supports_f32x2`).
+- **`sleek.ptx`:** Low-level PTX escape hatch (`compile_ptx_to_cubin`, `compile_ptx_batch`, `NativeKernel`,
+  `encode_tma_2d_f32`, `alloc_like`, `resolve_stream`) plus the typed **`sleek.ptx.typed_ptx`** decorator
+  (`Sig`/`In`/`Out`/`ScalarParam`/`grid`) with automatic `sleek-ptx` lint and `0 B` spill verification.
 
-- **Static VRAM slab &amp; checkpointing:**
-  - `ag.Trainer` and pure-functional `value_and_grad` pack all activations into one liveness-planned device slab
-    (`76.1%`&ndash;`80.6%` VRAM savings on 1&ndash;2 layer causal Transformers).
-  - The full forward, backward, and optimiser step captures into a single CUDA graph.
-  - `ag.checkpoint` recomputes selected subgraphs during backward, cutting peak slab VRAM a further `60%` on 4-layer
-    Transformers (`39/39` bit-exact across B200 and B300).
-- **Fused Blackwell ops:**
-  - **Attention:** 2-CTA `tcgen05` FlashAttention (forward + deterministic 3-kernel backward).
-  - **Norms, activations &amp; loss:** `layer_norm`, `rms_norm`, `swiglu`, `softmax`, `rope`, `transpose`, `cross_entropy`.
-  - **Embeddings:** `embedding` with deterministic `ex.segsum` backward.
-- **Optimiser &amp; gradient accumulation:**
-  - 100% CUDA-graph-capturable `AdamW` with global `max_grad_norm` clipping and `cosine_lr`.
-  - Static-arena `micro_steps` gradient accumulation with zero per-step allocations.
-- **Offline CPU cross-compilation:**
-  - `step.precompile("sm_100f")` with `SLEEK_AOT_OFFLINE=1` compiles the whole training step on local CPU.
-  - Runs zero-recompile and `24/24` bit-exact across B200 and B300 (`1.11M tok/s` on a 1-layer B200 step).
-- **Extensibility, verification &amp; checkpoints:**
-  - `custom_vjp` for custom backward rules and `float64` `check_grad` for numerical gradient checks.
-  - Zero-pickle `.npz` `save_checkpoint` / `load_checkpoint` restores GPU buffers in place for bit-exact `CUDAGraph`
-    resume.
-- **Multi-GPU Static-Slab DDP (`sleek.dist`):**
-  - `ag.Trainer` replicates parameters (`broadcast_init=True`), packs gradients into a single contiguous `StaticDDPBucket`,
-    and executes `all_reduce` + `AdamW` inside the same `CUDAGraph` (`0.1522 ms/step`, bit-exact `rank0 == rank1`, `0`
-    loop allocations on `2× B200` NVLink 5).
+```python
+import sleek
 
-## Multi-GPU NVLink 5 &amp; Zero-PyTorch Serving (`sleek.dist`, `sleek.models`)
+tgt = sleek.target.resolve_target()
+print(tgt, "SMs:", sleek.target.resolve_sm_count(tgt), "PDL:", sleek.target.supports_pdl(tgt))
+```
 
-<div class="zone-row">{{< zone "gpu" "Local GPU · sleek serve" >}} {{< zone "remote" "2× B200 NVLink 5 · TP=2 & DDP" >}}</div>
-
-- **Cross-process NVLink multicast (`sleek.dist`):** `MulticastRank` exports and imports VMM multicast handles across
-  processes via POSIX `SCM_RIGHTS` file descriptors and coordinates replays with device-side per-CTA epoch barriers
-  (`graph_barrier=True`, `30.04 µs/replay` on `2× B200`). `ProcessGroup` loads `libnccl.so.2` via `dlopen` (`RTLD_LOCAL`),
-  keeping `ldd sleek/_native.abi3.so` free of static `libcuda` or `libnccl` links, and tracks captured graphs via weakrefs
-  so `.close()` resets every `CUgraphExec` before communicator teardown (eliminating NCCL `>= 2.26` teardown deadlocks).
-- **Tensor-Parallel serving &amp; stdlib OpenAI SSE server (`sleek.models`):** `ContinuousBatchEngine` supports `TP=2`
-  sharding (`100%` 64/64 token parity vs. `TP=1` on `2× B200` with `0` loop allocations), copy-on-write SHA-256 prefix
-  sharing, W4A16 (`nvfp4`/`nf4`) weight compression, dual-die `GreenContext` isolation, and a pure-stdlib OpenAI-compatible
-  HTTP/SSE server (`sleek serve <model>`). See [Scaling Beyond One GPU](/blog/tp2-nvlink5-serving-ddp-and-sleek-serve/).
-
-## Blackwell Sequence &amp; Decode Primitives (`sleek.ssm`, `sleek.splitk`)
-
-<div class="zone-row">{{< zone "gpu" "RTX 5070 Ti (sm_120a)" >}} {{< zone "remote" "B200 / B300 (sm_100f)" >}}</div>
-
-- **Trainable &amp; servable Mamba-2 SSD (`sleek.ssm`):** 15 pure-PTX 8.8/9.5 Tensor-Core kernels (`0 B` spills across
-  `sm_120a`, `sm_100f`, `sm_103f`, and compile-only Vera Rubin `sm_107f`) covering chunked prefill (`mamba2_ssd_chunk_scan`,
-  `15.21 M tok/s` B300), single-token recurrent decode (`mamba2_ssd_step`, `4,980 GB/s` B300), and zero-atomic 9-gradient
-  analytic backward (`mamba2_ssd_chunk_scan_bwd`, `5.167 ms` fwd+bwd on B300, 27/27 gradient digests 3-way bit-exact across
-  RTX 5070 Ti, B200, and B300), with full `register_autograd` support in `sleek.torch`. See
-  [Trainable &amp; Servable Mamba-2 SSD in Pure Blackwell PTX](/blog/mamba2-ssd-fwd-bwd-pure-ptx-blackwell/).
-- **Blackwell Split-K GEMMs (`sleek.splitk`):** Pure-PTX BF16 and DeepSeek `1×128 / 128×128` FP8 blockwise Split-K GEMMs
-  with `mode="deterministic"` (0-bit ascending reduction, 3-way bit-exact) and single-kernel `mode="tma_reduce"`
-  (`cp.reduce.async.bulk.tensor.2d.global.shared::cta.add.tile.bulk_group`, `0 B` workspace for FP32, `2.42×–6.46×` faster
-  on decode shapes up to `3,297 GB/s` on B300). See [Blackwell Split-K GEMMs with 2-D Hardware TMA Reduce-Store](/blog/blackwell-splitk-tma-reduce-store/).
-
-## Flat tensor files
+## Flat tensor files (`sleek.io`) {#flat-tensor-files}
 
 <div class="zone-row">{{< zone "cpu" "read / save: Local CPU" >}} {{< zone "gpu" "load to device: Local GPU" >}}</div>
 
-`sleek.io.save` writes named tensors in the safetensors layout, in the order given, with the data section aligned to
-4096 bytes. Every reader checks the whole header first and raises `FlatFileError` naming the field at fault; nothing
-is unpickled.
+`sleek.io` reads and writes named tensors in the zero-pickle `safetensors` layout (4096-byte aligned), validating the
+entire header up front and raising `FlatFileError` on any mismatch:
 
 ```python
 import numpy as np
@@ -244,115 +184,133 @@ flat = io.read("weights.flat", expect={"w": (sleek.float32, (2, 3))})
 assert flat.metadata == {"note": "example"} and flat.array("w").numpy().sum() == 6.0
 ```
 
-- **`read(path, expect=None)`** &mdash; loads the full data section into one read-only host buffer.
-  - Validates names, dtypes, and shapes against `expect` up front.
-  - Inspect values on CPU first, then install into GPU tensors with `copy_`.
-- **`load(path, into=None, method="direct")`** &mdash; copies tensors directly into device memory (into `into` or newly allocated tensors). Available `method` options:
-  - `direct` &mdash; parallel `O_DIRECT` readers through page-locked buffers (bypasses the OS page cache).
-  - `parallel` &mdash; the same parallel readers through the OS page cache.
-  - `pinned` &mdash; single reader through a page-locked buffer.
-  - `read` &mdash; standard buffered file read.
-  - `mmap` &mdash; memory-mapped file read.
-- **`load_safetensors_dir(path, into=None)`** &mdash; loads standard checkpoint directories.
-  - Supports a single `model.safetensors` file or shards listed in `model.safetensors.index.json`.
-  - When `allow_tied_aliases` is enabled, a tied weight stored twice is accepted only if both copies match bit for bit.
-- **Inspection &amp; cache control:**
-  - `read_header(path)` &mdash; returns the validated metadata header without reading tensor data.
-  - `residency(path)` / `evict(path)` &mdash; measure or drop the file's OS page-cache pages for cold-load benchmarks.
-
-<div class="zone-row" style="margin-top: 0.2rem;">{{< zone "gpu" "Needs a GPU" >}}</div>
-
-```python
-# Needs a GPU
-import numpy as np
-import sleek
-from sleek import io
-
-io.save("w.flat", {"w": sleek.from_numpy(np.arange(6, dtype=np.float32))})
-out = io.load("w.flat", method="pinned")
-stats = out.pop(None)                   # timings and byte counts
-assert out["w"].is_cuda and out["w"].cpu().numpy().tolist() == list(range(6))
-print(stats["bytes"], "bytes")
-```
+- **`read(path, expect=None)`** &mdash; validates names, dtypes, and shapes into one read-only host buffer.
+- **`load(path, into=None, method="direct")`** &mdash; loads directly into device memory (`direct` parallel `O_DIRECT`,
+  `parallel`, `pinned`, `read`, or `mmap`).
+- **`load_safetensors_dir(path, into=None)`** &mdash; handles single or sharded Hugging Face checkpoints
+  (`model.safetensors.index.json`) with bit-exact tied-weight verification (`allow_tied_aliases`).
+- **`read_header(path)`, `residency(path)`, `evict(path)`** &mdash; header inspection and OS page-cache control.
 
 ## Memory model
 
-Sleek does not ship a custom caching allocator. Device and host allocations are direct, explicit, and easy to predict:
+Sleek does not ship a custom caching allocator. Device and host allocations are direct, explicit, and predictable:
 
-- **Device memory (`cuda`):**
-  - Backed by CUDA's default stream-ordered pool (`cuMemAllocAsync` / `cuMemFreeAsync`, 512-byte alignment, release
-    threshold `u64::MAX`).
-  - Freed on the stream that allocated it; call `sleek.cuda.empty_cache()` to trim unused blocks back to the driver.
-  - Allocating during CUDA graph capture raises `CaptureError` instead of creating a hidden private graph pool.
-- **Page-locked host memory (`pin_memory=True`):**
-  - Calls `cuMemHostAlloc` directly for the exact requested byte count &mdash; no power-of-two rounding and no host
-    caching pool.
-  - Calls `cuMemFreeHost` on drop (deferred while a CUDA graph capture is active, since `cuMemFreeHost` synchronises the
-    device).
-  - Reuse pinned buffers allocated once with `sleek.empty(..., pin_memory=True)` instead of allocating every step;
-    calling `t.pin_memory()` on a pageable tensor allocates a second buffer and copies into it.
-- **Large pageable host-to-device copies (`>= 8 MiB`):**
-  - Automatically stream through a single reusable `128 MiB` (`8 x 16 MiB`) page-locked staging ring in Rust.
-  - Overlaps CPU copies with DMA so you do not need to pin an entire source tensor or checkpoint for a one-off upload.
+- **Device memory (`cuda`):** Backed by CUDA's stream-ordered pool (`cuMemAllocAsync` / `cuMemFreeAsync`, 512-byte
+  alignment); trim unused blocks anytime with `sleek.cuda.empty_cache()`. Allocating inside capture raises `CaptureError`.
+- **Page-locked host memory (`pin_memory=True`):** Calls `cuMemHostAlloc` directly for exact byte counts (deferred free
+  during active graph capture); reuse pinned buffers across steps.
+- **Large pageable uploads (`>= 8 MiB`):** Automatically stream through a reusable `128 MiB` (`8 × 16 MiB`) pinned
+  staging ring in Rust so CPU copies overlap DMA without pinning the entire checkpoint.
 
-## Arenas
+## Arenas {#arenas}
 
-<div class="zone-row">{{< zone "cpu" "Layout & meta: Local CPU" >}} {{< zone "gpu" "Device backing: Local GPU" >}}</div>
+<div class="zone-row">{{< zone "cpu" "Layout & meta: Local CPU ($0.00)" >}} {{< zone "gpu" "Device backing: Local GPU" >}}</div>
 
-A `Layout` places named regions, in ordered groups, in one element space; an `Arena` holds one contiguous storage per
-role (say, values and gradients) with the same offsets, and a view per region. On the `meta` device an arena has no
-memory, so its sizes can be checked before it is allocated on the GPU with the very same offsets.
+`sleek.memory` consolidates Sleek's L1 `Workspace` protocol, `Layout`, `Region`, `Arena`, `VmmArena`, Blackwell device
+`preset(...)`, `plan(...)`, `planning(...)`, and `MemoryPlan.show(format="text"|"svg")` (with thin compatibility
+re-exports retained at `sleek.arena` and `sleek.memory_plan`).
+
+A `Layout` places named regions in ordered groups within one element space; an `Arena` backs each role (for instance
+values and gradients) with one contiguous storage sharing identical offsets, verifiable on `meta` before allocating on GPU:
 
 ```python
 import sleek
-from sleek.arena import Arena, Layout
+from sleek import memory as mem
 
-layout = Layout([("weights", [("w0", (64, 32)), ("w1", (32, 8))]),
-                 ("biases", [("b0", (32,)), ("b1", (8,))])], align=16)
-arena = Arena(layout, {"value": sleek.bfloat16, "grad": sleek.float32})     # meta: no memory
-assert layout.total == 2352 and layout.span("biases") == (2304, 2352)       # b1: 8 elements padded to 16
+layout = mem.Layout([("weights", [("w0", (64, 32)), ("w1", (32, 8))]),
+                     ("biases", [("b0", (32,)), ("b1", (8,))])], align=16)
+arena = mem.Arena(layout, {"value": sleek.bfloat16, "grad": sleek.float32})  # meta: no memory
+assert layout.total == 2352 and layout.span("biases") == (2304, 2352)        # b1: 8 elements padded to 16
 assert arena.view("grad", "w1").shape == (32, 8)
 ```
 
-## Memory plans
+## Memory plans {#memory-plans}
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 (no GPU required)" >}}</div>
 
-Inside `sleek.memory_plan.planning(device)`, every request for GPU memory returns a planned tensor at an address that
-is not memory, and the plan records the request, its caller, its active `sleek.cuda.graph_region`, and its lifetime:
-the peak of a program is known before a byte is allocated, and without a GPU. `device` describes the GPU planned for
-(`memory_plan.device_record()` reads exact numbers on a GPU host, or pick a nominal Blackwell preset via
-`memory_plan.device_preset("b200" | "b300" | "rtx6000pro" | "rtx5090" | "rtx5070ti")` on a laptop CPU). Inspect
-headroom and regions with `plan.by_region()`, `plan.summary()`, and `plan.explain()`.
+Inside `mem.planning(device)` (`sleek.memory.planning`), every GPU allocation returns a planned tensor without touching
+VRAM, recording exact peak bytes, active `graph_region`, and lifetimes in a `Plan` object (`.peak_bytes`,
+`.summary()`, `.explain()`). Pick a nominal Blackwell preset via
+`mem.preset("b200" | "b300" | "rtx6000pro" | "rtx5090" | "rtx5070ti")` on a laptop CPU, or `mem.device_record()` on a
+GPU host. For explicit `Arena` or `Workspace` objects, call `mem.plan(arena, device="b200")` to build a `MemoryPlan`
+that you can render via `mp.show(format="text"|"svg")` or save with `mp.save_json("plan.json")` for `sleek mem show plan.json`:
 
 ```python
 import sleek
-from sleek import memory_plan
+from sleek import memory as mem
 
-with memory_plan.planning(memory_plan.device_preset("b200")) as plan:
+# 1. Context-managed allocation tracker -> Plan (.peak_bytes, .summary(), .explain())
+with mem.planning(mem.preset("b200")) as plan:
     with sleek.cuda.graph_region("weights"):
         a = sleek.empty(1000, dtype=sleek.float32, device="cuda")
     with sleek.cuda.graph_region("activations"):
         b = sleek.zeros(256, 4, dtype=sleek.bfloat16, device="cuda")
 assert plan.peak_bytes == 1000 * 4 + 256 * 4 * 2
 assert plan.summary()["fits"] and plan.summary()["cuda_graph_private_pool_bytes"] == 0
+
+# 2. Arena / Workspace planner -> MemoryPlan (.show(format="text"|"svg"), .save_json(...))
+mp = mem.plan(arena, device="b200")
+mp.save_json("plan.json")       # render offline via `sleek mem show plan.json` or mp.show(format="svg")
 ```
 
-## Timing
+## Timing &amp; forensics {#timing}
 
-<div class="zone-row">{{< zone "gpu" "Local GPU" >}}</div>
+For interleaved A/B roofline benchmarking (`sleek.bench`), ULP/bitwise parity checks (`sleek.check`), in-graph
+numerics probes (`sleek.probe`), and first-divergence DAG bisect (`sleek.bisect`), see
+[Forensics &amp; Benchmarking](/docs/guides/forensics-and-bench/). For lower-level rotating-input CUDA graph timing,
+`sleek.timing.compare({name: launch})` remains available.
 
-`sleek.timing.compare({name: launch})` times competing launches the same way for all: each candidate's launches are
-captured once as a short CUDA graph over rotating input sets (so that consecutive calls do not find their inputs in
-L2), the graphs are replayed interleaved in rotating order, and each candidate gets the median over at least five
-rounds. A candidate that allocates during capture is reported with an error and no time.
-
-## Errors
+## Errors {#errors}
 
 | Exception | Raised for |
 |---|---|
-| `NoKernelError` | An operation on a GPU tensor that Sleek has no kernel for |
-| `CudaError` | A driver call that failed; `args` is `(message, driver error name, code)` |
-| `OutOfMemoryError` | A `CudaError` for GPU or page-locked host memory exhaustion |
-| `CaptureError` | Something not allowed while a CUDA graph is captured (allocation, synchronous host/device copy, or uncached kernel compilation) |
+| `SleekError` *(internal base class)* | Structured `RuntimeError` base class inherited by `sleek.NoKernelError` and `sleek.LocalityMismatchError` (not exported at top level), carrying a stable `SLK-*` `.code`, actionable `Fix:` `.hint`, and optional `.docs` pointer |
+| `sleek.NoKernelError` | Subclass of `SleekError`: an implicit operation on a GPU tensor that Sleek refuses without an explicit kernel or `sleek.ops.*` call |
+| `sleek.LocalityMismatchError` | Subclass of `SleekError`: a localised `GreenContext` or stream accessed a tensor explicitly pinned to a different locality domain |
+| `sleek.CudaError` | A driver call that failed; `args` is `(message, driver error name, code)` |
+| `sleek.OutOfMemoryError` | A `CudaError` for GPU or page-locked host memory exhaustion |
+| `sleek.CaptureError` | Something not allowed while a CUDA graph is captured (allocation, synchronous host/device copy, or uncached kernel compilation) |
 | `sleek.io.FlatFileError` | A flat file whose header, names, dtypes, shapes, or size are not as they must be |
+
+## `v0.3.0` API Cleanup &amp; Migration Notes {#v030-migration}
+
+Sleek `v0.3.0` slimmed the top-level `sleek.__all__` surface (`90` &rarr; `57` symbols: 10 tensor constructors, 23
+subpackages/surfaces, 5 exceptions, and 19 dtypes — preserving stdlib-only lazy `import sleek`) and consolidated
+overlapping modules into clear architectural layers:
+
+- **27 algorithm-family symbols moved to `sleek.ops`:** `PagedKVCache`, `MLACache`, `mla_paged_decode`,
+  `SSD*`/`GDN*`/`GDP*` workspaces &amp; scan/step functions, `SplitKWorkspace`/`choose_split_k`/`splitk_*`,
+  `quantize_fp8_*`/`fp8_blockwise_*`, and `tma_reduce_add_rows`/`encode_tma_2d_f32` now live under `sleek.ops.*`
+  (alongside explicit `cast`, `copy_strided`, and `gather_rows`).
+- **Target &amp; PTX split:** SM target and ISA queries (`resolve_target`, `ptx_version_for`, `is_sm10x_target`,
+  `supports_pdl`, `supports_clc`, `supports_v8_256b`, `supports_f32x2`, `resolve_sm_count`) moved into `sleek.target`;
+  `NativeKernel` and `compile_ptx_to_cubin` live in the `sleek.ptx` package (removed from top-level `sleek` and
+  `sleek.graph`).
+- **Unified facades &amp; retired shims:** `CompiledKernel` / `CompiledAttention` moved into `sleek.kernel` (retiring
+  legacy `kernels` and `kernel_handle` modules); `create_block_mask` lives in `sleek.dsl`; `StepGraph`, `SlabPlan`, and
+  `TensorSpec` live solely in `sleek.graph`; serving modules (`server`/`serving`) merged into `sleek.models.serve`;
+  `PreparedCall` is internal (use `k.prepare(...)` on `sleek.kernel(...)`); dead hand-PTX `sleek.quant` `emit_ptx_*`
+  fragment helpers were deleted.
+- **Grouped `ag.Trainer` kwargs:** pass `batch=`, `optimizer=ag.optim.AdamW(...)`, `schedule=ag.schedule.wsd(...)`,
+  and `runtime=ag.Runtime(...)` (see [Static-Slab Autograd](/docs/guides/autograd/)).
+
+<details>
+<summary>Full <code>v0.3.0</code> symbol rename table (from <code>docs/v030_migration_ledger.json</code>)</summary>
+
+| Removed / moved pre-`v0.3.0` export | `v0.3.0` canonical location |
+|---|---|
+| Top-level `PagedKVCache`, `MLACache`, `mla_paged_decode` | `sleek.ops.PagedKVCache`, `sleek.ops.MLACache`, `sleek.ops.mla_paged_decode` |
+| Top-level `{mamba2_ssd,gated_deltanet,gated_deltaproduct}_*` &amp; `SSD`/`GDN`/`GDP` workspaces | `sleek.ops.*` (or `sleek.ops.ssm.*`) |
+| Top-level `SplitKWorkspace`, `choose_split_k`, `splitk_bf16_gemm`, `splitk_fp8_blockwise_gemm` | `sleek.ops.*` (or `sleek.ops.splitk.*`) |
+| Top-level `quantize_fp8_1x128`, `quantize_fp8_128x128`, `fp8_blockwise_gemm`, `fp8_blockwise_grouped_gemm` | `sleek.ops.*` (or `sleek.ops.blockwise_fp8.*`) |
+| Top-level `tma_reduce_add_rows`, `encode_tma_2d_f32` | `sleek.ops.tma_reduce_add_rows`, `sleek.ops.encode_tma_2d_f32` |
+| Top-level or `sleek.graph` `NativeKernel`; top-level `compile_ptx_to_cubin` | `sleek.ptx.NativeKernel`, `sleek.ptx.compile_ptx_to_cubin` |
+| `sleek.ptx.{resolve_target,ptx_version_for,is_sm10x_target,supports_*,resolve_sm_count}` | `sleek.target.*` |
+| Top-level `CompiledKernel`, `CompiledAttention`; retired `kernel_handle` &amp; `kernels` modules | `sleek.kernel.CompiledKernel`, `sleek.kernel.CompiledAttention`, `sleek.kernel` |
+| Top-level `create_block_mask` | `sleek.dsl.create_block_mask` |
+| `sleek.dsl` &amp; `sleek.models.training` `{StepGraph,SlabPlan,TensorSpec}` | `sleek.graph.{StepGraph,SlabPlan,TensorSpec}` |
+| `sleek.models.{server,serving}` | `sleek.models.serve` |
+| `sleek.arena` / `sleek.memory_plan` | `sleek.memory` *(thin compatibility re-exports retained)* |
+| Top-level `PreparedCall` | Internal (`k.prepare(...)` on `sleek.kernel(...)`) |
+
+</details>

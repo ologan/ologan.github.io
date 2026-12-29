@@ -1,9 +1,132 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.2.3",
-  "release_count": 9,
+  "latest_version": "0.3.0",
+  "release_count": 10,
   "releases": [
+    {
+      "version": "0.3.0",
+      "tag": "v0.3.0",
+      "has_github_release": true,
+      "date": "2026-12-28",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added <code>sleek_ptx.{check_artifact,extract_ptx,is_binary_object,fingerprint_text,min_target_for_ptx,classify_ptx_target}</code> (pure stdlib, eliminating 3× duplicated binary/PTX checking across <code>sleek-ptx</code> CLI, MCP, and <code>sleek verify-port</code>) and generalized <code>sleek_ptx.to_sarif()</code> for non-PTX rule descriptors."
+                },
+                {
+                  "html": "Added Layer-2 <code>python/sleek/lint/</code> and <code>sleek lint</code> CLI (plus deprecated <code>sleek audit</code> alias, <code>.pre-commit-hooks.yaml</code>, <code>.github/actions/sleek-lint/action.yml</code>, and thinned <code>lint_gpu_hygiene.py</code> shim): unites all 26 <code>sleek-ptx</code> rules with <code>SLK-PTX-001..004</code> (DSL-first raw-PTX/fragment checks), <code>SLK-PY-001..034</code> (<code>SLK-PY-020</code> private-import error by default in <code>user</code>), <code>SLK-AOT-001..003</code>, config-driven <code>SLK-INT-001..010</code> (<code>[tool.sleek.lint]</code> in <code>pyproject.toml</code>, ignoring <code>[tool.ruff]</code> suppressions), inline <code># sleek: ignore[RULE] -- reason</code>, safe <code>--fix</code> autofixes, <code>text</code>/<code>concise</code>/<code>json</code>/<code>sarif</code>/<code>github</code> reporters, stat-indexed disk cache (<code>137.8 ms</code> warm across 478 files vs <code>6,482 ms</code> prior AST script — <code>47×</code> faster), and opt-in L2 <code>@kernel(..., lint=...)</code> / <code>SLEEK_LINT=1</code> hook."
+                }
+              ],
+              "html": "<strong>Unified Zero-PyTorch Static Linter (<code>sleek lint</code>, <code>sleek.lint</code>, <code>sleek-ptx</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Memoized toolchain/<code>ptxas --version</code> signatures (<code>15.2×</code> median warm cache-hit speedup: <code>18.5 ms -&gt; 1.22 ms</code>), made <code>nvdisasm -c</code> SASS disassembly opt-in (<code>with_sass=True</code> / <code>SLEEK_AOT_SASS=1</code>) while keeping strict non-<code>bool</code> <code>int</code> <code>stack_bytes == 0</code> checks, added normalized symbol-level AST dep hashing (<code>aot-factory-v2</code>), replaced unindexed <code>mtime_ns</code> offline lookup with atomic pinned <code>offline_index.json</code> (<code>SLEEK_AOT_OFFLINE=1</code> fails loud on stale/missing keys), and added <code>SLEEK_AOT_RECORD</code> JSONL recording."
+                },
+                {
+                  "html": "Added 2-level pure-stdlib CAS (<code>python/sleek/_cas/</code>: L1 logical &rarr; L2 <code>(ptx_norm_sha, ptxas_flags, max_regs, fmad, target, ptxas_ver, ...)</code> with early cutoff, GC, closure export/import, and pluggable local/Modal/HTTP/S3 tiers), Unix-socket compile daemon <code>sleekd</code> (<code>python/sleek/_compile_daemon/</code>, honoring <code>_cpu_budget</code> and refusing compile when offline), <code>sleek cache {status,gc,push,pull,export,import}</code>, usage-driven <code>warm_aot_cache.py --from-record</code> (+ <code>autograd</code> suite), and portable <code>sm_100f</code> target routing (preserving <code>sm_103f -&gt; sm_103a</code> for block-scaled ops)."
+                }
+              ],
+              "html": "<strong>Compile-Time Velocity, Unified CAS &amp; Compile Daemon (<code>sleek._aot</code>, <code>sleek._cas</code>, <code>sleek._compile_daemon</code>, <code>sleek cache</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "MoE / Grouped GEMM: opt-in <code>grouped_gemm.online_tma_desc</code> (<code>SLK-FENCE-006</code> PASS fenced / FAIL unfenced), <code>grouped_gemm.tile_schedule=&#x27;clc&#x27;</code> (Peled-POR <code>truncated=False</code>, <code>0 B</code> spills), zero-pad <code>threads=192</code>/<code>256</code>, and fixed <code>test_dsl_2cta_dgrad_por.py</code> unfenced-control fence check."
+                },
+                {
+                  "html": "Dense GEMM &amp; Stream-K: <code>tcgen05.fallback_cluster_shape_mn</code>, <code>tma_cache_policy</code> (<code>evict_first</code>/<code>evict_last</code>), <code>tma_prefetch</code>, and <code>sleek.splitk.streamk_{bf16,f16}_gemm</code> (<code>0 B</code> spills across <code>sm_120a</code>/<code>sm_100f</code>/<code>sm_103f</code>, refuses <code>deterministic=True</code>)."
+                },
+                {
+                  "html": "Added <code>CU_CLUSTER_SCHEDULING_POLICY_RUBIN_DSMEM_LOCALITY = 3</code> in <code>crates/sleek-native/src/driver/ffi.rs</code> and forward alias <code>tcgen05.attn_softmax_v2</code> &rarr; canonical <code>tcgen05.attn_ptx_softmax</code> (<code>0</code> lock/baseline churn)."
+                }
+              ],
+              "html": "<strong>Blackwell Hardware Expansion (<code>sleek.dsl</code>, <code>sleek.splitk</code>, <code>crates/sleek-native</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added L1 <code>sleek.memory</code> (<code>Workspace</code> protocol, <code>preset</code>, <code>plan</code>, <code>MemoryPlan</code> text/SVG, <code>sleek mem show</code>), L2 <code>sleek.aot</code> facade (<code>register</code>, <code>warm</code>, <code>record</code>, <code>status</code>, <code>prune</code>, <code>sleek aot</code>), C1–C5 <code>sleek.remote</code> (<code>preflight --replay</code>, <code>flock</code>&#x27;d Ledger v2 with mandatory <code>max_usd</code>, air-gapped <code>run</code> across Modal/Vast.ai/Verda adapters, async-signal-safe <code>Checkpointer</code>, cross-target <code>verify</code>), and CPU-only <code>sleek forecast --to B200</code>."
+                },
+                {
+                  "html": "Added L5 <code>sleek.bench</code> (interleaved A/B + 95% CI + roofline + SVG), torch-free <code>sleek.check</code> (ULP/bitwise/rel-L2 + edge probes; PyTorch adapter in <code>sleek.torch._check</code>), graph-capturable <code>sleek.probe</code> (CuTe AOT <code>0 B</code> spills, 256-thread butterfly <code>amax</code>, 16-bin log2 histogram), bit-exact <code>sleek.bisect</code> (prefix-SHA-256 binary search for first divergent DAG node), <code>sleek.graph.{capture,while_,if_}</code>, and fail-closed <code>ParameterizedGraph(..., upgrade_pdl=&quot;auto&quot;)</code>."
+                },
+                {
+                  "html": "Added root <code>AGENTS.md</code> engineering contract and <code>tests/test_domain_agnostic.py</code>."
+                }
+              ],
+              "html": "<strong>Researcher Ergonomics, Remote Jobs &amp; Forensics (<code>sleek.{kernel,ops,memory,aot,remote,bench,check,probe,bisect}</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Changed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Slimmed top-level <code>sleek.__all__</code> (<code>90 -&gt; 57</code>: core primitives, 23 subpackages/surfaces, 5 errors, 19 dtypes — stdlib-only lazy import preserved). Moved 27 model-family/primitive ops under L3 <code>sleek.ops.*</code> alongside CuTe DSL AOT <code>sleek.ops.{cast,copy_strided,gather_rows}</code>."
+                },
+                {
+                  "html": "Split <code>sleek.ptx.py</code> into L2 <code>sleek.target</code> + <code>sleek.ptx/</code> package (including typed <code>Sig</code>/<code>In</code>/<code>Out</code>/<code>typed_ptx</code> helper over <code>NativeKernel</code>), introduced unified L5 <code>sleek.kernel/</code> facade (fixing <code>_compile.py</code> error swallow &amp; <code>Program.target</code> mutation), merged <code>models/{server,_server,serving,_serving}</code> &rarr; <code>models/serve/</code>, retired <code>sleek/kernels.py</code> &amp; <code>sleek/kernel_handle.py</code>, and kept <code>StepGraph</code>/<code>SlabPlan</code>/<code>TensorSpec</code> solely in <code>sleek.graph</code>."
+                },
+                {
+                  "html": "Grouped <code>sleek.autograd.Trainer</code> kwargs (<code>batch=</code>, <code>optimizer=</code>, <code>schedule=</code>, <code>runtime=</code>, <code>device=mem.preset(...)</code>, implementing <code>Workspace</code>)."
+                },
+                {
+                  "html": "Renamed domain-specific internal modules (<code>dion_bank</code>/<code>muon_arena</code>/<code>anvil_bank</code>/<code>warpspeed</code>/<code>coda_reparam</code>/<code>_hf2026_ops</code>) to domain-agnostic names (<code>376/376</code> catalog hashes unchanged) and cleaned stale <code>&quot;pure-PTX&quot;</code> labels &amp; <code>*_ptx</code> CuTe-output module names (WP1–WP3; <code>sm_120a</code> AdamW parity <code>0.9969×</code>/<code>0.9988×</code>)."
+                },
+                {
+                  "html": "Updated <code>docs/{DESIGN-PRINCIPLES,ARCHITECTURE,GUARANTEES,guidelines}.md</code>, <code>docs/dsl/*.md</code>, and added <code>docs/v030_migration_ledger.json</code>."
+                }
+              ],
+              "html": "<strong>Cleaner Public API &amp; Module Layout (<code>v0.3.0</code> breaking cleanup):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Upgraded the pinned <code>nvidia-cutlass-dsl[cu13]</code> dependency from <code>4.9.0</code> to <code>4.9.1</code> across <code>pyproject.toml</code>, <code>uv.lock</code>, <code>python/sleek/dsl/_core/target_caps.py</code>, <code>python/sleek/remote/_dev/modal_harness.py</code>, <code>scripts/test-wheels.sh</code>, docs, and bundled skills."
+                },
+                {
+                  "html": "Verified <code>0</code> capability diffs across <code>sm_100a</code>/<code>sm_103a</code>/<code>sm_100f</code>/<code>sm_103f</code>, <code>1,154/1,154</code> Layer-2 AOT specs warmed with <code>0 B</code> spills, <code>108/108</code> shifted <code>sm_120a</code> C5 baselines re-verified on live RTX 5070 Ti (<code>108/108</code> bit-exact probe digests vs. <code>4.9.0</code>, prior <code>4.9.0</code> records preserved under <code>alternates</code>, <code>375/375</code> <code>sm_120a</code> baselines green), and <code>176 B -&gt; 0 B</code> stack elimination on <code>sm_100f</code> <code>coda_swiglu_fwd</code> (<code>704 B -&gt; 432 B</code> on <code>sm_120a</code> <code>coda_down_partial_rms_mx8</code>) plus SM107 15-bit SMEM v2 descriptor masks (<code>16328 -&gt; 32712</code>) and redundant <code>.param</code> pruning."
+                }
+              ],
+              "html": "<strong>CUTLASS / CuTe DSL <code>4.9.1</code> Toolchain Upgrade (<code>nvidia-cutlass-dsl[cu13]==4.9.1</code>):</strong>"
+            }
+          ],
+          "slug": "changed"
+        },
+        {
+          "title": "Removed",
+          "items": [
+            {
+              "children": [],
+              "html": "Deleted dead hand-PTX fragment emitters from <code>sleek.quant._common</code> (<code>emit_ptx_*</code>, <code>emit_ue8m0_to_f32</code>, <code>emit_*_decode_pair</code>, <code>emit_smem_bf16_row_dot</code>) and their <code>sleek.quant</code> re-exports (WP2)."
+            }
+          ],
+          "slug": "removed"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [],
+              "html": "Fixed <code>SLEEK_AOT_OFFLINE=1</code> silent stale-<code>mtime_ns</code> kernel hit hazard (<code>_aot.py</code>), <code>scripts/check_no_copied_lines.py</code> default <code>QUACK_ROOT</code> &amp; <code>.venv</code> skipping, <code>tests/models/test_fused_adapter_gpu.py</code> target count (<code>72 -&gt; 90</code>), and <code>tests/dsl/test_dsl_2cta_dgrad_por.py</code> unfenced 2-CTA control check."
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 8
+    },
     {
       "version": "0.2.3",
       "tag": "v0.2.3",

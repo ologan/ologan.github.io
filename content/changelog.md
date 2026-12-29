@@ -16,7 +16,8 @@ between releases is tracked under `[Unreleased]` in `CHANGELOG.md` and detailed 
 <div class="callout">
   <p>
     <strong>Upgrading Sleek?</strong> Install the latest release with <code>pip install -U ologan-sleek</code>
-    (or <code>pip install -U "ologan-sleek[compile]"</code> for local kernel compilation). See
+    (includes the CuTe DSL AOT compiler and <code>sleek-ptx</code>; add <code>[remote]</code> for Modal B200 / B300
+    runs). See
     <a href="/benchmarks/">Benchmarks</a> for reproducible release timings and
     <a href="/docs/">Documentation</a> for migration and runtime guides.
   </p>

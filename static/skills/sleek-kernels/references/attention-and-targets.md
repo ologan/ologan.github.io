@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `sm_120a` | GeForce Blackwell (RTX 50xx, RTX PRO 6000, Spark) | Warp MMA (`mma.sync`), no `tcgen05`/TMEM | Local workstation development, full attention forward **and** deterministic 3-kernel backward (`D=64/128/256`, arbitrary `T`, `0 B` stack, `fence_lint=pass`), & oracle verification (`$0.00`). |
 | `sm_100f` | Datacenter Blackwell (B200 & B300) | 2-CTA `tcgen05` + 512-col TMEM + async TMA | **Portable default** for cloud: compiles once on CPU (`CUDA_VISIBLE_DEVICES=""`) and runs zero-recompile on both B200 (`sm_100a`) and B300 (`sm_103a`). |
-| `sm_103f` | Native NVIDIA B300 | `tcgen05` + native `tcgen05.ld.red` max reductions | Compare against `sm_100f` in one B300 container via `--targets sm_100f,sm_103f`. For block-scaled FP4/MXFP8 (`nvfp4_gemm`, `mx8_gemm`, `grouped_mx8_gemm`), Sleek resolves `sm_103f -> sm_103a` under CUTLASS 4.9.0. |
+| `sm_103f` | Native NVIDIA B300 | `tcgen05` + native `tcgen05.ld.red` max reductions | Compare against `sm_100f` in one B300 container via `--targets sm_100f,sm_103f`. For block-scaled FP4/MXFP8 (`nvfp4_gemm`, `mx8_gemm`, `grouped_mx8_gemm`), Sleek resolves `sm_103f -> sm_103a` under CUTLASS 4.9.1. |
 
 ## Tier 1: Declarative `AttentionVariant` (Forward + Symbolic Backward)
 

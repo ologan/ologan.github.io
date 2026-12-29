@@ -9,7 +9,7 @@
       <ul class="hero-points">
         <li>5-line fused GEMM &amp; unified Blackwell attention</li>
         <li>Parameterised dynamic-shape CUDA 13.5 graphs</li>
-        <li>Static PTX fence auditing &amp; zero-copy DLPack</li>
+        <li>Static PTX &amp; DSL linting, zero-copy DLPack</li>
         <li>Penny-scale Modal B200 / B300 iteration</li>
       </ul>
     </div>
@@ -86,7 +86,7 @@ out, lse = <span class="t-fn">fn</span>(q, k, v, block_mask=bm, return_lse=<span
       {{- partial "visual-size-compare.html" . -}}
     </div>
     <figcaption class="figure-caption">
-      <strong>Fig. 1</strong> &mdash; Installed disk footprint and full subprocess startup wall time (<code>python -c</code>, Python 3.14): <code>ologan-sleek</code> vs. PyTorch.
+      <strong>Fig. 1</strong> &mdash; Installed disk footprint and full subprocess startup wall time (<code>python -c</code>, Python {{ $f.python_version }}): <code>ologan-sleek</code> vs. PyTorch.
       <br>See the <a href="/sleek/">Sleek architecture overview &rarr;</a> for the full stack, DLPack bridge, and Modal B200/B300 plates.
     </figcaption>
   </figure>

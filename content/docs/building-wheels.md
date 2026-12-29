@@ -1,6 +1,8 @@
 ---
 title: "Building wheels"
+navTitle: "Building Wheels"
 description: "Build and test manylinux_2_28 abi3 wheels for ologan-sleek and sleek-ptx on x86_64 and aarch64."
+group: "reference"
 weight: 42
 ---
 

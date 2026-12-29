@@ -1,6 +1,6 @@
 ---
 title: "Benchmarks"
-description: "Reproducible NVIDIA Blackwell benchmarks for Sleek (RTX 5070 Ti, B200, B300) and independent Snowflake FastKernels evaluation, auto-generated from versioned JSON."
+description: "Reproducible NVIDIA Blackwell benchmarks for Sleek (RTX 5070 Ti, B200, B300) and head-to-head sleek.torch comparisons, auto-generated from versioned JSON."
 wide: true
 ---
 
@@ -11,15 +11,15 @@ on your own workstation or a bare Modal B200/B300 container.
 
 {{< benchmark-tables >}}
 
-## 5. Latest verified `dev` Blackwell highlights (post-`{{< fact "version" >}}`, pre-release)
+{{< benchmark-next-h2 "Deep-dive Blackwell studies & multi-GPU highlights" >}}
 
-Alongside the tagged `{{< fact "v_version" >}}` release snapshot above, recent engineering rounds on `dev` (and the standalone [`sleek-experiments`](https://github.com/ologan/sleek-experiments) repo) have been verified live across **RTX 5070 Ti** (`sm_120a`), **NVIDIA B200** (`sm_100f`), **NVIDIA B300** (`sm_100f`), and **`2× NVIDIA B200`** NVLink 5 with `0 B` stack spills and zero PyTorch imported:
+Alongside the auto-generated `{{< fact "v_version" >}}` release tables above, our published Blackwell engineering studies (with full reproducible scripts in [`sleek-experiments`](https://github.com/ologan/sleek-experiments)) verify the following data-centre and multi-GPU workloads across **RTX 5070 Ti** (`sm_120a`), **NVIDIA B200** (`sm_100f`), **NVIDIA B300** (`sm_100f`), and **`2× NVIDIA B200`** NVLink 5 with `0 B` stack spills and zero PyTorch imported:
 
 <div class="table-wrap">
 <table class="data-table">
   <thead>
     <tr>
-      <th>Capability (<code>dev</code>)</th>
+      <th>Workload</th>
       <th>Verified Silicon Result</th>
       <th>Cross-Card Parity</th>
       <th>Deep Dive</th>
@@ -72,15 +72,13 @@ Alongside the tagged `{{< fact "v_version" >}}` release snapshot above, recent e
 </table>
 </div>
 
-These `dev` results will fold into the next versioned release snapshot JSON (`results/benchmarks/vX.Y.Z.json`) when the next release is tagged.
-
 ## Reproduce locally in one command
 
 Run the torch-free Sleek release benchmark suite on any NVIDIA Blackwell GPU (`sm_120a`, `sm_100f`, or `sm_103f`).
 Pass `--with-torch` in an environment with PyTorch to include the opt-in head-to-head `sleek.torch` comparison table:
 
 ```bash
-pip install "ologan-sleek[compile]"
+pip install ologan-sleek
 git clone https://github.com/ologan/sleek.git && cd sleek
 python scripts/run_release_benchmarks.py --out results/benchmarks/local.json
 ```
@@ -99,26 +97,28 @@ sleek bench attn_prefill_tc_gqa_b128_d128 --backend modal:B300 --max-usd 0.25
 - **Zero silent drift:** Every Sleek kernel is checked on CPU for `0 B` local-memory stack spills and static
   `sleek-ptx` synchronisation lint before execution, and validated against an independent numerical oracle before
   timing.
-- **Where Sleek wins and where it lags in FastKernels:** With `v0.1.3`'s single-pass `cta_rows` row-reduction emitter,
-  Sleek beats `torch.compile` across all `C = 4096` norms and softmaxes (`rms_norm_native` `1.52×`, `layer_norm`
-  `1.53×`, `softmax` `1.53×`, `log_softmax` `1.52×`, overall {{< fact "fastkernels_total" >}}-task geomean **`{{< fact "fastkernels_geomean_eager" >}}×` vs. eager / `{{< fact "fastkernels_geomean_compile" >}}×` vs.
-  `torch.compile`**, `0 B` spills). The lone task where Sleek trails is `dense_attention_causal` (`0.82×` vs. eager /
-  `0.90×` vs. `torch.compile`), where Sleek's 4-line open DSL kernel is compared directly against NVIDIA's closed-source
-  cuDNN 9.19 FlashAttention on `sm_120a`; on custom `sleek.attention` (Prefix-LM + logit softcapping), Sleek runs
-  `1.20×–1.43×` faster than `torch.compile(flex_attention)` on the same card.
-- **Layout &amp; dispatch notes:** In the `FastKernels` harness, Sleek kernels are invoked via pre-prepared `Launch`
-  handles on the 4-slot shifting memory pool (matching Sleek's arena/CUDA-graph deployment model), and
-  `dense_attention_causal` compares `(B, H, S, D)` Sleek kernel bodies against `(B, S, H, D)` FastKernels inputs
-  (excluding the layout transpose). Full FastKernels L4 multi-model serving evaluations remain out of scope for now,
-  even as `TP=2` continuous-batching serving and Static-Slab DDP landed on `dev` post-`{{< fact "version" >}}`.
-- **Head-to-head `sleek.torch` fwd+bwd notes:** On `sm_120a`, `sleek.torch.cross_entropy` runs **`2.80×`** faster than
-  PyTorch eager (`15.56` vs. `43.53 µs`), `sleek.torch.swiglu` runs **`1.29×`** faster (`68.06` vs. `87.80 µs`), and
-  zero-copy Triangle Attention reaches `0.91×` (`748.43` vs. `681.42 µs`) while cutting peak VRAM by `-28.4%` (`175.5`
-  vs. `245.1 MiB` even at `B=64, T=256`, scaling to `1.58×–1.85×` faster and `128–1,024 MiB` VRAM saved at larger
-  protein lengths in our [Triangle Attention study](/blog/triangle-attention-on-sleek/)). On small-shape `Add+RMSNorm`
-  (`0.92×`, `48.49` vs. `44.48 µs`) and dense causal GQA backward (`0.73×`, `414.02` vs. `300.28 µs` vs. PyTorch's
-  non-deterministic cuDNN Flash backward), Sleek's open bit-deterministic `sm_120a` kernels sit close to PyTorch's
-  closed-source cuDNN/CUDA kernels while keeping `0 B` spills, `0`-copy DLPack, and `torch.compile(fullgraph=True)`
-  compatibility.
+- **Prior Snowflake FastKernels evaluation (`v0.1.3` / `v0.2.3`):** In our standalone L1/L2 FastKernels benchmark
+  (not re-run in the `v0.3.0` snapshot), Sleek's single-pass `cta_rows` row-reduction emitter beat `torch.compile`
+  across all `C = 4096` norms and softmaxes (`rms_norm_native` `1.52×`, `layer_norm` `1.53×`, `softmax` `1.53×`,
+  `log_softmax` `1.52×`, overall {{< fact "fastkernels_total" >}}-task geomean **`{{< fact "fastkernels_geomean_eager" >}}×` vs. eager / `{{< fact "fastkernels_geomean_compile" >}}×` vs.
+  `torch.compile`**, `0 B` spills). The lone task where Sleek trailed was `dense_attention_causal` (`0.82×` vs. eager /
+  `0.90×` vs. `torch.compile`), comparing a 4-line open DSL kernel against NVIDIA's closed-source cuDNN 9.19
+  FlashAttention on `sm_120a`; on custom `sleek.attention` (Prefix-LM + logit softcapping), Sleek runs `1.20×–1.43×`
+  faster than `torch.compile(flex_attention)` on the same card. In that harness, Sleek kernels ran via pre-prepared
+  launch handles on a 4-slot shifting pool and compared `(B, H, S, D)` bodies against `(B, S, H, D)` inputs.
+- **Head-to-head `sleek.torch` fwd+bwd notes (`v0.3.0` table above):** On `sm_120a`, `sleek.torch.cross_entropy` runs
+  **`2.78×`** faster than PyTorch eager (`15.63` vs. `43.51 µs`), `sleek.torch.add_rms_norm` runs **`1.22×`** faster
+  (`36.49` vs. `44.67 µs`), `sleek.torch.swiglu` runs **`1.21×`** faster (`72.23` vs. `87.65 µs`),
+  `sleek.torch.mamba2_ssd_chunk_scan` runs **`7.71×`** faster (`471.37` vs. `3,635.64 µs`), and blockwise FP8
+  decode/dense GEMMs run **`42.94×`** / **`3.03×`** faster. Zero-copy Triangle Attention fwd+bwd (`B=64, H=4, T=256,
+  D=64`) reaches **`0.89×`** (`772.06` vs. `690.58 µs`) while cutting peak VRAM by **`-12.0%`** (`511.5` vs.
+  `581.1 MiB`), reaches **`0.98×`** (`1,339.23` vs. `1,312.01 µs`, **`-30.8%`** VRAM `563.1` vs. `814.2 MiB`) at
+  `T=512` fwd, and completes the 16 GB OOM-boundary probe (`B=512, T=2048`) in `2,589.0 MiB` where PyTorch OOMs
+  (scaling to `1.58×–1.85×` faster and `128–1,024 MiB` saved in our
+  [Triangle Attention study](/blog/triangle-attention-on-sleek/)). Where Sleek trails on `sm_120a` — dense causal GQA
+  backward (`0.72×`, `425.7` vs. `307.49 µs` vs. PyTorch's non-deterministic cuDNN Flash backward), chunked
+  `Linear + Cross-Entropy` (`0.69×`, `-15.1%` peak VRAM `528.0` vs. `622.0 MiB`), and `B=8` absorbed MLA decode
+  (`0.42×` on RTX 5070 Ti vs. `1.78×` on B300) — Sleek's open bit-deterministic kernels keep `0 B` spills, `0`-copy
+  DLPack, and `torch.compile(fullgraph=True)` compatibility.
 - **Data-centre B200/B300 rows:** Imported from Sleek's committed Modal verification ledger; every row includes the
   exact `sleek bench` command to re-measure on your own Modal account.

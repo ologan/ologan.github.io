@@ -7,7 +7,7 @@
 {{- $loc := $b.local_blackwell -}}
 {{- $fk := $b.fastkernels_eval -}}
 
-<div class="metrics-strip">
+<div class="metrics-strip{{ if not $fk }} metrics-strip-3{{ end }}">
   <div class="metric">
     <div class="metric-val">v{{ $b.sleek_version }}</div>
     <div class="metric-label">Release snapshot<br><code>{{ $b.git_sha }}</code></div>
@@ -51,7 +51,7 @@
     <tr>
       <td><code>ologan-sleek</code> wheel / <code>sleek-ptx</code> wheel</td>
       <td><strong>{{ $fs.wheel_ologan_sleek_mb }} MB</strong> / <strong>{{ $fs.wheel_sleek_ptx_kb }} KB</strong></td>
-      <td>vs. {{ $fs.reference_pytorch_stack_mb }} MB unpacked PyTorch + CUDA + Triton stack</td>
+      <td>vs. {{ lang.FormatNumber 0 $fs.reference_pytorch_stack_mb }} MB unpacked PyTorch + CUDA + Triton stack</td>
     </tr>
     <tr>
       <td>Unpacked <code>ologan-sleek + numpy</code> (+ CuTe DSL)</td>
@@ -201,6 +201,33 @@
 </div>
 {{- end }}
 
+{{- $aotOps := $loc.cute_aot_ops | default $loc.pure_ptx_ops -}}
+{{- if $aotOps }}
+<h3>CuTe DSL AOT Blackwell primitives (<code>sleek.ops</code>, CUDA-graphed median)</h3>
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Primitive</th>
+      <th>Shape</th>
+      <th class="num">Median<br><span class="th-unit">(&mu;s)</span></th>
+      <th class="num">Throughput</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $aotOps }}
+    <tr>
+      <td><code>{{ .name }}</code></td>
+      <td class="nowrap"><code>{{ .shape }}</code></td>
+      <td class="num"><strong>{{ .median_us }}</strong></td>
+      <td class="num cell-good-2"><strong>{{ .metric }}</strong></td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
+</div>
+{{- end }}
+
 {{- if $b.pytorch_head_to_head }}
 {{- $pt := $b.pytorch_head_to_head }}
 <h3>Head-to-head <code>sleek.torch</code> vs. PyTorch {{ $pt.torch_version }} (same card, CUDA-graphed)</h3>
@@ -307,7 +334,8 @@
 </p>
 {{- end }}
 
-<h2>4. Data-centre Blackwell (B200 <code>sm_100f</code> &amp; B300 <code>sm_103f</code>)</h2>
+{{- $dcNum := cond (not (not $fk)) 4 3 -}}
+<h2>{{ $dcNum }}. Data-centre Blackwell (B200 <code>sm_100f</code> &amp; B300 <code>sm_103f</code>)</h2>
 <p>
   Committed Modal verification ledger records (offline CPU AOT <code>.so</code> bundles dispatched to bare Modal B200 / B300 containers,
   zero PyTorch in container, every kernel verified <code>0 B</code> stack spills and <code>fence_lint=pass</code>):

@@ -1,8 +1,10 @@
 ---
 title: "Parameterised Dynamic-Shape CUDA Graphs"
+navTitle: "CUDA 13.5 Graphs"
 description: "One captured CUDA graph across dynamic sequence lengths and buffer addresses: symbolic tracing, Rust patching, liveness-planned arenas, progressive chunking, and CUDA 13.5 conditional and batched-copy primitives."
 url: "/docs/guides/parameterized-graphs/"
-weight: 27
+group: "systems"
+weight: 28
 ---
 
 <div class="zone-flow" aria-label="Execution workflow: trace once symbolically on CPU and GPU, patch in microseconds in Rust across dynamic shapes and addresses">
@@ -73,7 +75,8 @@ story, architecture walkthrough, and three-GPU Blackwell charts, see
 
 ```python
 import sleek
-from sleek.graph import NativeKernel, ParameterizedGraph, ceil_div
+from sleek.graph import ParameterizedGraph, ceil_div
+from sleek.ptx import NativeKernel
 
 k = NativeKernel(ptx_source, "vec_affine")
 
@@ -91,6 +94,7 @@ pg = ParameterizedGraph(
     dynamic_dims={0: (0,)},
     memory_mode="liveness_arena",
     chunking="auto",
+    upgrade_pdl="auto",             # fail-closed static PDL verification before enabling PDL edges
 )
 
 # One symbolic capture handles arbitrary unbucketed lengths & fresh input addresses
@@ -99,6 +103,20 @@ for n in (37, 128, 333, 1024, 4097):
 
 print(sleek.explain(pg))
 ```
+
+## Declarative graph facades (`sleek.graph.{capture,while_,if_}`)
+
+For common graph workflows without manual stream/builder plumbing, `sleek.graph` provides three fail-loud top-level
+facades:
+
+- **`sleek.graph.capture(step, *args, warmup=1, dynamic=None, upload=True, **kwargs)`:** captures a static `CUDAGraph`
+  (when `dynamic=None`) or returns a configured `ParameterizedGraph` (when `dynamic=True` for pointer-only patching or
+  `dynamic={arg_idx: (dim_idx, ...)}` for symbolic shapes, supporting `upgrade_pdl="auto"`).
+- **`sleek.graph.while_(cond, body, *, max_iters, strategy="auto", ...)`:** builds a GPU-driven conditional `WHILE`
+  graph with automatic strategy selection across `countdown`, `decode` (early-EOS token decode), `predicate`,
+  `pingpong` (zero-`MEMCPY` `unroll_k=2` buffer swapping), and `budgeted` loops.
+- **`sleek.graph.if_(cond, then_fn, else_fn=None, ...)`:** builds a depth-1 CUDA 13.5 conditional `IF` or `IF`/`ELSE`
+  graph runner (`IfGraphRunner` / `IfElseGraphRunner`) obeying CUDA's `max_conditional_depth <= 1` rule.
 
 ## CUDA 13.5 native graph APIs (`sleek.cuda` &amp; `sleek.graph`)
 
@@ -121,9 +139,10 @@ print(sc.graph_capabilities())   # memcpy_batch, conditional_nodes, pdl_edges, t
   via `cuModuleLoadData` with zero `nvcc`, powering single-launch zero-overshoot EOS decode in
   `sleek.models.CausalLM.generate(..., use_while_graph=True)` (`1.55×–1.61×` early-EOS speedup on `SmolLM2-135M` and
   `MobileLLM-R1-140M`; `1.85×–1.90×` on 210-node chains on B200/B300).
-- **Programmatic Dependent Launch (PDL) edges:** `GraphBuilder.add_edge(u, v, pdl=True)`, `CUDAGraph.edges()`, and
-  `CUDAGraph.upgrade_pdl_edges()` overlap epilogue/prologue work safely for kernels emitting `griddepcontrol.wait`
-  (`+2.4%` to `+3.9%` steady-state decode speed on `CausalLM`).
+- **Programmatic Dependent Launch (PDL) edges:** `GraphBuilder.add_edge(u, v, pdl=True)`, `CUDAGraph.edges()`,
+  `CUDAGraph.upgrade_pdl_edges()`, and fail-closed `ParameterizedGraph(..., upgrade_pdl="auto")` overlap
+  epilogue/prologue work safely only when kernels are verified to emit `griddepcontrol.wait` (`+2.4%` to `+3.9%`
+  steady-state decode speed on `CausalLM`).
 - **Device-updatable kernel nodes &amp; capture-safe teardown:** `GraphBuilder.add_kernel_node(..., device_updatable=True)`
   exposes `cudaGraphDeviceNode_t` handles for GPU-side updates, while capture-safe deferred `Drop` in `sleek-native`
   ensures Python garbage collection during active graph capture never triggers `CUDA_ERROR_STREAM_CAPTURE_INVALIDATED`.

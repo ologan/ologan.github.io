@@ -1,12 +1,33 @@
 ---
 title: "Sleek"
-description: "An independent verification stack, static PTX synchronisation checker, minimal GPU runtime, and kernel generator for NVIDIA Blackwell."
+description: "Verified GPU kernels, static PTX & DSL linting, and a lightweight Blackwell runtime — adopt one piece in 10 seconds or run completely without PyTorch."
 wide: true
 ---
 
-**Sleek tells you what a Blackwell GPU kernel computes &mdash; bit for bit &mdash; and keeps telling you after the
-kernel, the compiler, or the card changes.** It is built natively on NVIDIA CUDA, {{< term "ptx" >}}, and {{< term "cute-dsl" >}} for Blackwell
-GeForce GPUs ({{< term "sm_120a" >}}) and B200 / B300 data-centre GPUs ({{< term "sm_100f" >}} / {{< term "sm_103f" >}}), Rubin next. BSD-3-Clause.
+<section class="sleek-hero-panel" aria-label="Sleek overview and quick install">
+  <div class="sleek-hero-kicker">NVIDIA Blackwell &middot; BSD-3-Clause &middot; Release {{< fact "v_version" >}}</div>
+  <p class="sleek-hero-lead">
+    <strong>Sleek tells you what a Blackwell GPU kernel computes &mdash; bit for bit &mdash; and keeps telling you after the kernel, the compiler, or the card changes.</strong>
+    Adopt a single standalone PTX checker in ten seconds, drop verified kernels straight into PyTorch over zero-copy {{< term "dlpack" >}}, or run training, serving, and remote B200/B300 verification completely without PyTorch.
+  </p>
+  <div class="sleek-install-pair">
+    <div class="sleek-install-opt">
+      <span class="sleek-install-opt-label">Full runtime, CuTe DSL compiler, ops &amp; CLI ({{< fact "wheel_mb_str" >}})</span>
+      {{< install-bar id="sleek-install-full" cmd="pip install ologan-sleek" >}}
+    </div>
+    <div class="sleek-install-opt">
+      <span class="sleek-install-opt-label">Standalone static PTX verifier &amp; MCP server ({{< fact "ptx_wheel_kb_str" >}}, zero GPU)</span>
+      {{< install-bar id="sleek-install-ptx" cmd="pip install sleek-ptx" >}}
+    </div>
+  </div>
+  <div class="sleek-hero-actions">
+    <a class="btn btn-primary" href="/docs/install/">60-Second Start &rarr;</a>
+    <a class="btn" href="/docs/">Browse Docs</a>
+    <a class="btn" href="/benchmarks/">Benchmarks</a>
+    <a href="/docs/skills/">Agent Skills (7)</a>
+    <a href="/changelog/">Changelog</a>
+  </div>
+</section>
 
 <div class="metrics-strip">
   <div class="metric">
@@ -27,72 +48,163 @@ GeForce GPUs ({{< term "sm_120a" >}}) and B200 / B300 data-centre GPUs ({{< term
   </div>
 </div>
 
+## Pick your starting point
+
+Every layer of Sleek works on its own &mdash; start with the exact problem you have today and expand only when you want more.
+
+<div class="path-grid">
+  <article class="path-card path-card-cpu">
+    <div class="path-card-meta">
+      <span>1 &middot; Audit PTX in 10s</span>
+      <span class="badge">Local CPU &middot; No GPU</span>
+    </div>
+    <h3>Catch Blackwell sync &amp; spill bugs before a GPU boots</h3>
+    <p>
+      Run 26 static PTX rules (proxy fences, <code>mbarrier</code> counts, <code>tcgen05</code> TMEM, PDL, zero spills)
+      on any CUDA C++, Triton, TorchInductor, or CuTe DSL binary, emit GitHub SARIF, or connect <code>sleek-ptx mcp</code>.
+    </p>
+    <code class="path-card-cmd">sleek-ptx check build/*.ptx --max-stack 0 --sarif</code>
+    <div class="path-card-links">
+      <a href="/docs/ptx/">PTX &amp; Lint Guide &rarr;</a>
+      <a href="/docs/ptx-rules/">26-Rule Book</a>
+    </div>
+  </article>
+  <article class="path-card path-card-gpu">
+    <div class="path-card-meta">
+      <span>2 &middot; Keep PyTorch</span>
+      <span class="badge">Zero-Copy DLPack</span>
+    </div>
+    <h3>Drop verified Blackwell kernels into PyTorch</h3>
+    <p>
+      Keep your existing PyTorch training loop and models. Swap in <code>sleek.torch</code> custom ops
+      (attention, Mamba-2 SSD, FP8 blockwise, Split-K, MLA, fused norms, BF16-SR <code>AdamW</code>) with
+      <code>torch.compile(fullgraph=True)</code> and <code>CUDAGraph</code> safety.
+    </p>
+    <code class="path-card-cmd">import sleek.torch as st; out = st.attention(q, k, v, causal=True)</code>
+    <div class="path-card-links">
+      <a href="/docs/guides/pytorch-interop/">PyTorch Interop Guide &rarr;</a>
+      <a href="/docs/guides/ops-and-kernels/">Ops &amp; Kernels</a>
+    </div>
+  </article>
+  <article class="path-card">
+    <div class="path-card-meta">
+      <span>3 &middot; Author &amp; Debug</span>
+      <span class="badge">CPU AOT + Forensics</span>
+    </div>
+    <h3>Write, verify &amp; debug Blackwell kernels</h3>
+    <p>
+      Write 5-line typed <code>@kernel</code> specs with explicit roundings, inspect every plan decision on CPU,
+      benchmark A/B with 95% CIs, run ULP/bitwise parity checks, probe tensors inside graphs, and bisect the first
+      divergent node.
+    </p>
+    <code class="path-card-cmd">sleek explain bf16_gemm --target sm_100f &amp;&amp; sleek lint src/</code>
+    <div class="path-card-links">
+      <a href="/docs/guides/first-kernel/">First Kernel &rarr;</a>
+      <a href="/docs/guides/forensics-and-bench/">Forensics &amp; Bench &rarr;</a>
+    </div>
+  </article>
+  <article class="path-card path-card-remote">
+    <div class="path-card-meta">
+      <span>4 &middot; Zero PyTorch</span>
+      <span class="badge">Local GPU or B200 / B300</span>
+    </div>
+    <h3>Train, serve &amp; run remote B200 without PyTorch</h3>
+    <p>
+      Pack static-slab autograd into one allocation-free <code>CUDAGraph</code>, serve Hugging Face checkpoints over
+      pure-stdlib OpenAI SSE, scale across NVLink 5, or forecast and run air-gapped bundles on Modal, Vast.ai, or Verda.
+    </p>
+    <code class="path-card-cmd">sleek forecast --to B200 --model-params 135000000 --steps 500</code>
+    <div class="path-card-links">
+      <a href="/docs/guides/autograd/">Static Autograd &rarr;</a>
+      <a href="/docs/guides/serving-and-dist/">Serving &amp; Dist</a>
+      <a href="/docs/guides/remote-modal/">Remote B200</a>
+    </div>
+  </article>
+</div>
+
 ## Architecture
 
-Each part is usable without the others. Start with the static PTX checker on any kernel you already build &mdash; no
-code changes and no GPU required.
+Each part is usable without the others. Compile and lint offline on CPU ({{< term "sm_120a" >}}, {{< term "sm_100f" >}}, {{< term "sm_103f" >}}, compile-only {{< term "sm_107f" >}}), then execute bit-exact binaries locally or remotely.
 
 {{< visual name="architecture" num="1" caption="Modular Sleek stack: `sleek-ptx`, typed CuTe DSL generator, content-keyed launch gate, and bit-exact execution across Blackwell GeForce and data-centre GPUs." >}}
 
-## Three separable parts
+## What&rsquo;s in Sleek `{{< fact "version" >}}`
 
-<div class="table-wrap">
-<table>
-  <thead>
-    <tr>
-      <th>Part</th>
-      <th>You give it</th>
-      <th>You get</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>PTX checks</strong> (<code>sleek-ptx</code>)</td>
-      <td>The PTX of any kernel</td>
-      <td>A static check of synchronisation order (proxy fences, <code>cp.async</code>, <code>mbarrier</code> counts, <code>tcgen05</code> tensor-memory lifecycle) and a register-erased fingerprint that says whether two builds are the same kernel.</td>
-    </tr>
-    <tr>
-      <td><strong>Runtime</strong> (<code>sleek</code>)</td>
-      <td>Compiled kernels and host/GPU buffers</td>
-      <td>Minimal tensors, streams, CUDA graphs, arenas, CPU memory plans, interleaved timing, checked safetensors I/O, and zero-copy DLPack interop.</td>
-    </tr>
-    <tr>
-      <td><strong>Records &amp; generator</strong></td>
-      <td>A kernel, a NumPy reference, and a probe &mdash; or a short typed program</td>
-      <td>A content-keyed verification record that gates kernel launch, cross-card byte comparison, and readable CuTe DSL modules with full decision provenance.</td>
-    </tr>
-  </tbody>
-</table>
-</div>
+A focused, layered architecture &mdash; `import sleek` stays stdlib-only (`{{< fact "import_sleek_ms_str" >}}`) with 57 curated top-level exports, and every heavy capability lives in an explicit, opt-in module:
 
-## Current status
-
-Early development. Parts land in the public tree one at a time, each with tests and documentation; until a 1.0 release,
-interfaces may change.
-
-<div class="table-wrap">
-<table>
-  <thead>
-    <tr>
-      <th>Part</th>
-      <th>State</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>sleek</code> runtime &amp; records</td>
-      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Tensors, DLPack (with automatic <code>requires_grad</code> read-only protection), streams, events, CUDA 13.5 <code>GreenContext</code> &amp; locality domains, static &amp; <a href="/docs/guides/parameterized-graphs/">parameterised CUDA 13.5 graphs</a> (<code>WHILE</code>, <code>MEMCPY_BATCH</code>, PDL, <code>liveness_arena</code>, Perfetto traces), flat tensor files, arenas, memory plans, timing, Schema-3 records, plus <code>dev</code> multi-GPU NVLink 5 <code>sleek.dist</code> (<code>TP=2</code> &amp; Static-Slab DDP) &mdash; see <a href="/docs/runtime/">Runtime docs</a> and <a href="/docs/guides/verification-records/">Verification records</a>.</td>
-    </tr>
-    <tr>
-      <td><code>sleek-ptx</code> checks</td>
-      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> <code>sleek-ptx check</code> (OASIS SARIF 2.1.0 CI gate + reusable GitHub Action, 15/15 rule corpus audit <code>F1 = 1.0000</code>), <code>rules</code>, <code>lint</code> (incl. bulk TMA store/reduction fencing &amp; <code>--pdl-entry-wait</code>), <code>fingerprint</code>, <code>diff</code>, <code>sass</code>, and <code>symbols</code> &mdash; see <a href="/docs/ptx/">PTX checks docs</a> and <a href="/docs/ptx-rules/">Rule Book</a>.</td>
-    </tr>
-    <tr>
-      <td>Generator, CLI &amp; Blackwell stack</td>
-      <td><span class="badge badge-ok">in place ({{< fact "version" >}})</span> Typed CuTe DSL generator across <code>sm_120a</code>, <code>sm_100f</code> &amp; native <code>sm_103f</code> (compile-only Rubin <code>sm_107f</code> on <code>dev</code>), Tier-2 Peled-POR schedule synthesis (<code>sleek synthesize</code>, <code>[synthesised]</code> provenance), unified <code>sleek.attention</code> (BF16 &amp; FP8 FA4 fwd + deterministic <code>D=64/128/256</code> bwd + <code>PagedKVCache</code>), <code>sleek.ssm</code> (trainable Mamba-2 SSD), <code>sleek.splitk</code> (BF16/FP8 2-D TMA reduce-store), <code>sleek.mla</code> &amp; 2-CTA <code>tcgen05</code> <code>sleek.blockwise_fp8</code>, static-slab autograd + DDP, pure-stdlib <code>sleek serve</code>, differentiable <code>sleek.torch</code>, bundled Agent Skills (<code>sleek skills</code>), and cached <code>.so</code> local/Modal executor &mdash; see <a href="/docs/guides/first-kernel/">First kernel</a>, <a href="/docs/guides/remote-modal/">Remote Modal</a>, and <a href="/docs/reference/cli/">CLI reference</a>.</td>
-    </tr>
-  </tbody>
-</table>
+<div class="feature-grid">
+  <article class="feature-card">
+    <span class="feature-card-kicker">Static Verification</span>
+    <h3>PTX Verifier &amp; Unified Linter</h3>
+    <p>
+      26 stdlib <code>sleek-ptx</code> rules (<code>F1 = 1.0000</code> corpus audit, SARIF 2.1.0, TorchInductor cache scan,
+      stdio MCP server) plus unified <code>sleek lint</code> across Python, DSL, PTX, and AOT manifests with safe <code>--fix</code>.
+    </p>
+    <div class="feature-card-links">
+      <a href="/docs/ptx/">PTX &amp; Lint</a>
+      <a href="/docs/ptx-rules/">Rule Book</a>
+    </div>
+  </article>
+  <article class="feature-card">
+    <span class="feature-card-kicker">Kernels &amp; Ops</span>
+    <h3><code>sleek.kernel</code>, Attention &amp; <code>sleek.ops</code></h3>
+    <p>
+      Unified <code>sleek.kernel(...)</code> launch gate, BF16 &amp; FP8 FA4 attention (fwd + deterministic bwd),
+      Split-K &amp; Stream-K GEMMs, 2-CTA FP8 blockwise, MoE <code>online_tma_desc</code>/<code>clc</code>, Mamba-2 SSD/GDN/GDP, MLA, and explicit device ops.
+    </p>
+    <div class="feature-card-links">
+      <a href="/docs/guides/ops-and-kernels/">Ops &amp; Kernels</a>
+      <a href="/docs/guides/verification-records/">Schema-3 Records</a>
+    </div>
+  </article>
+  <article class="feature-card">
+    <span class="feature-card-kicker">Runtime &amp; Memory</span>
+    <h3>Explicit Tensors, <code>sleek.memory</code> &amp; AOT CAS</h3>
+    <p>
+      Stream-ordered CUDA memory, <code>sleek.memory</code> arenas &amp; CPU plans (<code>sleek mem show</code>),
+      <code>sleek.target</code> / typed <code>sleek.ptx</code>, <code>sleek.aot</code>, two-level early-cutoff CAS, and the <code>sleekd</code> compile daemon.
+    </p>
+    <div class="feature-card-links">
+      <a href="/docs/runtime/">Runtime</a>
+      <a href="/docs/guides/aot-and-caching/">AOT &amp; Caching</a>
+    </div>
+  </article>
+  <article class="feature-card">
+    <span class="feature-card-kicker">Training &amp; Graphs</span>
+    <h3>Static-Slab Autograd &amp; CUDA 13.5 Graphs</h3>
+    <p>
+      Grouped <code>ag.Trainer</code> with liveness-packed VRAM slabs, activation checkpointing, and single-graph
+      <code>AdamW</code>/<code>AdamWSR</code>, alongside <code>ParameterizedGraph</code> and declarative <code>capture</code>/<code>while_</code>/<code>if_</code>.
+    </p>
+    <div class="feature-card-links">
+      <a href="/docs/guides/autograd/">Static Autograd</a>
+      <a href="/docs/guides/parameterized-graphs/">CUDA 13.5 Graphs</a>
+    </div>
+  </article>
+  <article class="feature-card">
+    <span class="feature-card-kicker">Forensics &amp; Bench</span>
+    <h3>Honest Timing, Parity, Probes &amp; Bisect</h3>
+    <p>
+      Interleaved A/B roofline benchmarks (<code>sleek.bench</code>), torch-free ULP/bitwise checks (<code>sleek.check</code>),
+      in-graph <code>0 B</code>-spill numerics probes (<code>sleek.probe</code>), DAG SHA-256 bisect (<code>sleek.bisect</code>), and <code>SleekError</code> codes.
+    </p>
+    <div class="feature-card-links">
+      <a href="/docs/guides/forensics-and-bench/">Forensics &amp; Bench</a>
+      <a href="/docs/reference/cli/">CLI Reference</a>
+    </div>
+  </article>
+  <article class="feature-card">
+    <span class="feature-card-kicker">Scale &amp; Cloud</span>
+    <h3>Serving, NVLink 5 &amp; Multi-Cloud Remote</h3>
+    <p>
+      Pure-stdlib OpenAI SSE server (<code>sleek serve</code>), <code>TP=2</code> &amp; Static-Slab DDP via NVLink 5
+      <code>multimem</code> or dynamic NCCL, CPU-only <code>sleek forecast</code>, and capped air-gapped runs on Modal, Vast.ai, and Verda.
+    </p>
+    <div class="feature-card-links">
+      <a href="/docs/guides/serving-and-dist/">Serving &amp; Dist</a>
+      <a href="/docs/guides/remote-modal/">Remote B200</a>
+    </div>
+  </article>
 </div>
 
 ## Capabilities &amp; end-to-end walkthrough
@@ -105,7 +217,8 @@ interfaces may change.
 
 Sleek implements the {{< term "dlpack" >}} protocol both ways (`__dlpack__` and `sleek.from_dlpack`), without importing `torch`. Keep
 your training loop, dataloader, and optimiser in PyTorch, hand tensors into a Sleek-hosted kernel at zero copy, and
-hand them straight back:
+hand them straight back &mdash; or use `sleek.torch` drop-in custom ops directly (see the
+[PyTorch Interop Guide](/docs/guides/pytorch-interop/)):
 
 {{< visual name="dlpack-bridge" num="4" caption="Zero-copy DLPack bridge sharing the same GPU memory buffer between PyTorch and Sleek without importing `torch`." >}}
 
@@ -114,7 +227,7 @@ import torch
 import sleek
 
 t = torch.randn(1024, 1024, device="cuda", dtype=torch.bfloat16)
-s = sleek.from_dlpack(t)       # zero-copy view over the same GPU buffer (auto read-only if t.requires_grad)
+s = sleek.from_dlpack(t)       # zero-copy view over the same GPU buffer (for requires_grad tensors, use t.detach() + readonly=True)
 # ... launch a verified kernel on sleek.cuda.current_stream() ...
 back = torch.from_dlpack(s)    # zero-copy back to PyTorch
 ```
@@ -201,7 +314,7 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
     <tr>
       <td>Exact memory peak computed on CPU<br>before allocating a byte</td>
       <td class="cell-no">{{< no "no" >}}</td>
-      <td class="cell-yes">{{< yes "yes" "`sleek.memory_plan`" >}}</td>
+      <td class="cell-yes">{{< yes "yes" "`sleek.memory`" >}}</td>
     </tr>
     <tr>
       <td>Explicit roundings in kernel source<br>+ independent NumPy oracle</td>
@@ -211,12 +324,12 @@ to replace it; it is a minimalistic alternative where PyTorch's breadth is weigh
     <tr>
       <td>Static PTX synchronisation lint<br>+ content-keyed launch gate</td>
       <td class="cell-no">{{< no "no" >}}</td>
-      <td class="cell-yes">{{< yes "yes" "`sleek-ptx` + `sleek.hosted`" >}}</td>
+      <td class="cell-yes">{{< yes "yes" "`sleek-ptx` + `sleek lint` + `sleek.kernel`" >}}</td>
     </tr>
     <tr>
       <td>Same output bytes<br>across RTX 50 and B200/B300</td>
       <td class="cell-no">{{< no "no" >}}</td>
-      <td class="cell-yes">{{< yes "yes" "207 of 239 production records" >}}</td>
+      <td class="cell-yes">{{< yes "yes" "{fact:baseline_sm100f_exact_sm120a} `sm_100f` vs `sm_120a` records" >}}</td>
     </tr>
     <tr>
       <td>Zero-copy tensor exchange with the other</td>
@@ -284,8 +397,8 @@ repeatability, provenance, and verification across dozens of variants.
 
 ## Remote B200 / B300 iteration for pennies
 
-Compile kernels once locally on CPU into cached `.so` bundles and run them on Modal B200 or B300 containers without
-PyTorch or remote JIT compilation:
+Forecast step time and VRAM on CPU (`sleek forecast`), compile kernels once locally into cached `.so` bundles, and run
+them air-gapped on Modal, Vast.ai, or Verda without PyTorch or remote JIT compilation:
 
 {{< visual name="modal-workflow" num="5" caption="Offline CPU `.so` bundle compilation to bare Modal B200 / B300 containers with real spend ledger excerpts." >}}
 
@@ -298,8 +411,8 @@ drift.
 
 Sleek checks both sides of a port:
 
-1. **Static PTX contract:** `sleek-ptx` inspects emitted PTX for missing proxy fences, unbalanced {{< term "tcgen05" >}} tensor
-   memory lifecycles, {{< term "cp.async" >}} wait ordering, and provably wrong {{< term "mbarrier" >}} counts &mdash; and explicitly documents
+1. **Static PTX contract:** `sleek-ptx` and `sleek lint` inspect emitted PTX for missing proxy fences, unbalanced {{< term "tcgen05" >}} tensor
+   memory lifecycles, {{< term "cp.async" >}} wait ordering, and provably wrong {{< term "mbarrier" >}} counts &mdash; and explicitly document
    what the checker does not see.
 2. **Byte-level cross-card comparison and records:** Seeded and edge-case probes (signed zeros, subnormals, wide
    scales, non-finite values) run through the same host on each card, comparing output bytes and binding each verified
@@ -310,7 +423,7 @@ Sleek checks both sides of a port:
     <strong>Porting kernels to Blackwell or Rubin?</strong> Write to
     <a href="mailto:hello@ologan.com">hello@ologan.com</a> to test cross-card qualification on a kernel, inspect our
     reproducible <a href="/benchmarks/">Benchmarks</a>, browse the <a href="/changelog/">Changelog</a>, or start with
-    the <a href="/docs/ptx/">PTX checks documentation</a>. See <a href="/acknowledgements/">Acknowledgements</a> for
+    the <a href="/docs/">Documentation Hub</a>. See <a href="/acknowledgements/">Acknowledgements</a> for
     the open-source projects, standards, and research Sleek builds on.
   </p>
 </div>

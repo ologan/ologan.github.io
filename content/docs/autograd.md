@@ -1,8 +1,10 @@
 ---
 title: "Static-Slab Autograd vs. PyTorch"
+navTitle: "Static-Slab Autograd"
 description: "How Sleek's static-slab autograd compares with PyTorch's dynamic tape: liveness-packed VRAM, zero loop allocations, single-CUDAGraph replay, and bit-exact cross-card parity."
 url: "/docs/guides/autograd/"
-weight: 25
+group: "systems"
+weight: 26
 ---
 
 <div class="zone-flow" aria-label="Execution workflow: trace, plan, and precompile on Local CPU, then train on Local GPU or Remote Modal B200/B300">
@@ -115,9 +117,9 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
   alive (`CHECKPOINT_INPUT`, `SAVED_FOR_BACKWARD`, `RECOMPUTE_TEMP`, `BACKWARD_GRAD`, `FWD_TEMP`), what drives peak
   VRAM, how many ops early-stop pruning skipped, and automatic bloat warnings if a checkpoint keeps more boundary inputs
   than it frees.
-- Predict a data-centre run on a laptop CPU with `ag.Trainer.plan_memory(..., device="b200")` &mdash; accounting for 100%
-  of bytes (parameters, gradients, static slabs, `AdamW` moments/master weights, accumulation arena, batch slots, and
-  `cuda_graph_private_pool_bytes = 0`).
+- Predict a data-centre run on a laptop CPU with `ag.Trainer.plan_memory(..., device=mem.preset("b200"))` (or
+  `device="b200"`) &mdash; accounting for 100% of bytes (parameters, gradients, static slabs, `AdamW` moments/master
+  weights, accumulation arena, batch slots, and `cuda_graph_private_pool_bytes = 0`).
 - To prove no live buffer is ever overwritten, `poison_freed=True` fills every freed slab slice with `0xFF` (`NaN`)
   immediately upon release and verifies `0`-bit diff against unpoisoned execution.
 
@@ -135,12 +137,15 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
 <div class="zone-row">{{< zone "gpu" "Local GPU · $0.00" >}} {{< zone "remote" "Remote · Modal B200 / B300" >}}</div>
 
 - `ag.Trainer` captures the entire training step &mdash; forward, backward, global `max_grad_norm` gradient clipping,
-  `cosine_lr`, `AdamW` weight update, and optional custom `post_step_fn` hooks (e.g., `nGPT` hyperspherical weight
+  `schedule.cosine` / `schedule.wsd` learning-rate schedules, `optim.AdamW` or masterless BF16-SR `optim.AdamWSR`
+  weight updates, optional FP16 `GradScaler`, and custom `post_step_fn` hooks (e.g., `nGPT` hyperspherical weight
   retractions) &mdash; into a single `CUDAGraph` (using CUDA 13.5 `MEMCPY_BATCH` automatically when loading multi-tensor
   CUDA batches), automatically annotating each named region (`fwd/layer_0`, `recompute/layer_0`, `bwd/layer_0`,
   `adamw_step`, `post_step`) in `CUDAGraph.regions`, `g.explain()`, Graphviz `g.debug_dot("step.dot")`, and optional NVTX
-  traces (`nsys --cuda-graph-trace=node`). Full deterministic attention backward now runs natively on **both** workstation
-  Blackwell (`sm_120a`) and data-centre B200/B300 (`sm_100f`/`sm_103f`).
+  traces (`nsys --cuda-graph-trace=node`). It also supports forward-only `tr.eval_step(batch)`, protected auxiliary
+  telemetry (`return loss, aux`), `ag.mxfp8_linear` / `ag.nvfp4_linear`, zero-sync MoE ops (`moe_router_topk`,
+  `grouped_linear`), and full deterministic attention backward natively on **both** workstation Blackwell (`sm_120a`)
+  and data-centre B200/B300 (`sm_100f`/`sm_103f`).
 - Call `tr.verify_graph_parity(batch)` to zero GPU output buffers between eager and captured replay and verify `0`-bit
   diff without mutating weights, or `tr.runner.profile_regions()` to compare per-region CUDA-event latencies against
   full-graph `replay_n`.
@@ -152,11 +157,11 @@ replays forward, backward, and `AdamW` inside one `CUDAGraph` with zero runtime 
 
 <div class="zone-row">{{< zone "gpu" "Simulated local team" >}} {{< zone "remote" "Live 2× B200 NVLink 5" >}}</div>
 
-Pass a `sleek.dist` communicator to `ag.Trainer` to replicate parameters across GPUs (`broadcast_init=True`) and pack every gradient into one contiguous `StaticDDPBucket` using pure-PTX `0 B`-spill pack and unpack+scale kernels — all captured inside the **same single `CUDAGraph`**:
+Pass a `sleek.dist` communicator to `ag.Trainer` to replicate parameters across GPUs (`broadcast_init=True`) and pack every gradient into one contiguous `StaticDDPBucket` using CuTe DSL AOT `0 B`-spill pack and unpack+scale kernels — all captured inside the **same single `CUDAGraph`**:
 
 - **Zero loop allocations &amp; zero teardown deadlocks:** Both dynamic `dlopen("libnccl.so.2")` (`38` graph nodes) and hardware NVLink `multimem` with device-side `graph_barrier=True` (`36` graph nodes) run live on `2× NVIDIA B200` at **`0.1522 ms/step`** with **`0` loop allocations**, **bit-exact `rank0 == rank1`** parameters after every step, and automatic weakref-tracked `CUDAGraph.reset()` before communicator teardown.
 - **CPU memory planning before launch:** `ag.Trainer.plan_memory(..., world_size=2)` accounts for `ddp_vmm_aligned_bytes` alongside parameters, slabs, and `AdamW` state before touching a GPU.
-- **PyTorch-side differentiable Blackwell ops:** Keeping an outer PyTorch loop? `sleek.torch` also wraps Blackwell primitives (including end-to-end differentiable Mamba-2 SSD via `register_autograd` over 9 zero-atomic PTX backward kernels) with `torch.compile(fullgraph=True, dynamic=True)` and zero-sync `CUDAGraph` workspaces. See [Scaling Beyond One GPU](/blog/tp2-nvlink5-serving-ddp-and-sleek-serve/) and [Trainable Mamba-2 SSD in Pure Blackwell PTX](/blog/mamba2-ssd-fwd-bwd-pure-ptx-blackwell/).
+- **PyTorch-side differentiable Blackwell ops:** Keeping an outer PyTorch loop? `sleek.torch` also wraps Blackwell primitives (including end-to-end differentiable Mamba-2 SSD via `register_autograd` over 9 zero-atomic CuTe DSL AOT backward kernels) with `torch.compile(fullgraph=True, dynamic=True)` and zero-sync `CUDAGraph` workspaces. See [Scaling Beyond One GPU](/blog/tp2-nvlink5-serving-ddp-and-sleek-serve/) and [Trainable Mamba-2 SSD on Blackwell](/blog/mamba2-ssd-fwd-bwd-pure-ptx-blackwell/).
 
 ## PyTorch footguns eliminated by design
 
@@ -189,6 +194,7 @@ Because the training step is traced once on CPU into an immutable static graph b
 Pass NumPy arrays to run on CPU, or `sleek.Tensor(..., device="cuda")` to run as a single `CUDAGraph` on Blackwell:
 
 ```python
+import sleek
 from sleek import autograd as ag
 
 def mlp_block(x, gamma, w_gate, w_up, w_down):
@@ -209,9 +215,14 @@ def loss_fn(x, targets, w_head, **layer_params):
 tr = ag.Trainer(
     loss_fn,
     params=params,                                      # dict of NumPy arrays (CPU) or sleek CUDA tensors
-    batch_specs={"x": ((256, 512), "bfloat16"), "targets": ((256,), "int32")},
-    lr=3e-2, weight_decay=0.01, max_grad_norm=1.0,
-    warmup_steps=10, total_steps=1000, micro_steps=2,   # static-arena grad accum, 0 loop allocs
+    batch={
+        "x": ag.spec((256, 512), sleek.bfloat16),
+        "targets": ag.spec((256,), sleek.int32),
+    },
+    optimizer=ag.optim.AdamW(lr=3e-2, weight_decay=0.01, max_grad_norm=1.0),
+    schedule=ag.schedule.wsd(lr=3e-2, warmup=10, total=1000, decay=100),
+    runtime=ag.Runtime(pdl=True),
+    micro_steps=2,                                      # static-arena grad accum, 0 loop allocs
 )
 
 info = tr.summary()                                     # 100% VRAM breakdown + graph_pool == 0

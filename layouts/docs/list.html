@@ -1,4 +1,11 @@
 {{- define "main" -}}
+{{- $groups := slice
+  (dict "key" "start"     "label" "Start Here")
+  (dict "key" "core"      "label" "Core Runtime & Ops")
+  (dict "key" "systems"   "label" "Training, Graphs & Serving")
+  (dict "key" "verify"    "label" "Verification & Profiling")
+  (dict "key" "reference" "label" "Remote & Reference")
+-}}
 <div class="docs-shell">
   {{- partial "docs-sidebar.html" . -}}
   <article class="prose">
@@ -9,15 +16,24 @@
       {{- end }}
     </header>
     {{ .Content }}
-    <h2>Guides &amp; Reference</h2>
-    <div class="grid-2" style="margin-top:1rem;">
-      {{- range .RegularPages.ByWeight }}
-      <div class="card">
-        <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-        {{- with .Description }}<p>{{ . }}</p>{{ end }}
+
+    <h2>All Guides &amp; Reference</h2>
+    {{- range $g := $groups }}
+      {{- $pages := where $.RegularPages.ByWeight "Params.group" $g.key -}}
+      {{- if gt (len $pages) 0 }}
+    <section class="docs-index-section" aria-label="{{ $g.label }}">
+      <h3>{{ $g.label }}</h3>
+      <div class="docs-index-grid">
+        {{- range $pages }}
+        <article class="docs-index-card">
+          <p class="docs-index-card-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></p>
+          {{- with .Description }}<p class="docs-index-card-desc">{{ . }}</p>{{ end }}
+        </article>
+        {{- end }}
       </div>
+    </section>
       {{- end }}
-    </div>
+    {{- end }}
   </article>
 </div>
 {{- end -}}
