@@ -1,19 +1,155 @@
 ---
 title: "Benchmarks"
-description: "Reproducible NVIDIA Blackwell benchmarks for Sleek (RTX 5070 Ti, B200, B300) and head-to-head sleek.torch comparisons, auto-generated from versioned JSON."
+description: "Reproducible NVIDIA Blackwell benchmarks for Sleek (RTX 5070 Ti, RTX 5090, RTX PRO 6000, B200, B300) and head-to-head sleek.torch comparisons, auto-generated from versioned JSON."
 wide: true
 ---
 
-Every table on this page is rendered automatically from Sleek's versioned release benchmark artefact
-(`results/benchmarks/v<version>.json` &rarr; `data/benchmarks.json`), never hand-copied. We publish both where Sleek
+The primary release tables below (`{{< fact "v_version" >}}` footprint, local RTX 5070 Ti, and committed B200/B300 records) are rendered automatically from Sleek's versioned release benchmark artefact
+(`results/benchmarks/v<version>.json` &rarr; `data/benchmarks.json`), while the RTX 5090 snapshot and multi-GPU deep-dive tables summarise committed release and study receipts. We publish both where Sleek
 beats or matches hand-tuned libraries and where it currently lags, alongside the exact commands to reproduce every row
 on your own workstation or a bare Modal B200/B300 container.
 
 {{< benchmark-tables >}}
 
-{{< benchmark-next-h2 "Deep-dive Blackwell studies & multi-GPU highlights" >}}
+{{< benchmark-next-h2 "RTX 5090 (575 W) Reference Snapshot" >}}
 
-Alongside the auto-generated `{{< fact "v_version" >}}` release tables above, our published Blackwell engineering studies (with full reproducible scripts in [`sleek-experiments`](https://github.com/ologan/sleek-experiments)) verify the following data-centre and multi-GPU workloads across **RTX 5070 Ti** (`sm_120a`), **NVIDIA B200** (`sm_100f`), **NVIDIA B300** (`sm_100f`), and **`2× NVIDIA B200`** NVLink 5 with `0 B` stack spills and zero PyTorch imported:
+Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `96 MiB` L2, `CUDA 13.4`, `sleek {{< fact "version" >}}`, Python `3.14.11`, zero PyTorch loaded; cold subprocess startup `14.2 ms` `import sleek`, `47.7 ms` `sleek.cuda`, `65.1 ms` `sleek_ptx`, `108.9 ms` `sleek.Tensor` + NumPy). Every row comes directly from the committed release snapshots `results/benchmarks/v{{< fact "version" >}}_rtx5090.json` and `results/benchmarks/v{{< fact "version" >}}_embeddings_rtx5090.json`.
+
+### Core kernels, parameterised graphs &amp; inference (`v{{< fact "version" >}}_rtx5090.json`) {#rtx5090-core-kernels}
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Workload</th>
+      <th>Shape / Config</th>
+      <th class="num">Median<br><span class="th-unit">(µs / ms)</span></th>
+      <th class="num">Throughput / Speedup</th>
+      <th>Audit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="nowrap"><code>bf16_gemm</code></td>
+      <td class="nowrap"><code>2048×2048×2048</code><br><span class="cmp-note"><code>4096×4096×4096</code></span></td>
+      <td class="num"><strong>96.99 µs</strong><br><span class="cmp-note">654.08 µs</span></td>
+      <td class="num cell-good-2"><strong>177.1 TF/s</strong><br><span class="cmp-note">210.1 TF/s</span></td>
+      <td class="cell-good-1">BF16 · zero PyTorch</td>
+    </tr>
+    <tr>
+      <td><code>sleek.attention</code><br><span class="cmp-note">Prefix-LM(256)+Softcap(30)</span></td>
+      <td class="nowrap"><code>B=2, Hq=8, Hkv=2, T=2048, D=64</code><br><span class="cmp-note"><code>D=128</code></span></td>
+      <td class="num"><strong>87.41 µs</strong><br><span class="cmp-note">156.93 µs</span></td>
+      <td class="num cell-good-2"><strong>105.2 eff. TF/s</strong><br><span class="cmp-note">114.2 eff. TF/s</span></td>
+      <td class="cell-good-1"><code>0 B</code> spill · <code>REG=192</code><br><span class="cmp-note"><code>0 B</code> spill · <code>REG=198</code></span></td>
+    </tr>
+    <tr>
+      <td>Static-slab Autograd<br><span class="cmp-note">fwd+bwd+AdamW · <code>CUDAGraph</code></span></td>
+      <td class="nowrap"><code>rms_norm</code> / <code>add_rms_norm</code> / <code>layer_norm</code> <code>[1024, 2048]</code><br><span class="cmp-note"><code>cross_entropy</code> saved-LSE <code>[256, 4096]</code></span></td>
+      <td class="num"><strong>50.74</strong> / <strong>55.74</strong> / <strong>63.06 µs</strong><br><span class="cmp-note">55.09 µs</span></td>
+      <td class="num cell-good-1">18,436.0 / 22,532.0 / 18,440.0 KiB<br><span class="cmp-note">6,145.2 KiB (0 allocs)</span></td>
+      <td class="cell-good-1"><code>CUDAGraph</code> · BF16</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>sleek.ops.mamba2_ssd_chunk_scan</code></td>
+      <td class="nowrap"><code>B=2, T=1024, H=32, P=64, N=64, C=64</code></td>
+      <td class="num"><strong>36.13 µs</strong></td>
+      <td class="num cell-good-2"><strong>56.68 M tok/s</strong></td>
+      <td class="cell-good-1">BF16 fwd · CuTe AOT</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>sleek.ops.splitk_bf16_gemm</code></td>
+      <td class="nowrap"><code>M=8, N=1024, K=16384, split_k=16</code><br><span class="cmp-note">deterministic / <code>tma_reduce</code></span></td>
+      <td class="num"><strong>9.32 µs</strong><br><span class="cmp-note">9.42 µs</span></td>
+      <td class="num cell-good-3"><strong>3,630.1 GB/s</strong><br><span class="cmp-note">3,591.6 GB/s</span></td>
+      <td class="cell-good-1">det / 2-D TMA reduce</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>sleek.ops.fp8_blockwise_gemm</code></td>
+      <td class="nowrap"><code>2048×2048×2048</code><br><span class="cmp-note"><code>1×128 × 128×128</code> E4M3</span></td>
+      <td class="num"><strong>54.43 µs</strong></td>
+      <td class="num cell-good-2"><strong>315.6 TF/s</strong></td>
+      <td class="cell-good-1">FP8 E4M3 · CuTe AOT</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>sleek.ops.splitk_fp8_blockwise_gemm</code></td>
+      <td class="nowrap"><code>M=8, N=1024, K=16384, split_k=16</code></td>
+      <td class="num"><strong>6.55 µs</strong></td>
+      <td class="num cell-good-3"><strong>2,583.9 GB/s</strong></td>
+      <td class="cell-good-1">deterministic · E4M3</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>sleek.ops.mla_paged_decode</code></td>
+      <td class="nowrap"><code>B=8, H=32, L=1024, D_lat=512, D_rope=64</code></td>
+      <td class="num"><strong>56.14 µs</strong></td>
+      <td class="num cell-good-1"><strong>168.1 GB/s</strong></td>
+      <td class="cell-good-1">BF16 absorbed</td>
+    </tr>
+    <tr>
+      <td class="nowrap"><code>sleek.quant.w4a16_linear</code></td>
+      <td class="nowrap"><code>B=4, K=4096, N=4096</code><br><span class="cmp-note">NVFP4 <code>gs=64</code> decode</span></td>
+      <td class="num"><strong>8.12 µs</strong></td>
+      <td class="num cell-good-2"><strong>1,097.6 GB/s</strong></td>
+      <td class="cell-good-1">W4A16 NVFP4</td>
+    </tr>
+    <tr>
+      <td><code>ParameterizedGraph</code> SwiGLU<br><span class="cmp-note">rotating-pool BF16 TMA · 9 patches · L2 flush</span></td>
+      <td class="nowrap"><code>M=512, K=1024, F=2048</code></td>
+      <td class="num">288.4 → <strong>129.6 µs</strong></td>
+      <td class="num cell-good-3"><strong>2.23×</strong></td>
+      <td class="cell-good-1">0-bit diff</td>
+    </tr>
+    <tr>
+      <td><strong><code>SmolLM2-135M</code></strong><br><span class="cmp-note"><code>llama</code> · <code>256.6 MiB</code> · <code>213</code> kernels/tok</span></td>
+      <td class="nowrap">prefill 512<br><span class="cmp-note">decode 128 (<code>CUDAGraph</code>)</span></td>
+      <td class="num"><strong>4.96 ms</strong><br><span class="cmp-note">0.737 ms/tok</span></td>
+      <td class="num cell-good-2"><strong>103,226 tok/s</strong><br><span class="cmp-note">1,357.2 tok/s</span></td>
+      <td class="cell-good-1">zero PyTorch</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+### Zero-PyTorch embeddings &amp; reranking (`v{{< fact "version" >}}_embeddings_rtx5090.json`) {#rtx5090-embeddings}
+
+Measured on the same stock `575 W` RTX 5090 (`CUDA 13.4`, `sm_120a`, `SLEEK_DSL_BLOCK=torch`, `0` PyTorch loaded; CUDA-graph replay GPU timing plus end-to-end `score_pairs()` wall-clock timing for the reranker). See [Embeddings &amp; Reranking](/docs/guides/embeddings-and-reranking/) for full sweeps and CPU VRAM planning:
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th class="num">Weights<br><span class="th-unit">(MiB)</span></th>
+      <th><code>B=1</code> Latency<br><span class="th-unit">GPU replay</span></th>
+      <th>Batched Throughput<br><span class="th-unit">GPU replay (+ E2E rerank)</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>BAAI/bge-small-en-v1.5</code><br><span class="cmp-note"><code>bert</code> · <code>cls</code> · <code>H=384</code></span></td>
+      <td class="num nowrap"><strong>63.4 MiB</strong><br><span class="cmp-note">331.0 MiB w/ WS</span></td>
+      <td class="nowrap"><strong>0.842 ms</strong> · <code>L=128</code><br><span class="cmp-note">1,188 docs/s · 152.0k tok/s</span></td>
+      <td class="cell-good-2 nowrap"><strong>2,669 docs/s</strong> · <code>B=64, L=128</code><br><span class="cmp-note">23.98 ms · 341.6k tok/s</span></td>
+    </tr>
+    <tr>
+      <td><code>Qwen/Qwen3-Embedding-0.6B</code><br><span class="cmp-note"><code>qwen3</code> · <code>last_token</code> · <code>0 B</code> KV/logits</span></td>
+      <td class="num nowrap"><strong>1,136.4 MiB</strong><br><span class="cmp-note">1.11 GiB (1,759.1 MiB w/ WS)</span></td>
+      <td class="nowrap"><strong>1.626 ms</strong> · <code>L=128</code><br><span class="cmp-note">615 docs/s · 78.7k tok/s</span></td>
+      <td class="cell-good-2 nowrap"><strong>1,466 docs/s</strong> · <code>B=32, L=128, dim=256</code><br><span class="cmp-note">21.83 ms · 187.6k tok/s</span></td>
+    </tr>
+    <tr>
+      <td><code>Qwen/Qwen3-Reranker-0.6B</code><br><span class="cmp-note"><code>qwen3</code> · <code>4 KiB</code> 2-row head · <code>0 B</code> KV</span></td>
+      <td class="num nowrap"><strong>1,136.4 MiB</strong><br><span class="cmp-note">1.11 GiB (1,759.3 MiB w/ WS)</span></td>
+      <td class="nowrap"><strong>1.96 ms</strong> · <code>T=160</code><br><span class="cmp-note">510 pairs/s GPU · 381 E2E</span></td>
+      <td class="cell-good-2 nowrap"><strong>1,158 pairs/s</strong> GPU · <code>B=64, T=160</code><br><span class="cmp-note">55.29 ms GPU · 1,083 pairs/s E2E</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+{{< benchmark-next-h2 "Deep-dive Blackwell studies & multi-GPU highlights" 1 >}}
+
+Alongside the auto-generated `{{< fact "v_version" >}}` release tables above, our published Blackwell engineering studies (with full reproducible scripts in [`sleek-experiments`](https://github.com/ologan/sleek-experiments)) verify the following data-centre and multi-GPU workloads across **RTX 5070 Ti** (`sm_120a`), **RTX 5090** (`sm_120a`), **RTX PRO 6000 WS** (`sm_120a`), **NVIDIA B200** (`sm_100f`), **NVIDIA B300** (`sm_100f`), and **`2× NVIDIA B200`** NVLink 5 with `0 B` stack spills and zero PyTorch imported:
 
 <div class="table-wrap">
 <table class="data-table">
@@ -64,9 +200,15 @@ Alongside the auto-generated `{{< fact "v_version" >}}` release tables above, ou
     </tr>
     <tr>
       <td><strong>DeepSeek-V3/R1 Block (<code>sleek-experiments</code>)</strong></td>
-      <td class="cell-good-2">1 27-node <code>CUDAGraph</code> &middot; <strong>21.33&times; / 85.33&times;</strong> KV compression &middot; MLA <strong>1.78&times;</strong> &amp; FA4 <strong>2.19&times;</strong> B300</td>
+      <td class="cell-good-2">1 27-node <code>CUDAGraph</code> · <strong>21.33× / 85.33×</strong> KV compression · MLA <strong>1.78×</strong> &amp; FA4 <strong>2.19×</strong> B300</td>
       <td class="cell-good-1">3/3 decode 3-way exact</td>
       <td><a href="/blog/deepseek-v3-block-zero-pytorch-blackwell/">DeepSeek-V3/R1 Block</a></td>
+    </tr>
+    <tr>
+      <td><strong>NVIDIA Dory 2.0 4B Serving (<code>{{< fact "v_version" >}}</code>)</strong></td>
+      <td class="cell-good-3"><strong>251.9 tok/s</strong> <code>k=3</code> on RTX 5090 (575 W) · <strong>17×–25×</strong> graphed TTFT (<code>k=2</code>) · <strong>25.3×–26.6×</strong> batched decode · <strong>1,664</strong> sessions / <strong>24,448 tok/s</strong> on 96 GiB PRO 6000 WS (600 W)</td>
+      <td class="cell-good-1">RTX 5070 Ti / 5090 / PRO 6000 · 0-bit eager == graph</td>
+      <td><a href="/blog/dory2-4b-serving-rtx-pro-6000-sleek/">Dory 2.0 4B Serving</a></td>
     </tr>
   </tbody>
 </table>
@@ -98,7 +240,7 @@ sleek bench attn_prefill_tc_gqa_b128_d128 --backend modal:B300 --max-usd 0.25
   `sleek-ptx` synchronisation lint before execution, and validated against an independent numerical oracle before
   timing.
 - **Prior Snowflake FastKernels evaluation (`v0.1.3` / `v0.2.3`):** In our standalone L1/L2 FastKernels benchmark
-  (not re-run in the `v0.3.0` snapshot), Sleek's single-pass `cta_rows` row-reduction emitter beat `torch.compile`
+  (not re-run in the `v{{< fact "version" >}}` snapshot), Sleek's single-pass `cta_rows` row-reduction emitter beat `torch.compile`
   across all `C = 4096` norms and softmaxes (`rms_norm_native` `1.52×`, `layer_norm` `1.53×`, `softmax` `1.53×`,
   `log_softmax` `1.52×`, overall {{< fact "fastkernels_total" >}}-task geomean **`{{< fact "fastkernels_geomean_eager" >}}×` vs. eager / `{{< fact "fastkernels_geomean_compile" >}}×` vs.
   `torch.compile`**, `0 B` spills). The lone task where Sleek trailed was `dense_attention_causal` (`0.82×` vs. eager /
@@ -106,18 +248,18 @@ sleek bench attn_prefill_tc_gqa_b128_d128 --backend modal:B300 --max-usd 0.25
   FlashAttention on `sm_120a`; on custom `sleek.attention` (Prefix-LM + logit softcapping), Sleek runs `1.20×–1.43×`
   faster than `torch.compile(flex_attention)` on the same card. In that harness, Sleek kernels ran via pre-prepared
   launch handles on a 4-slot shifting pool and compared `(B, H, S, D)` bodies against `(B, S, H, D)` inputs.
-- **Head-to-head `sleek.torch` fwd+bwd notes (`v0.3.0` table above):** On `sm_120a`, `sleek.torch.cross_entropy` runs
-  **`2.78×`** faster than PyTorch eager (`15.63` vs. `43.51 µs`), `sleek.torch.add_rms_norm` runs **`1.22×`** faster
-  (`36.49` vs. `44.67 µs`), `sleek.torch.swiglu` runs **`1.21×`** faster (`72.23` vs. `87.65 µs`),
-  `sleek.torch.mamba2_ssd_chunk_scan` runs **`7.71×`** faster (`471.37` vs. `3,635.64 µs`), and blockwise FP8
-  decode/dense GEMMs run **`42.94×`** / **`3.03×`** faster. Zero-copy Triangle Attention fwd+bwd (`B=64, H=4, T=256,
-  D=64`) reaches **`0.89×`** (`772.06` vs. `690.58 µs`) while cutting peak VRAM by **`-12.0%`** (`511.5` vs.
-  `581.1 MiB`), reaches **`0.98×`** (`1,339.23` vs. `1,312.01 µs`, **`-30.8%`** VRAM `563.1` vs. `814.2 MiB`) at
+- **Head-to-head `sleek.torch` fwd+bwd notes (`v{{< fact "version" >}}` table above):** On `sm_120a`, `sleek.torch.cross_entropy` runs
+  **`2.86×`** faster than PyTorch eager (`15.34` vs. `43.85 µs`), `sleek.torch.add_rms_norm` runs **`1.22×`** faster
+  (`36.48` vs. `44.60 µs`), `sleek.torch.swiglu` runs **`1.23×`** faster (`71.32` vs. `87.45 µs`),
+  `sleek.torch.mamba2_ssd_chunk_scan` runs **`7.73×`** faster (`469.20` vs. `3,626.60 µs`), and blockwise FP8
+  decode/dense GEMMs run **`40.56×`** / **`3.03×`** faster. Zero-copy Triangle Attention fwd+bwd (`B=64, H=4, T=256,
+  D=64`) reaches **`0.94×`** (`737.45` vs. `689.93 µs`) while cutting peak VRAM by **`-12.0%`** (`511.5` vs.
+  `581.1 MiB`), reaches **`0.98×`** (`1,344.75` vs. `1,318.30 µs`, **`-30.8%`** VRAM `563.1` vs. `814.2 MiB`) at
   `T=512` fwd, and completes the 16 GB OOM-boundary probe (`B=512, T=2048`) in `2,589.0 MiB` where PyTorch OOMs
   (scaling to `1.58×–1.85×` faster and `128–1,024 MiB` saved in our
   [Triangle Attention study](/blog/triangle-attention-on-sleek/)). Where Sleek trails on `sm_120a` — dense causal GQA
-  backward (`0.72×`, `425.7` vs. `307.49 µs` vs. PyTorch's non-deterministic cuDNN Flash backward), chunked
-  `Linear + Cross-Entropy` (`0.69×`, `-15.1%` peak VRAM `528.0` vs. `622.0 MiB`), and `B=8` absorbed MLA decode
+  backward (`0.71×`, `426.05` vs. `304.19 µs` vs. PyTorch's non-deterministic cuDNN Flash backward), chunked
+  `Linear + Cross-Entropy` (`0.68×`, `-15.1%` peak VRAM `528.0` vs. `622.0 MiB`), and `B=8` absorbed MLA decode
   (`0.42×` on RTX 5070 Ti vs. `1.78×` on B300) — Sleek's open bit-deterministic kernels keep `0 B` spills, `0`-copy
   DLPack, and `torch.compile(fullgraph=True)` compatibility.
 - **Data-centre B200/B300 rows:** Imported from Sleek's committed Modal verification ledger; every row includes the

@@ -103,10 +103,14 @@ kept = alg.select(x_i32, pred=lambda v: (v > 0) & (v < 100), workspace=ws)
 
 ---
 
-## 4. Safetensors I/O, Paged-KV Serving & Multi-GPU (`sleek.io`, `sleek.models`, `sleek.dist`)
+## 4. Safetensors I/O, Embeddings, Rerankers, Paged-KV Serving & Multi-GPU (`sleek.io`, `sleek.models`, `sleek.dist`)
 
 - **Strict Safetensors I/O (`sleek.io`):** Zero-pickle flat tensor file loading/saving (`pread`/`mmap`/staged H2D via Rust).
-- **Serving (`sleek.models.serve`, `sleek.models.tp`):** `ContinuousBatchEngine` (chunked paged prefill, copy-on-write prefix sharing, W4A16 `nvfp4`/`nf4` decode, single-`CUDAGraph` batched paged decode, `GpuSampler`), `SleekServingServer` (`sleek serve <model>` pure-stdlib OpenAI SSE HTTP server), dual-die `GreenContext` isolation, and Megatron-LM tensor parallelism (`TPGroup`).
+- **Embeddings, rerankers & encoders (`sleek.models`):**
+  - `TextEmbeddingModel`: supports causal decoder backbones and bidirectional encoders (`bert`, `roberta`, `xlm-roberta`, with `roberta`/`xlm-roberta` applying `pad_token_id + 1` position offsets and capping `max_sequence_length = max_position_embeddings - position_id_offset`), Matryoshka `dim` truncation before FP32 L2 normalization, zero `KVCache`, and zero full `[T, vocab_size]` `lm_head` allocation.
+  - `CrossEncoderReranker`: causal yes/no cross-encoder backed by `TextEmbeddingModel` using only a 2-row `[no_token_id, yes_token_id]` `lm_head` slice (`BF16[2, H]`), with zero `KVCache` and zero full `lm_head`.
+  - Optional `ologan-sleek[tokenizer]` extra (`tokenizers>=0.20,<2`) transparently supports both `tokenizers 0.x` and `1.0+` (`CompiledTokenizer`, compiling raw uncompiled `tokenizers>=1.0` objects once at model init).
+- **Serving (`sleek.models.serve`, `sleek.models.tp`):** `ContinuousBatchEngine` (chunked paged prefill, copy-on-write prefix sharing, W4A16 `nvfp4`/`nf4` decode, single-`CUDAGraph` batched paged decode, `GpuSampler`), `SleekServingServer` (`sleek serve <model>` pure-stdlib OpenAI SSE HTTP server, including OpenAI-compatible `POST /v1/embeddings` with `input`, `dimensions`, and `encoding_format: "float" | "base64"` little-endian `float32` — co-served with `engine` or embeddings-only with `engine=None`, running all embedding calls on the dedicated `sleek-gpu-scheduler` thread), dual-die `GreenContext` isolation, and Megatron-LM tensor parallelism (`TPGroup`).
 - **Multi-GPU (`sleek.dist`, `ag.Trainer` DDP):** `ProcessGroup` (`dlopen(libnccl)`, `CUDAGraph`-capturable), `MulticastArena` / `MulticastRank` (CUDA VMM NVSwitch `multimem` AllReduce), and `ag.Trainer(..., dist_group=...)` (`StaticDDPBucket` captured inside the single training `CUDAGraph`). See [references/api-catalog.md](https://ologan.com/skills/sleek-autograd-runtime/references/api-catalog.md) for all entry points.
 
 ---

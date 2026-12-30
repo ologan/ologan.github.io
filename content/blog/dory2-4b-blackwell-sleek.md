@@ -8,6 +8,10 @@ description: "NVIDIA Dory 2.0 4B thinks silently in loops (AIME25 74.8 → 94.6 
 ogImage: "/images/dory2-4b-blackwell-elr-og.jpg"
 displayTags: ["sleek", "blackwell", "dory2", "nvfp4", "elr", "rtx5090", "rtx5070ti"]
 ---
+<div class="callout">
+<p><strong>Follow-up (Sleek <code>v0.3.1</code>):</strong> Dory 2.0 now lives in its own BSD-3 repository (<a href="https://github.com/ologan/dory2-4b" class="nowrap">ologan/dory2-4b</a>) with 17×–25× faster segment-graphed prefill, continuous batching, and 96 GiB RTX PRO 6000 Blackwell benchmarks — <a href="/blog/dory2-4b-serving-rtx-pro-6000-sleek/">read the v0.3.1 follow-up →</a></p>
+</div>
+
 <div class="bench-panel bench-panel-wide" aria-label="Apples-to-apples Blackwell RTX 5090 Decode comparison at matched k=3 B=1 between live-measured Sleek v0.2.3 NVFP4 and SuperBolt Labs llama.cpp PR 32766">
   <div class="diagram-card" role="img" aria-label="Horizontal bar chart comparing matched native k=3, B=1 decode throughput on Blackwell RTX 5090: live-measured Sleek v0.2.3 NVFP4 at 250.5 tok/s (3.99 ms/tok, 1.72 to 2.19x) versus SuperBolt Labs published llama.cpp PR 32766 bars ranging from SB-IQ4_XS at 145.7 tok/s down to SB-Q8_0 at 114.4 tok/s">
     <svg viewBox="0 0 920 330" fill="none" xmlns="http://www.w3.org/2000/svg" class="diagram-svg">

@@ -66,7 +66,7 @@
           "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-kernels/references/specialized-modules.md"
         }
       ],
-      "bytes": 7878
+      "bytes": 9422
     },
     {
       "name": "sleek-autograd-runtime",
@@ -89,7 +89,7 @@
           "github_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-autograd-runtime/references/api-catalog.md"
         }
       ],
-      "bytes": 9142
+      "bytes": 10347
     },
     {
       "name": "sleek-perf-profiling",

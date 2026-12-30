@@ -1,9 +1,98 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.3.0",
-  "release_count": 10,
+  "latest_version": "0.3.1",
+  "release_count": 11,
   "releases": [
+    {
+      "version": "0.3.1",
+      "tag": "v0.3.1",
+      "has_github_release": true,
+      "date": "2026-12-29",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added <code>TextEmbeddingModel</code>, <code>EmbeddingWorkspace</code>, <code>CrossEncoderReranker</code>, and <code>BidirectionalEncoder</code> (<code>bert</code>, <code>roberta</code>, <code>xlm-roberta</code> with HF <code>pad_token_id + 1</code> position offsets and <code>max_sequence_length</code>), Matryoshka <code>dim</code> truncation prior to FP32 L2 normalization, zero KV cache, zero full <code>lm_head</code>, and 6 <code>models_embedding</code> CuTe AOT kernels (<code>0 B</code> spills)."
+                }
+              ],
+              "html": "<strong>Zero-PyTorch Native Text Embeddings &amp; Reranking (<code>sleek.models</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>POST /v1/embeddings</code> on <code>SleekServingServer</code> supporting string, list, and token-ID <code>input</code>, <code>dimensions</code>, <code>encoding_format: &quot;float&quot; | &quot;base64&quot;</code>, <code>max_embedding_batch</code>, a dedicated GPU scheduler thread, and both embeddings-only and co-served modes."
+                }
+              ],
+              "html": "<strong>OpenAI-Compatible Embeddings Endpoint (<code>sleek.models.serve</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added zero-copy <code>causal_conv1d(..., conv_state_in=...)</code> and race-free <code>T &lt; K - 1</code> <code>causal_conv1d_extract_state</code> (150 AOT variants, <code>0 B</code> spills)."
+                },
+                {
+                  "html": "Added batched 4D <code>pos_dev</code> <code>sleek.models.attention.prefill</code> (<code>sleek_attn_gqa_prefill_v2</code>, <code>0 B</code> spills) and <code>GDPWorkspace.slice_for</code>."
+                }
+              ],
+              "html": "<strong>Stateful <code>causal_conv1d</code>, Batched GQA Prefill &amp; <code>GDPWorkspace</code> (<code>sleek.ssm</code>, <code>sleek.models</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added dual <code>tokenizers 0.x</code> &amp; <code>1.0+</code> (<code>CompiledTokenizer</code>) support, <code>SimpleJsonTokenizer</code> support for <code>WordPiece</code>, <code>SentencePiece</code>, <code>TemplateProcessing</code>, and <code>RobertaProcessing</code>, and the optional <code>ologan-sleek[tokenizer]</code> extra (<code>tokenizers&gt;=0.20,&lt;2</code>, also included in <code>ologan-sleek[all]</code>)."
+                }
+              ],
+              "html": "<strong>Tokenizer Compatibility &amp; Optional Extra (<code>sleek.models.serve.tokenizer</code>, <code>ologan-sleek[tokenizer]</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Updated <code>sleek.lint</code> to report <code>tool_version</code> dynamically from <code>sleek.__version__</code> / <code>report[&quot;version&quot;]</code>, removing hardcoded <code>&quot;0.3.0&quot;</code> defaults."
+                }
+              ],
+              "html": "<strong>Dynamic <code>sleek.lint</code> Version Tracking (<code>sleek.lint</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added explicit <code>expected_param_types</code> C-ABI guards across all 11 CuTe AOT launchers in <code>sleek.ssm._conv1d</code>."
+                }
+              ],
+              "html": "<strong>C-ABI Guards in <code>causal_conv1d</code> Launchers (<code>sleek.ssm._conv1d</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>cp.async.bulk.wait_group(0, read=False)</code> drain before <code>griddepcontrol.launch_dependents</code> in <code>sm10x</code> dense and grouped GEMM emitters (<code>SLK-PDL-003</code> clean on <code>sm_100f</code>)."
+                }
+              ],
+              "html": "<strong>SM10x PDL Drain Ordering (<code>sleek.dsl</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Updated bundled <code>.agents/skills/</code> and public adversarial catalogs covering <code>cuEventQuery</code> in global capture and odd-offset <code>u8[1:].view(...)</code> pointer alignment."
+                }
+              ],
+              "html": "<strong>Skills &amp; Public Adversarial Catalogs (<code>.agents/skills/</code>):</strong>"
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 8
+    },
     {
       "version": "0.3.0",
       "tag": "v0.3.0",

@@ -23,7 +23,7 @@ sleek serve HuggingFaceTB/SmolLM2-135M --weights-dtype nvfp4 --host 127.0.0.1 --
 sleek serve HuggingFaceTB/SmolLM2-135M --dual-die --api-key "$MY_SECRET"
 ```
 
-Endpoints exposed out of the box: `GET /health`, `GET /v1/models`, `GET /metrics` (Prometheus or `?format=json`), `POST /v1/completions`, and `POST /v1/chat/completions` (UTF-8 and non-leaking stop-sequence SSE streaming).
+Endpoints exposed out of the box: `GET /health`, `GET /v1/models`, `GET /metrics` (Prometheus or `?format=json`), `POST /v1/completions`, `POST /v1/chat/completions` (UTF-8 and non-leaking stop-sequence SSE streaming), and `POST /v1/embeddings` (when an `embedding_model` is configured).
 
 From Python, configure and embed the engine directly via `sleek.models.serve`:
 
@@ -39,8 +39,25 @@ server, info = create_server_from_pretrained(
 ```
 
 <div class="callout">
-  <p><strong>Last-token prefill &amp; native embeddings / reranking (<code>dev</code> / upcoming <code>v0.3.1</code>):</strong> When calling <code>CausalLM.prefill(..., last_token_only=True)</code> with <code>InferenceWorkspace.allocate(..., last_token_only=True)</code>, Sleek allocates only <code>BF16[1, vocab_size]</code> logits (saving <strong>2.31 GiB</strong> at <code>8192 × 151,669</code>). For dedicated zero-<code>KVCache</code> text embeddings (<code>TextEmbeddingModel</code>), cross-encoder reranking (<code>CrossEncoderReranker</code>), and bidirectional <code>bert</code> encoders, see <a href="/docs/guides/embeddings-and-reranking/">Embeddings, Reranking &amp; Encoders</a>.</p>
+  <p><strong>Last-token prefill &amp; native embeddings / reranking:</strong> When calling <code>CausalLM.prefill(..., last_token_only=True)</code> with <code>InferenceWorkspace.allocate(..., last_token_only=True)</code>, Sleek allocates only <code>BF16[1, vocab_size]</code> logits (saving <strong>2.31 GiB</strong> at <code>8192 × 151,669</code>). For dedicated zero-<code>KVCache</code> text embeddings (<code>TextEmbeddingModel</code>), cross-encoder reranking (<code>CrossEncoderReranker</code>), and bidirectional <code>bert</code>, <code>roberta</code>, and <code>xlm-roberta</code> encoders, see <a href="/docs/guides/embeddings-and-reranking/">Embeddings, Reranking &amp; Encoders</a>.</p>
 </div>
+
+### OpenAI-compatible embeddings (`POST /v1/embeddings`) {#openai-compatible-embeddings}
+
+Serve embeddings standalone (embeddings-only, `engine=None`) via `SleekServingServer.from_embedding_model(...)` or co-served alongside a continuous-batching `engine` by passing `embedding_model=` (and optional `embedding_model_id=`) to `SleekServingServer(...)`:
+
+```python
+from sleek.models import TextEmbeddingModel
+from sleek.models.serve import ServerConfig, SleekServingServer
+
+emb = TextEmbeddingModel.from_pretrained("BAAI/bge-small-en-v1.5", device="cuda")
+cfg = ServerConfig(host="127.0.0.1", port=8000, model_id="bge-small", max_embedding_batch=2048)
+server = SleekServingServer.from_embedding_model(emb, config=cfg)
+```
+
+- **Request fields:** `input` accepts a non-empty string, a list of strings, a single list of integer token IDs, or a list of token-ID lists (mixed types are rejected with HTTP `400`). Optional Matryoshka `dimensions` (positive integer `<= hidden_size`; maps to `dim=` on `TextEmbeddingModel.encode(...)`) and `encoding_format` (`"float"` default, or `"base64"` little-endian IEEE 754 `float32`).
+- **Batch limit:** Bounded by `ServerConfig.max_embedding_batch` (default `2048`).
+- **Thread safety:** Embedding requests are serialised onto the dedicated `sleek-gpu-scheduler` thread alongside continuous batching, avoiding concurrent CUDA context/stream access from HTTP worker threads.
 
 ## 2. NVLink 5 `multimem` &amp; dynamic NCCL (`sleek.dist`)
 

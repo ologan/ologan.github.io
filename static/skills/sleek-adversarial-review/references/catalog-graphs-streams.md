@@ -18,6 +18,10 @@ Load this catalog alongside `sleek-adversarial-review/SKILL.md` when auditing CU
 4. **PDL & L2 persistence capture laws:**
    - **Mixed-graph PDL race:** NEVER call `CUDAGraph.upgrade_pdl_edges()` on graphs containing kernels without `griddepcontrol.wait` (CuTe GEMMs, FA4, DSL elementwise) — on 148-SM B200 this causes read-before-write races (`loss=nan`). Use `upgrade_pdl_edges()` only on homogeneous pure-PTX graphs where 100% of consumers pass `sleek-ptx` `pdl_lint` (`entry_wait_ok=True`).
    - **L2 persistence binding:** Call `sleek.cuda.set_persisting_l2_cache_size(...)` **before** capture and enter `sleek.cuda.l2_persist_window(...)` **during capture** (`during_capture` binding). Wrapping only `graph.replay()` is a proven no-op on captured graph nodes.
+5. **`cuEventQuery` / `Event.query()` inside global CUDA Graph capture (`cudaStreamCaptureModeGlobal`):**
+   - **Failure signature:** Calling `cuEventQuery` (`Event.query()`) or `cuStreamWaitEvent` on an external event during global stream capture raises `CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED` (`900`) / capture-isolation failure — **even when the event is unrelated to the capturing stream**.
+   - **Fix:** Check `sleek.cuda.is_capturing()` before any host event polling or cross-stream `wait_event`. Track the workspace's prior stream handle explicitly; during capture, fail closed with `CaptureError` if prior async work ran on a different stream instead of calling `Event.query()` or `stream.wait_event(ext_event)`.
+   - **Verification check:** Capture under default `capture_error_mode="global"` while a live external `Event` exists on another stream: confirm zero `Event.query()` / `cuEventQuery` calls execute inside capture, same-stream warmup captures cleanly, and un-synchronized cross-stream reuse raises `CaptureError`.
 
 ---
 

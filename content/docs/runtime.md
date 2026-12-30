@@ -34,7 +34,7 @@ The native Rust module loads `libcuda.so.1` dynamically at run time (no CUDA too
 > [Static-Slab Autograd](/docs/guides/autograd/),
 > [Parameterised CUDA 13.5 Graphs](/docs/guides/parameterized-graphs/),
 > [Serving &amp; Multi-GPU](/docs/guides/serving-and-dist/) (`sleek serve`, `sleek.dist`),
-> [Embeddings, Reranking &amp; Encoders](/docs/guides/embeddings-and-reranking/) (`TextEmbeddingModel`, `CrossEncoderReranker`, `BidirectionalEncoder`; `dev` / upcoming `v0.3.1`), and
+> [Embeddings, Reranking &amp; Encoders](/docs/guides/embeddings-and-reranking/) (`TextEmbeddingModel`, `CrossEncoderReranker`, `BidirectionalEncoder`), and
 > [Forensics &amp; Benchmarking](/docs/guides/forensics-and-bench/) (`sleek.bench`, `check`, `probe`, `bisect`).
 
 ## Tensors
@@ -234,7 +234,7 @@ VRAM, recording exact peak bytes, active `graph_region`, and lifetimes in a `Pla
 `.summary()`, `.explain()`). Pick a nominal Blackwell preset via
 `mem.preset("b200" | "b300" | "rtx6000pro" | "rtx5090" | "rtx5070ti")` on a laptop CPU, or `mem.device_record()` on a
 GPU host. For explicit `Arena` or `Workspace` objects (including model workspaces such as `EmbeddingWorkspace` and
-`EncoderWorkspace` on `dev` / upcoming `v0.3.1` &mdash; see [Embeddings, Reranking &amp; Encoders](/docs/guides/embeddings-and-reranking/#static-cpu-vram-planning)),
+`EncoderWorkspace` &mdash; see [Embeddings, Reranking &amp; Encoders](/docs/guides/embeddings-and-reranking/#static-cpu-vram-planning)),
 call `mem.plan(arena, device="b200")` to build a `MemoryPlan` that you can render via `mp.show(format="text"|"svg")` or
 save with `mp.save_json("plan.json")` for `sleek mem show plan.json`:
 

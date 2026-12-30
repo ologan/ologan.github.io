@@ -64,6 +64,9 @@ pip install ologan-sleek
 # Add Modal SDK for penny-scale remote B200 / B300 .so runs
 pip install "ologan-sleek[remote]"
 
+# Optional Rust Hugging Face tokenizers (tokenizers>=0.20,<2; works with both 0.x and 1.0+ CompiledTokenizer)
+pip install "ologan-sleek[tokenizer]"
+
 # Or install the standalone stdlib static PTX verifier & MCP server on any OS
 pip install sleek-ptx
 ```

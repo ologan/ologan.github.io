@@ -104,6 +104,12 @@ sleek run train.py --gpu B200 --max-usd 0.50 --dry-run
 - `sleek tune` compiles candidate schedules in parallel on CPU, prunes spills and duplicate PTX for `$0.00`, and packs every survivor into **one** Modal container with interleaved `A/B/C/C/B/A` CUDA-graph timing and 95% CIs.
 - `VerdictCache` skips redundant remote launches when `.so`, PTX, inputs, and oracle are unchanged (`--fresh` to override). Check cumulative spend anytime with `sleek spend`.
 
+### Key Sequence, Prefill & Workspace Primitives (`v0.3.1`)
+
+- **Chunked-prefill `causal_conv1d` state continuity (`sleek.ssm`, also via `sleek.ops.ssm`):** `causal_conv1d(..., conv_state_in=..., conv_state_out=...)` carries history zero-copy in-place across chunks (exact same-buffer aliasing allowed when shape and dtype match; not supported with `doc_id`). `causal_conv1d_extract_state(..., conv_state_in=...)` performs race-free `T < K - 1` left-shift + append (and `T == 0` copy) even when `conv_state` aliases `conv_state_in`.
+- **Batched 4D causal GQA prefill (`sleek.models.attention.prefill`):** Supports 4D `B >= 1` `"bhsd"`/`"bshd"` KV caches with 3D/4D `q` (`[B, T, H_q*D]` / `[B, T, H_q, D]`) and device-resident `pos_dev` (`pos_dev[1]` lockstep or per-sequence `pos_dev[B]`, with `q_offset=0` and `window=0`) for 100% `CUDAGraph`-capturable continuous-batch chunked prefill.
+- **Zero-copy `GDPWorkspace.slice_for`, batched Top-K & bounded gather:** `GDPWorkspace.slice_for(batch_size, seq_len)` returns a zero-allocation `CUDAGraph`-safe view whenever `batch_size * nchunks_need <= self.batch_size * self.nchunks`. `sleek.algorithms.batched_topk` provides segmented top-k (values, paired values, or `int32`/`int64` indices), and `sleek.algorithms.gather_rows_bounded(..., out=...)` / `scatter_rows_bounded(dst, src, indices, ...)` run zero-host-sync ragged row gathers/scatters over `Bounded(data, count)` indices (pre-allocate `out=` for `gather_rows_bounded` when capturing; `scatter_rows_bounded` writes into `dst` in-place).
+
 ---
 
 ## Further Reading

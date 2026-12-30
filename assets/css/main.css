@@ -1019,6 +1019,16 @@ pre .t-warn { color: var(--color-syn-warn); }
   max-width: min(calc(var(--max-width-container) - 3rem), calc(100vw - 3rem));
 }
 
+.prose > .bench-panel-wide:has(> .diagram-card) {
+  width: 100%;
+  max-width: 100%;
+}
+
+.bench-panel > .diagram-card {
+  padding: 0.55rem;
+  margin: 0 0 0.75rem;
+}
+
 .bench-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

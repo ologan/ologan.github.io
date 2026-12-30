@@ -1,7 +1,7 @@
 ---
 title: "Embeddings, Reranking & Encoders"
 navTitle: "Embeddings & Reranking"
-description: "Zero-PyTorch Blackwell text embeddings (TextEmbeddingModel), cross-encoder reranking (CrossEncoderReranker), bidirectional BERT encoders, last-token-only prefill, and exact CPU VRAM planning."
+description: "Zero-PyTorch Blackwell text embeddings (TextEmbeddingModel), cross-encoder reranking (CrossEncoderReranker), bidirectional BERT/RoBERTa/XLM-RoBERTa encoders, last-token-only prefill, and exact CPU VRAM planning."
 url: "/docs/guides/embeddings-and-reranking/"
 group: "systems"
 weight: 31
@@ -9,15 +9,12 @@ weight: 31
 
 <div class="zone-row">{{< zone "cpu" "CPU VRAM planning ($0.00)" >}} {{< zone "gpu" "Local RTX 50 (sm_120a)" >}} {{< zone "remote" "B200 / B300 (sm_100f / sm_103f)" >}}</div>
 
-Run dense text embeddings, yes/no cross-encoder reranking, and ultra-compact bidirectional `bert` encoders directly on
+Run dense text embeddings, yes/no cross-encoder reranking, and ultra-compact bidirectional `bert`, `roberta`, and
+`xlm-roberta` encoders directly on
 NVIDIA Blackwell GPUs with **zero PyTorch**, **zero `transformers`**, **zero `KVCache`**, and **zero full-vocabulary
 logits allocation**. Both causal backbones and bidirectional encoders share one high-level entry point
 (**`TextEmbeddingModel`**) alongside **`CrossEncoderReranker`**, pre-allocated static workspaces, and exact offline
 CPU VRAM planning.
-
-<div class="callout">
-  <p><strong>Availability:</strong> Native embeddings, cross-encoder reranking, and bidirectional encoders landed on <code>dev</code> after the current PyPI release (<code>v{{< fact "version" >}}</code>). They ship in the next release (<code>v0.3.1</code>) and are available now when installing from source.</p>
-</div>
 
 ## 1. Verified Blackwell footprints &amp; latencies
 
@@ -59,7 +56,107 @@ kernels compile with **`0 B` stack spills** (`27–42` registers, `sleek-ptx` `0
 </table>
 </div>
 
-## 2. Unified `TextEmbeddingModel` (Causal &amp; Bidirectional `bert`)
+### Measured `{{< fact "v_version" >}}` throughput on RTX 5090 (`575 W`) {#rtx5090-throughput}
+
+Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `96 MiB` L2, `CUDA 13.4`, `sleek {{< fact "version" >}}`,
+`SLEEK_DSL_BLOCK=torch`, `0` PyTorch loaded; `results/benchmarks/v{{< fact "version" >}}_embeddings_rtx5090.json`). GPU latencies use
+`cuda_graph_replay` with CUDA events; `Qwen3-Reranker-0.6B` also reports end-to-end `score_pairs()` wall-clock
+throughput (tokenisation, ChatML templating, and H2D/D2H). Short-query `B=1` end-to-end wall latency is **`0.353 ms`**
+for `bge-small-en-v1.5` and **`1.186 ms`** for `Qwen3-Embedding-0.6B`:
+
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Checkpoint &amp; Weights</th>
+      <th class="num">Batch · Len<br><span class="th-unit">(dim)</span></th>
+      <th class="num">GPU Replay<br><span class="th-unit">(ms median)</span></th>
+      <th class="num">Throughput<br><span class="th-unit">(docs or pairs/s)</span></th>
+      <th class="num">E2E / Token Rate<br><span class="th-unit">(wall or tok/s)</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>BAAI/bge-small-en-v1.5</code><br><span class="cmp-note">63.4 MiB weights · 330.99 MiB alloc (32,768 tok WS)</span></td>
+      <td class="num nowrap"><code>B=1 · L=128</code><br><span class="cmp-note"><code>B=8 / B=32 / B=64</code></span></td>
+      <td class="num nowrap"><strong>0.842</strong><br><span class="cmp-note">3.25 / 12.01 / 23.98</span></td>
+      <td class="num cell-good-2 nowrap"><strong>1,188</strong><br><span class="cmp-note">2,464 / 2,664 / <strong>2,669</strong> docs/s</span></td>
+      <td class="num nowrap">152.0k tok/s<br><span class="cmp-note">315.4k / 340.9k / <strong>341.6k</strong></span></td>
+    </tr>
+    <tr>
+      <td><code>Qwen/Qwen3-Embedding-0.6B</code><br><span class="cmp-note">1,136.4 MiB (1.11 GiB) · 1,759.11 MiB alloc · 0 B KV</span></td>
+      <td class="num nowrap"><code>B=1 · L=128</code><br><span class="cmp-note"><code>B=8 / B=32 (dim=256)</code></span></td>
+      <td class="num nowrap"><strong>1.626</strong><br><span class="cmp-note">6.70 / 21.83</span></td>
+      <td class="num cell-good-2 nowrap"><strong>615</strong><br><span class="cmp-note">1,195 / <strong>1,466</strong> docs/s</span></td>
+      <td class="num nowrap">78.7k tok/s<br><span class="cmp-note">152.9k / <strong>187.6k</strong></span></td>
+    </tr>
+    <tr>
+      <td><code>Qwen/Qwen3-Reranker-0.6B</code><br><span class="cmp-note">1,136.4 MiB (1.11 GiB) · 1,759.30 MiB alloc · 4 KiB head</span></td>
+      <td class="num nowrap"><code>B=1 · T=160</code><br><span class="cmp-note"><code>B=16 / B=64</code></span></td>
+      <td class="num nowrap"><strong>1.96</strong><br><span class="cmp-note">13.80 / 55.29</span></td>
+      <td class="num cell-good-2 nowrap"><strong>510</strong><br><span class="cmp-note"><strong>1,160</strong> / <strong>1,158</strong> pairs/s</span></td>
+      <td class="num nowrap">2.63 ms · <strong>381</strong> E2E<br><span class="cmp-note">19.78 ms (809) / 59.12 ms (<strong>1,083</strong>)</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<details>
+<summary>Full RTX 5090 (575 W) sweep: <code>L=512</code>, <code>dim=1024</code> &amp; sanity checks</summary>
+<div class="table-wrap">
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Checkpoint</th>
+      <th class="num">Config</th>
+      <th class="num">GPU Replay<br><span class="th-unit">(ms)</span></th>
+      <th class="num">Docs / s</th>
+      <th class="num">Tok / s</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>bge-small-en-v1.5</code></td>
+      <td class="num nowrap"><code>B=1 / 8 / 32 / 64 · L=512</code></td>
+      <td class="num nowrap">4.02 / 25.15 / 98.63 / 209.19</td>
+      <td class="num nowrap">248.7 / 318.1 / 324.5 / 305.9</td>
+      <td class="num nowrap">127.3k / 162.9k / 166.1k / 156.6k</td>
+    </tr>
+    <tr>
+      <td><code>Qwen3-Embedding-0.6B</code></td>
+      <td class="num nowrap"><code>B=1 / 8 / 32 · L=128 · dim=1024</code></td>
+      <td class="num nowrap">1.626 / 6.70 / 22.01</td>
+      <td class="num nowrap">615.2 / 1,194.1 / 1,453.8</td>
+      <td class="num nowrap">78.7k / 152.8k / 186.1k</td>
+    </tr>
+    <tr>
+      <td><code>Qwen3-Embedding-0.6B</code></td>
+      <td class="num nowrap"><code>B=1 / 8 / 32 · L=512 · dim=1024</code></td>
+      <td class="num nowrap">3.99 / 23.49 / 93.65</td>
+      <td class="num nowrap">250.5 / 340.5 / 341.7</td>
+      <td class="num nowrap">128.3k / 174.3k / 174.9k</td>
+    </tr>
+    <tr>
+      <td><code>Qwen3-Embedding-0.6B</code></td>
+      <td class="num nowrap"><code>B=1 / 8 / 32 · L=512 · dim=256</code></td>
+      <td class="num nowrap">3.97 / 23.32 / 94.15</td>
+      <td class="num nowrap">251.9 / 343.0 / 339.9</td>
+      <td class="num nowrap">129.0k / 175.6k / 174.0k</td>
+    </tr>
+    <tr>
+      <td><code>Qwen3-Reranker-0.6B</code></td>
+      <td class="num nowrap"><code>B=1 / 16 / 64 · T=160</code> (token rate)</td>
+      <td class="num nowrap">1.96 / 13.80 / 55.29</td>
+      <td class="num nowrap">510.3 / 1,159.5 / 1,157.6 pairs/s</td>
+      <td class="num nowrap">81.6k / 185.5k / 185.2k</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="cmp-note">Sanity checks on RTX 5090: <code>bge-small-en-v1.5</code> <code>b1_graph_vs_varlen_min_cos = 1.0</code>; <code>Qwen3-Embedding-0.6B</code> <code>0.999848</code> (<code>mrl_256 = 1.0</code>); <code>Qwen3-Reranker-0.6B</code> <code>rel_prob = 0.9971</code> vs. <code>irrel_prob = 0.0</code>. All outputs finite; embedding outputs have unit L2 norm (<code>1.0</code>).</p>
+</details>
+
+## 2. Unified `TextEmbeddingModel` (Causal &amp; Bidirectional Encoders)
 
 <div class="zone-row">{{< zone "gpu" "Local GPU · Zero PyTorch" >}}</div>
 
@@ -68,18 +165,18 @@ automatically:
 
 - **Automatic backbone &amp; prefix detection:** Dispatches causal decoder backbones (`qwen3`, `qwen2`, `llama`,
   `mistral`, `smollm3`, `llama4_text`) onto a 9-op fused causal loop with `include_lm_head=False`, and bidirectional
-  encoders (`bert`) onto `BidirectionalEncoder`. Auto-detects `"model."`, `"bert."`, or bare `""` safetensors weight
-  prefixes and selects default pooling (`"last_token"`, `"mean"`, or `"cls"`) from `1_Pooling/config.json`.
+  encoders (`bert`, `roberta`, `xlm-roberta`) onto `BidirectionalEncoder`. Auto-detects `"model."`, `"bert."`,
+  `"roberta."`, or bare `""` safetensors weight prefixes and selects default pooling (`"last_token"`, `"mean"`, or
+  `"cls"`) from `1_Pooling/config.json`.
 - **Two zero-waste execution paths:** Online `B=1` queries replay through bucketed uploaded `CUDAGraph`s
   (`graph_buckets=(8, 16, 32, 64, 128, 256)`, `0 B` extra VRAM); `B>1` corpus batches pack into variable-length
   FlashAttention (with zero pad leakage) automatically.
 - **Zero-copy GPU retrieval handoff:** Pass `return_device=True` and `dtype="bfloat16"` (or `"float32"`), plus an
-  optional caller-owned `out=`, to feed embeddings straight into `linear_bf16` and `sleek.algorithms.batched_topk`
+  optional caller-owned `out=`, to feed embeddings straight into `linear_bf16` and `sleek.ops.algorithms.batched_topk`
   without a host round-trip.
 
 ```python
 import sleek
-import sleek.algorithms
 from sleek import ops
 from sleek.models import TextEmbeddingModel
 from sleek.models.layers import linear_bf16
@@ -115,16 +212,19 @@ docs_gpu = emb.encode(
 
 # 3. Zero-copy GPU cosine Top-K retrieval (zero host round-trip)
 scores = ops.cast(linear_bf16(q_gpu, docs_gpu), sleek.float32)  # [1, N] FP32
-top_vals, top_idx = sleek.algorithms.batched_topk(scores, k=1, indices=True)
+top_vals, top_idx = ops.algorithms.batched_topk(scores, k=1, indices=True)
 ```
 
 - **Uniform 2-D shapes &amp; Matryoshka ordering:** Single strings always return `[1, D]` (and empty `[]` returns
   `(0, D)`) so downstream 2-D GEMM and `batched_topk` need no shape branching. When `dim=` is set, `[:dim]` slicing
-  runs **before** FP32 L2 normalisation (`eps=1e-12`).
+  runs **before** FP32 L2 normalisation (`eps=1e-12`). Note that the Python API uses `dim=`, whereas the OpenAI-compatible
+  HTTP JSON endpoint [`POST /v1/embeddings`](/docs/guides/serving-and-dist/#openai-compatible-embeddings) uses
+  `dimensions`.
 - **Instructions, EOS &amp; `[SEP]` preservation:** Causal backbones format `instruction=` as
   `Instruct: {instruction}\nQuery:{text}` and preserve/append `eos_token_id` under `pooling="last_token"` on
   raw-string truncation (so EOS is never clipped); pre-tokenised `Sequence[Sequence[int]]` inputs are never mutated
-  unless `add_eos=True`. Bidirectional `bert` models prepend `instruction` and preserve trailing `[SEP]` on truncation.
+  unless `add_eos=True`. Bidirectional encoders (`bert`, `roberta`, `xlm-roberta`) prepend `instruction` and preserve
+  trailing `[SEP]` / `</s>` on truncation.
 - **Buffer lifetime &amp; `out=`:** `return_device=True` with `out=None` allocates a fresh contiguous GPU tensor so
   repeated `encode()` calls never overwrite prior outputs. Passing caller-owned `out=` writes in place after
   verifying zero overlap with every workspace buffer and model weight arena.
@@ -245,9 +345,11 @@ print(f"Combined peak VRAM: {plan.peak_bytes / (1024 ** 2):.2f} MiB")  # 1296.45
   block, warm up the exact single-chunk call eagerly first (`use_graph=False`), pass `return_device=True` and an
   explicit `out=` buffer, and keep all calls on the capture stream; otherwise Sleek fails closed with
   `sleek.CaptureError` (and emits zero `cuEventQuery` calls during capture).
-- **Zero-dependency tokeniser fallback:** Sleek prefers Hugging Face's Rust `tokenizers` package when installed and
-  falls back automatically to pure-stdlib `SimpleJsonTokenizer` (BPE, WordPiece, `TemplateProcessing`, and pair
-  encoding, verified to `0` token-ID differences against Rust `tokenizers` across `Qwen3-Embedding-0.6B`,
+- **Optional Rust `tokenizers` &amp; zero-dependency fallback:** Install `pip install "ologan-sleek[tokenizer]"`
+  (`tokenizers>=0.20,<2`) for Hugging Face's Rust `tokenizers` backend, supported transparently across both `0.x` and
+  `1.0+` (`CompiledTokenizer`, including tuple pair encoding). When absent, Sleek falls back automatically to
+  pure-stdlib `SimpleJsonTokenizer` (BPE, WordPiece, `TemplateProcessing`, `BertProcessing`, and `RobertaProcessing`
+  with pair encoding, verified to `0` token-ID differences against Rust `tokenizers` across `Qwen3-Embedding-0.6B`,
   `Qwen3-Reranker-0.6B`, and `BAAI/bge-small-en-v1.5`).
 
 <details>
@@ -256,12 +358,15 @@ print(f"Combined peak VRAM: {plan.peak_bytes / (1024 ** 2):.2f} MiB")  # 1296.45
 - **Causal backbones (`TransformerConfig`):** `qwen3` (learned QK RMSNorm &amp; explicit `head_dim`), `qwen2` (QKV
   biases), `llama`, `mistral` (sliding window), `smollm3` (NoPE layers), and `llama4_text` (interleaved RoPE &amp;
   parameter-free QK L2 norm).
-- **Bidirectional encoders (`EncoderConfig` &amp; `BidirectionalEncoder`):** Supports `bert` encoders with absolute
-  position embeddings, token-type embeddings, post-norm `LayerNorm` (including legacy `.gamma`/`.beta` checkpoint keys),
-  and `GELU` FFNs. `EncoderWeights` packs `query`/`key`/`value` weights and biases into contiguous `qkv_proj [3*H, H]`
-  and `qkv_bias [3*H]` inside a single `BF16` `Arena` (casting `F32` safetensors checkpoints cleanly on load and
-  ignoring `position_ids` / `pooler.*` / `cls.*`). Call `BidirectionalEncoder(cfg, weights, workspace)` directly if you
-  want lower-level `encode_token_ids(...)` control without `TextEmbeddingModel`.
+- **Bidirectional encoders (`EncoderConfig` &amp; `BidirectionalEncoder`):** Supports `bert`, `roberta`, and
+  `xlm-roberta` encoders with absolute position embeddings (automatically applying Hugging Face's `pad_token_id + 1`
+  `position_id_offset` for `roberta` and `xlm-roberta`, and `0` for `bert`, exposing the usable capacity via
+  `EncoderConfig.max_sequence_length`), token-type embeddings, post-norm `LayerNorm` (including legacy
+  `.gamma`/`.beta` checkpoint keys), and `GELU` FFNs. `EncoderWeights` auto-detects `"bert."`, `"roberta."`, or bare
+  `""` prefixes and packs `query`/`key`/`value` weights and biases into contiguous `qkv_proj [3*H, H]` and
+  `qkv_bias [3*H]` inside a single `BF16` `Arena` (casting `F32` safetensors checkpoints cleanly on load and ignoring
+  `position_ids` / `pooler.*` / `cls.*` / `lm_head.*`). Call `BidirectionalEncoder(cfg, weights, workspace)` directly
+  if you want lower-level `encode_token_ids(...)` control without `TextEmbeddingModel`.
 - **Zero-spill kernel suite:** 10 Blackwell CuTe DSL and declarative `@kernel` primitives &mdash;
   `qkv_qknorm_rope_varlen`, `swiglu_packed`, `pool_slice_l2norm` (`float32` and `bfloat16`), `varlen_gqa_attn`,
   `encoder_embed_layernorm`, plus residual/bias `LayerNorm` and `GELU` kernels &mdash; all verified at `0 B` spills
