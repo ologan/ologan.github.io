@@ -38,6 +38,10 @@ server, info = create_server_from_pretrained(
 )
 ```
 
+<div class="callout">
+  <p><strong>Last-token prefill &amp; native embeddings / reranking (<code>dev</code> / upcoming <code>v0.3.1</code>):</strong> When calling <code>CausalLM.prefill(..., last_token_only=True)</code> with <code>InferenceWorkspace.allocate(..., last_token_only=True)</code>, Sleek allocates only <code>BF16[1, vocab_size]</code> logits (saving <strong>2.31 GiB</strong> at <code>8192 × 151,669</code>). For dedicated zero-<code>KVCache</code> text embeddings (<code>TextEmbeddingModel</code>), cross-encoder reranking (<code>CrossEncoderReranker</code>), and bidirectional <code>bert</code> encoders, see <a href="/docs/guides/embeddings-and-reranking/">Embeddings, Reranking &amp; Encoders</a>.</p>
+</div>
+
 ## 2. NVLink 5 `multimem` &amp; dynamic NCCL (`sleek.dist`)
 
 `sleek.dist` inspects node topology without static `libcuda` or `libnccl` linkage (`ProcessGroup` loads `libnccl.so.2` via `dlopen` with `RTLD_LOCAL`) and provides both NCCL collectives and hardware NVSwitch `multimem` reductions that replay inside `CUDAGraph`:

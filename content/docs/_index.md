@@ -62,12 +62,14 @@ description: "Progressive guides and reference for Sleek: install in 60 seconds,
     </div>
     <h3>Train, serve &amp; run on B200 / B300</h3>
     <p>
-      Run static-slab single-graph autograd, parameterised CUDA 13.5 graphs, pure-stdlib OpenAI SSE serving, NVLink 5
-      multi-GPU collectives, and budget-capped remote runs on Modal, Vast.ai, or Verda.
+      Run static-slab single-graph autograd, parameterised CUDA 13.5 graphs, pure-stdlib OpenAI SSE serving, native
+      embeddings &amp; reranking (<code>dev</code> / <code>v0.3.1</code>), NVLink 5 multi-GPU collectives, and
+      budget-capped remote runs on Modal, Vast.ai, or Verda.
     </p>
     <div class="path-card-links">
       <a href="/docs/guides/autograd/">Static Autograd &rarr;</a>
       <a href="/docs/guides/serving-and-dist/">Serving &amp; Dist</a>
+      <a href="/docs/guides/embeddings-and-reranking/">Embeddings &amp; Reranking</a>
       <a href="/docs/guides/remote-modal/">Remote B200</a>
     </div>
   </article>
