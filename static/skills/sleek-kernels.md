@@ -74,7 +74,7 @@ sleek-ptx check kernel.cubin --max-stack 0 --strict --sarif
 sleek verify-port --ref ref.ptx --port port.ptx --live --shape 1024 --dtype bfloat16 --record-out port_record.json
 ```
 
-*(See `sleek-ptx` for all 26 `SLK-*` rules, TorchInductor cache scanning, and `sleek-ptx mcp` stdio setup.)*
+*(See `sleek-ptx` for all 27 `SLK-*` rules, TorchInductor cache scanning, and `sleek-ptx mcp` stdio setup.)*
 
 ### 3. Verify & Benchmark Locally (`$0.00`)
 

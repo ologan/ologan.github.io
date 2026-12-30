@@ -27,8 +27,8 @@
       "name": "sleek-ptx",
       "title": "PTX Verifier, CI Gate & MCP",
       "badge": "Any OS · CPU Only",
-      "summary": "Standalone 87 KB stdlib static verifier for .ptx, .cubin, .so, and TorchInductor/Helion caches: 26 SLK-* rules, SARIF 2.1.0 CI, cross-card verify-port, and sleek-ptx mcp server setup.",
-      "description": "Audit NVIDIA Blackwell and CUDA PTX, cubin, fatbin, `.so`, or TorchInductor / Helion caches with `sleek-ptx` (82 KB pure-Python stdlib static verifier, zero GPU required): 26-rule `SLK-*` sync/TMA/tcgen05/PDL/spill checks, OASIS SARIF 2.1.0 CI gating, register-erased PTX fingerprinting, cross-card `sleek verify-port`, and the `sleek-ptx mcp` stdio server.",
+      "summary": "Standalone 94 KB stdlib static verifier for .ptx, .cubin, .so, and TorchInductor/Helion caches: 27 SLK-* rules, SARIF 2.1.0 CI, cross-card verify-port, and sleek-ptx mcp server setup.",
+      "description": "Audit NVIDIA Blackwell and CUDA PTX, cubin, fatbin, `.so`, or TorchInductor / Helion caches with `sleek-ptx` (94 KB pure-Python stdlib static verifier, zero GPU required): 27-rule `SLK-*` sync/TMA/tcgen05/PDL/spill checks, OASIS SARIF 2.1.0 CI gating, register-erased PTX fingerprinting, cross-card `sleek verify-port`, and the `sleek-ptx mcp` stdio server.",
       "raw_url": "https://ologan.com/skills/sleek-ptx.md",
       "short_url": "https://ologan.com/skills/sleek-ptx.md",
       "github_raw_url": "https://raw.githubusercontent.com/ologan/sleek/main/.agents/skills/sleek-ptx/SKILL.md",
@@ -37,7 +37,7 @@
         "SKILL.md"
       ],
       "companions": [],
-      "bytes": 5787
+      "bytes": 5844
     },
     {
       "name": "sleek-kernels",

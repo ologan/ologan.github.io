@@ -1,7 +1,7 @@
 ---
 title: "PTX checks & unified linting (sleek-ptx / sleek lint)"
 navTitle: "PTX & Unified Lint"
-description: "Static synchronisation lint (26 SLK-* rules), OASIS SARIF 2.1.0 CI gating, stdio MCP server, register-erased PTX fingerprinting, SASS inspection, and unified Layer-2 sleek lint."
+description: "Static synchronisation lint (27 SLK-* rules), OASIS SARIF 2.1.0 CI gating, stdio MCP server, register-erased PTX fingerprinting, SASS inspection, and unified Layer-2 sleek lint (68 rules)."
 group: "verify"
 weight: 32
 ---
@@ -77,25 +77,27 @@ only in B (0 lines):
 | Command | What it prints |
 |---|---|
 | `sleek-ptx lint FILE.ptx ...` | Per function: refilled barriers, empty barriers, releases, fenced releases, fenced and warp-synchronised releases; structured `SLK-*` rule IDs and `fix:` hints; per file a verdict (`PASS`, `FAIL`, or `VACUOUS`). Supports `--json`, `--sarif` (OASIS SARIF 2.1.0), `--strict` (promotes `advice` to `error`), `--rules`, `--anti-hack`, and `--pdl-entry-wait`. |
-| `sleek-ptx check FILE ...` | Unified single-command CI gate for `.ptx`, `.cubin`, `.o`, `.so`, `.fatbin`, or `--inductor-cache DIR` (TorchInductor / Helion caches): runs all 26 `SLK-*` rules (fence, `mbarrier`, `tcgen05`, named barriers, ISA, PDL, optional `--anti-hack`), SASS `STACK <= --max-stack` spill budgets, and optional `--baseline LOCK.json` / `--write-baseline LOCK.json` fingerprint drift checks (`--sarif`, `--json`, `--strict`). |
-| `sleek-ptx rules` | Lists all 26 static `SLK-*` rules with severities, categories, hardware contracts, and fixes (`--json` supported). See the full [Blackwell PTX Rule Book](/docs/ptx-rules/) with failing/fixed PTX examples and GitHub Actions SARIF YAML. |
+| `sleek-ptx check FILE ...` | Unified single-command CI gate for `.ptx`, `.cubin`, `.o`, `.so`, `.fatbin`, or `--inductor-cache DIR` (TorchInductor / Helion caches): runs all 27 `SLK-*` rules (fence, `mbarrier`, `tcgen05`, named and loop back-edge barriers, ISA, PDL, optional `--anti-hack`), SASS `STACK <= --max-stack` spill budgets, and optional `--baseline LOCK.json` / `--write-baseline LOCK.json` fingerprint drift checks (`--sarif`, `--json`, `--strict`). |
+| `sleek-ptx rules` | Lists all 27 static `SLK-*` rules with severities, categories, hardware contracts, and fixes (`--json` supported). See the full [Blackwell PTX Rule Book](/docs/ptx-rules/) with failing/fixed PTX examples and GitHub Actions SARIF YAML. |
 | `sleek-ptx mcp` | Launches the pure-stdlib JSON-RPC 2.0 stdio Model Context Protocol (MCP) server for coding agents (`ptx_check`, `ptx_rules`, `ptx_sass_stats`, `ptx_fingerprint_diff`, `verify_port_static`). |
 | `sleek-ptx fingerprint FILE.ptx ...` | Per function: instruction count, the `raw`, `norm`, and `bag` hashes, the instruction classes, and the mbarrier operations. `--json` prints everything. |
 | `sleek-ptx diff A B` | The instructions only in A and only in B, registers erased. A and B may be files or folders of PTX files. |
 | `sleek-ptx sass FILE ...` | Registers, stack, and SASS instruction counts of the device code in an object (`.o`, `.so`, `.cubin`). Needs `cuobjdump` and `nvdisasm` (`--no-sass`: only `cuobjdump`; `--symbols`: include parsed ELF symbol table). |
 | `sleek-ptx symbols FILE ...` | Human-readable CUDA ELF symbol table (name, section, binding, type, size) via `cuobjdump --dump-elf-symbols` (`--json` supported). |
 
-For auditing two compiled kernels (or one portable binary across cards such as RTX 5070 Ti, B200, and B300) against deterministic edge-case probes (signed zeros, subnormals, wide range, NaN/Inf), use `sleek verify-port --ref A --port B` to emit a NaN-safe byte-exact SHA-256 and Schema-3 port equivalence report. For pull-request gating in GitHub Actions, see the reusable composite action (`.github/actions/sleek-ptx-check`) and 26-rule corpus audit (`F1 = 1.0000`, `53/53` unique clean PTX bodies, `46/46` fault cases, `0` false positives) in the [Blackwell PTX Rule Book](/docs/ptx-rules/).
+For auditing two compiled kernels (or one portable binary across cards such as RTX 5070 Ti, B200, and B300) against deterministic edge-case probes (signed zeros, subnormals, wide range, NaN/Inf), use `sleek verify-port --ref A --port B` to emit a NaN-safe byte-exact SHA-256 and Schema-3 port equivalence report. For pull-request gating in GitHub Actions, see the reusable composite action (`.github/actions/sleek-ptx-check`) and 27-rule corpus audit (`F1 = 1.0000`, `55/55` unique clean PTX bodies, `56` true negatives, `48/48` fault cases, `0` false positives) in the [Blackwell PTX Rule Book](/docs/ptx-rules/).
 
 ## Unified Layer-2 static linter (`sleek lint` &amp; `sleek.lint`)
 
 When `ologan-sleek` is installed, **`sleek lint`** (and the Python API `sleek.lint.check` / `check_source`) extends all
-26 `sleek-ptx` rules across Python, `@kernel` DSL, PTX/CUBIN, and AOT manifests in a single zero-PyTorch command:
+27 `sleek-ptx` rules (**68 unified rules** total) across Python, `@kernel` DSL, PTX/CUBIN, and AOT manifests in a single zero-PyTorch command:
 
-- **Additional rule families:** `SLK-PTX-001..004` (DSL-first raw-PTX/fragment hygiene), `SLK-PY-001..034` (CUDA Graph
-  capture hazards, stream/interop checks, and `SLK-PY-020` private-import enforcement in the default `user` profile),
-  `SLK-AOT-001..003` (AOT manifest &amp; offline cache invariants), and config-driven `SLK-INT-001..010` (configured
-  under `[tool.sleek.lint]` in `pyproject.toml`, ignoring `[tool.ruff]` suppressions).
+- **Additional rule families (`27 + 1 + 4 + 22 + 3 + 9 + 2 = 68`):** `SLK-BASELINE-DRIFT` (fingerprint lockfile
+  drift), `SLK-PTX-001..004` (DSL-first raw-PTX/fragment hygiene), `SLK-PY-*` (`22` rules: CUDA Graph capture hazards,
+  stream/interop checks, and `SLK-PY-020` private-import enforcement in the default `user` profile), `SLK-AOT-001..003`
+  (AOT manifest &amp; offline cache invariants), config-driven `SLK-INT-*` (`9` rules configured under
+  `[tool.sleek.lint]` in `pyproject.toml`, ignoring `[tool.ruff]` suppressions), and `SLK-LINT-001..002` (suppression
+  and config meta-checks).
 - **Workflow ergonomics:** safe deterministic `--fix` autofixes, inline `# sleek: ignore[RULE] -- reason` suppressions,
   `--diff [REF]` PR scoping, `text`/`concise`/`json`/`sarif`/`github` reporters, stat-indexed disk caching, opt-in
   `@kernel(..., lint="warn"|"error")` / `SLEEK_LINT=1`, `.pre-commit-hooks.yaml`, and the reusable

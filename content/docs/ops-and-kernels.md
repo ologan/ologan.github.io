@@ -84,14 +84,14 @@ c_sk = ops.splitk.streamk_bf16_gemm(a, b)
 
 Access every sub-family as a lazy attribute on `sleek.ops` (`from sleek import ops`, then `ops.splitk.streamk_bf16_gemm(...)`, `ops.ssm.causal_conv1d(...)`, or `ops.algorithms.radix_sort(...)`) rather than via submodule `import sleek.ops.<family>`.
 
-| Domain | Canonical access (`from sleek import ops`) | Highlights |
+| Domain | Canonical access | Highlights |
 |---|---|---|
 | **Explicit basic device ops** | `sleek.ops.{cast,copy_strided,gather_rows}` | CuTe DSL AOT device casts (`float32`/`bfloat16`/`float16`), 2-D strided copies, and `CUDAGraph`-safe row gathers. |
-| **Split-K &amp; Stream-K GEMMs** | `sleek.ops.{splitk_bf16_gemm,splitk_fp8_blockwise_gemm,choose_split_k,SplitKWorkspace}`, `sleek.ops.splitk.{splitk_f16_gemm,streamk_bf16_gemm,streamk_f16_gemm}` | Deterministic ascending reduction or single-kernel 2-D TMA reduce-store (`2.42×–6.46×` on decode shapes up to `3,297 GB/s` on B300); Stream-K balances irregular waves (`0 B` spills, refuses `deterministic=True`). |
+| **Split-K &amp; Stream-K GEMMs** | `sleek.ops.{splitk_bf16_gemm,splitk_fp8_blockwise_gemm,choose_split_k,SplitKWorkspace}`, `sleek.ops.splitk.{splitk_f16_gemm,streamk_bf16_gemm,streamk_f16_gemm}`, `sleek.splitk.splitk_reduce_scaled` | Deterministic ascending reduction or single-kernel 2-D TMA reduce-store (`2.42×–6.46×` on decode shapes up to `3,297 GB/s` on B300); Stream-K balances irregular waves (`0 B` spills, refuses `deterministic=True`); `splitk_reduce_scaled` auto-dispatches scalar or per-row `s_a`. |
 | **DeepSeek FP8 blockwise &amp; MoE** | `sleek.ops.{quantize_fp8_1x128,quantize_fp8_128x128,fp8_blockwise_gemm,fp8_blockwise_grouped_gemm}` | Auto-dispatched 2-CTA `tcgen05` `1×128 × 128×128` dense (`1,491 TF/s` B300) and ragged MoE (`1,388 TF/s` B300); DSL MoE supports opt-in `grouped_gemm.online_tma_desc` (`SLK-FENCE-006` verified) and `grouped_gemm.tile_schedule="clc"` (uncapped Peled-POR). |
-| **NVFP4 &amp; MXFP8 block-scaled** | `sleek.dsl.{BlockScaled,NVFP4,NVFP4_SM103,MXFP8_E4M3,MXFP4}`, `sleek.quant.{nvfp4_modelopt_linear,pack_w4_groupwise,w4a16_linear}` | Native Blackwell Ultra `sm_103a` `K = 96` (`NVFP4_SM103`), OCP `MXFP8`/`MXFP4`, ModelOpt NVFP4, and W4A16 weight-only decode (`3.76×` smaller weights). |
-| **State-space &amp; conv1d (`ssm`)** | `sleek.ops.{mamba2_ssd_chunk_scan,mamba2_ssd_chunk_scan_bwd,mamba2_ssd_step,gated_deltanet_chunk_scan,gated_deltaproduct_chunk_scan,GDPWorkspace}`, `sleek.ops.ssm.{causal_conv1d,causal_conv1d_extract_state}` | Trainable &amp; servable Mamba-2 SSD (`15.27 M tok/s` prefill, `4,980 GB/s` decode, 27/27 3-way bit-exact grads), Gated DeltaNet, Gated DeltaProduct (`GDPWorkspace.slice_for`), and stateful causal depthwise conv1d (`K ∈ {2,3,4}`). |
-| **MLA, Paged KV &amp; TMA reduce** | `sleek.ops.{MLACache,mla_paged_decode,PagedKVCache,tma_reduce_add_rows,encode_tma_2d_f32}` | Absorbed paged MLA (`3,332 GB/s` B300, `21×–85×` KV compression), copy-on-write SHA-256 `PagedKVCache`, and 1-D/2-D hardware TMA reduce-store. |
+| **NVFP4, MXFP8 &amp; column protection** | `sleek.dsl.{BlockScaled,NVFP4,NVFP4_RNE,NVFP4_SM103,QuantPolicy,MXFP8_E4M3,MXFP4}`, `sleek.quant.{quantize_blockscaled,multi_linear_gemm,nvfp4_modelopt_linear,audit_quant_columns,compute_smooth_scales,extract_sparse_col_residual,add_sparse_col_residual,pack_w4_groupwise,w4a16_linear}` | Single-pass per-row NVFP4 quantisation (`NVFP4_RNE`, or `NVFP4`/`NVFP4_SM103` with `QuantPolicy(scale_rule="nv_rne")`), native `sm_103a` `K = 96`, batched mixed-format `multi_linear_gemm`, sparse-column residual protection (`0 B` spills, PDL, `relu2`), and W4A16 weight-only decode (`3.76×` smaller weights). |
+| **State-space &amp; conv1d (`ssm`)** | `sleek.ops.{mamba2_ssd_chunk_scan,mamba2_ssd_chunk_scan_bwd,mamba2_ssd_step,gated_deltanet_chunk_scan,gated_deltaproduct_chunk_scan,GDPWorkspace}`, `sleek.ops.ssm.{causal_conv1d,causal_conv1d_extract_state}`, `sleek.ssm.{pack_state_int8,unpack_state_int8}` | Trainable &amp; servable Mamba-2 SSD (`15.27 M tok/s` prefill, `4,980 GB/s` decode, 27/27 3-way bit-exact grads), Gated DeltaNet, Gated DeltaProduct (`GDPWorkspace.slice_for`, `state_slot_ids`, `doc_state`, `state_dtype`), stateful causal depthwise conv1d (`doc_id` / `doc_slot_ids` / `state_slot_ids`), and symmetric INT8 state compression. |
+| **MLA, Paged KV &amp; TMA reduce** | `sleek.ops.{MLACache,mla_paged_decode,PagedKVCache,paged_kv_decode,paged_kv_prefill,write_and_decode_paged_kv,gather_paged_kv,resolve_paged_kv_splits,paged_kv_decode_scratch_shapes,rope_and_write_paged_kv,tma_reduce_add_rows,encode_tma_2d_f32}` | Absorbed paged MLA (`3,332 GB/s` B300, `21×–85×` KV compression), FP8/INT8/asymmetric `PagedKVCache`, Split-KV decode, fused write+decode, host-RAM offload (`sleek.paged_kv`), and 1-D/2-D hardware TMA reduce-store. |
 | **Device-wide algorithms** | `sleek.ops.algorithms` (`reduce`, `scan`, `select`, `partition`, `unique`, `histogram`, `radix_sort`, `batched_topk`, `segmented_radix_sort`, `gated_ema_scan`) | CPU-planned (`op.plan()`), caller-owned `Workspace`, `<= 1.10×` CUB above 64k elements, zero hidden host syncs. |
 
 </details>
@@ -100,8 +100,62 @@ Access every sub-family as a lazy attribute on `sleek.ops` (`from sleek import o
 
 For chunked hybrid and transformer prefill without re-allocating state or breaking `CUDAGraph` capture:
 
-- **Stateful causal conv1d:** `sleek.ops.ssm.causal_conv1d(..., conv_state_in=..., conv_state_out=...)` accepts zero-copy input/output state buffers (`[B, K - 1, D]`, or `[K - 1, D]` when `B=1`; disallowed with `doc_id`). Pair with `sleek.ops.ssm.causal_conv1d_extract_state(x, conv_state=..., conv_state_in=..., kernel_size=...)`: when `T < K - 1` and `conv_state_in` is provided, it shifts `conv_state_in` left by `T` and appends `x` race-free (even when `conv_state` aliases `conv_state_in`).
+- **Stateful causal conv1d:** `sleek.ops.ssm.causal_conv1d(..., conv_state_in=..., conv_state_out=...)` accepts zero-copy input/output state buffers (`[B, K - 1, D]`, or `[K - 1, D]` when `B=1`; or `[num_slots, K - 1, D]` when paired with `doc_id` / `doc_slot_ids`). Pair with `sleek.ops.ssm.causal_conv1d_extract_state(x, conv_state=..., conv_state_in=..., kernel_size=...)`: when `T < K - 1` and `conv_state_in` is provided, it shifts `conv_state_in` left by `T` and appends `x` race-free (even when `conv_state` aliases `conv_state_in`).
 - **Batched 4-D GQA prefill:** `sleek.models.attention.prefill(..., pos_dev=..., kv_layout="bhsd")` accepts 4-D `B >= 1` caches (`"bhsd"` or `"bshd"`) with lockstep `pos_dev[1]` or per-sequence `pos_dev[B]` (`CUDAGraph`-safe; requires `q_offset=0` and `window=0` when `pos_dev` is set, dispatching the portable CuTe DSL Layer-2 AOT kernel).
 - **Zero-copy GDP workspace slicing:** `sleek.ops.GDPWorkspace.slice_for(batch_size, seq_len)` returns a zero-copy `GDPWorkspace` view for smaller chunk shapes with zero allocations (`CUDAGraph`-safe; requires `batch_size * nchunks_need <= self.batch_size * self.nchunks`).
+
+## 4. Per-row NVFP4, sparse-column protection, SSMs &amp; `@kernel` broadcasting
+
+### Per-row NVFP4 quantisation, per-row Split-K reduce &amp; batched multi-linear GEMM
+
+- **Per-row NVFP4 activation quantisation:** Call `sleek.quant.quantize_blockscaled(x, sleek.dsl.NVFP4_RNE, scale_granularity="per_row")` directly for `cutlass_128x4` (K-major `axis=-1`). Passing `sleek.dsl.NVFP4` or `sleek.dsl.NVFP4_SM103` (`sm103_8x4x4`) requires `policy=sleek.dsl.QuantPolicy(scale_rule="nv_rne")` because standalone NVFP4 GPU kernels implement `nv_rne` (their default `nv` / `nv_ceil` rule raises `NotImplementedError`). It runs a single-pass `0 B`-spill `1×16` CuTe DSL kernel, placing per-row scales in `BlockScaledTensor.tensor_scale` (`(M,)`, `inv_tensor_scale=None`). Inspect precompilation specs via the lazy exports `sleek.quant.list_nvfp4_quant_aot_specs` and `sleek.quant.list_nvfp4_quant_per_row_aot_specs`.
+- **Automatic per-row Split-K reduce:** `sleek.splitk.splitk_reduce_scaled(partials_f32, s_a, s_b, ...)` reduces `[split_k, ...]` partials in ascending order and fuses `* (sa * s_b[0])` — dispatching scalar `s_a[0]` when `s_a.numel() == 1` and per-row `s_a[row]` when `s_a.numel() > 1` (requiring `s_a.shape in ((M,), (M, 1))` and rank `>= 3` `partials_f32`).
+- **Fused batched mixed-format projections (`multi_linear_gemm`):** Build a descriptor table across heterogeneous `BF16` + `MXFP8` + `NVFP4` weight segments with `desc_np, total_ctas = sleek.quant.build_multi_linear_desc(segments, rows_per_cta=64)` (or `rows_per_cta=4` for decode `multi_linear_gemv`), upload `desc_np` to GPU as `desc_gpu`, allocate scratch with `sleek.quant.multi_linear_gemm_scratch_shape(...)` when `split_k > 1`, and launch via `sleek.quant.multi_linear_gemm(x, desc_gpu, total_ctas, n_segs, ...)`.
+
+### Massive-activation column protection (`sleek.quant`)
+
+Audit weight quantisation outliers, compute SmoothQuant/AWQ column scales, and keep a compact coalesced FP/BF16 residual for hot columns without slowing the main quantised GEMM:
+
+```python
+from sleek.quant import (
+    SparseColumnResidual,
+    add_sparse_col_residual,
+    audit_quant_columns,
+    compute_smooth_scales,
+    extract_sparse_col_residual,
+)
+
+audit = audit_quant_columns(w_ref, w_quant, act_rms=act_rms, col_err_thresh=0.2, top_k=8)
+smooth = compute_smooth_scales(w_ref, act_rms, alpha=0.5)
+if audit.flagged_indices.size > 0:
+    res: SparseColumnResidual = extract_sparse_col_residual(
+        w_ref, w_quant, audit.flagged_indices, dtype="bfloat16"
+    )
+    # extract_sparse_col_residual returns CPU tensors; move them to CUDA before launching:
+    col_idx_gpu = res.col_indices.to("cuda")
+    delta_w_gpu = res.delta_w.to("cuda")
+    # After the main quantised GEMM (supports epilogue="none" or "relu2", strided output slices, PDL & CUDAGraph):
+    add_sparse_col_residual(out, x, col_idx_gpu, delta_w_gpu, epilogue="none")
+```
+
+### Document-boundary &amp; slot-indexed SSMs + INT8 state compression (`sleek.ssm`)
+
+- **Document-boundary &amp; slot-indexed updates:** Packed variable-length sequences reset cleanly at document boundaries via `doc_id` and map directly into slot pools without host copies:
+  - `sleek.ssm.causal_conv1d(..., doc_id=..., doc_slot_ids=...)` and `causal_conv1d_extract_state(..., doc_id=..., doc_slot_ids=...)` index `doc_id -> slot` directly on GPU (`int32[num_docs]`; `doc_slot_ids` requires `doc_id`, and `causal_conv1d` also requires `conv_state_in` or `conv_state_out`).
+  - `sleek.ssm.causal_conv1d_step(..., state_slot_ids=...)` and `causal_conv1d_l2norm_step(..., state_slot_ids=...)` update arbitrary active slots in place (`int32[B]`).
+  - `sleek.ssm.gated_deltaproduct_chunk_scan(..., doc_id=..., state_slot_ids=..., doc_state=..., validate_doc_alignment=..., keep_start_gate=..., state_dtype=...)` and `gated_deltaproduct_step` / `gated_deltaproduct_step_fused` / `gated_deltaproduct_step_gated_norm` accept `state_slot_ids` and configurable `state_dtype`.
+- **Symmetric INT8 recurrent state compression:** Compress 4-D `[num_slots, H_v, d_k, d_v]` FP32 or BF16 recurrent states with zero PyTorch and optional indirect `slot_ids: int32[B]` (masked OOB slots are safe no-ops):
+
+```python
+from sleek.ssm import pack_state_int8, unpack_state_int8
+
+packed, scale = pack_state_int8(state, scale_axis="v", slot_ids=slot_ids)
+# Pre-allocated state_out is required whenever slot_ids is provided:
+restored = unpack_state_int8(packed, scale, state_out, scale_axis="v", slot_ids=slot_ids)
+```
+
+### `@kernel` `[M, 1]` row-input broadcasting (`sleek.dsl`)
+
+2-D `[M, 1]` inputs now broadcast automatically across columns in `@kernel` `map`, `rows`, `cta_rows`, `cta_reduce`, and `dual_quantize` families — matching PyTorch/NumPy row-vector semantics without manual expansion or extra memory traffic.
 
 See [PyTorch Interop](/docs/guides/pytorch-interop/) to drop these exact kernels into a PyTorch model, or [Your First Verified Kernel](/docs/guides/first-kernel/) to author your own typed `@kernel`.

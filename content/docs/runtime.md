@@ -29,11 +29,11 @@ The native Rust module loads `libcuda.so.1` dynamically at run time (no CUDA too
 `CUDA_VISIBLE_DEVICES` or `SLEEK_CUDA_DEVICE`.
 
 > **Looking for higher-level subsystems?** They now live in focused guides:
-> [Ops &amp; Kernels](/docs/guides/ops-and-kernels/) (`sleek.kernel`, `sleek.attention`, `sleek.ops`),
-> [AOT &amp; Caching](/docs/guides/aot-and-caching/) (`sleek.aot`, 2-level CAS, `sleekd`),
+> [Ops &amp; Kernels](/docs/guides/ops-and-kernels/) (`sleek.kernel`, `sleek.attention`, `sleek.ops`, per-row NVFP4, sparse-column protection, SSM INT8 state compression &amp; `[M, 1]` broadcasting),
+> [AOT &amp; Caching](/docs/guides/aot-and-caching/) (`sleek.aot`, `preload=True` / `.load()`, `ExternalKernel` offline persistence, 2-level CAS, `sleekd`),
 > [Static-Slab Autograd](/docs/guides/autograd/),
 > [Parameterised CUDA 13.5 Graphs](/docs/guides/parameterized-graphs/),
-> [Serving &amp; Multi-GPU](/docs/guides/serving-and-dist/) (`sleek serve`, `sleek.dist`),
+> [Serving &amp; Multi-GPU](/docs/guides/serving-and-dist/) (`sleek serve`, `sleek.paged_kv` FP8/INT8 KV &amp; host-RAM offload, `GpuSamplingState`, `sleek.dist`),
 > [Embeddings, Reranking &amp; Encoders](/docs/guides/embeddings-and-reranking/) (`TextEmbeddingModel`, `CrossEncoderReranker`, `BidirectionalEncoder`), and
 > [Forensics &amp; Benchmarking](/docs/guides/forensics-and-bench/) (`sleek.bench`, `check`, `probe`, `bisect`).
 

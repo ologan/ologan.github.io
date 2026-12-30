@@ -1,9 +1,124 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.3.1",
-  "release_count": 11,
+  "latest_version": "0.3.2",
+  "release_count": 12,
   "releases": [
+    {
+      "version": "0.3.2",
+      "tag": "v0.3.2",
+      "has_github_release": true,
+      "date": "2026-12-30",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Extended <code>PagedKVCache</code> and <code>plan_kv_layer_vram</code> for FP8 E4M3, INT8, and asymmetric KV storage (with scale bytes), Split-KV paged decode (<code>resolve_paged_kv_splits</code>, <code>paged_kv_decode_scratch_shapes</code>), fused <code>write_and_decode_paged_kv</code>, dequant-gathering <code>gather_paged_kv</code>, and <code>BlockAllocator</code> <code>namespace</code> isolation for copy-on-write prefix sharing."
+                },
+                {
+                  "html": "Added portable pinned host-RAM tiering (<code>HostBlockPool</code>, <code>OffloadHandle</code>, <code>offload_blocks</code>, <code>reload_blocks</code>) with async DMA and on-the-fly INT8/FP8 pack/unpack CuTe AOT kernels (<code>list_paged_kv_extended_aot_specs</code>, <code>precompile_paged_kv_extended_kernels</code>, <code>list_paged_kv_offload_aot_specs</code>, <code>precompile_paged_kv_offload_kernels</code>), plus <code>stream_capture_id</code> (<code>cuStreamGetCaptureInfo_v2</code>) in <code>crates/sleek-native</code> and <code>_CAPTURE_GEN</code> tracking in <code>sleek.cuda</code>."
+                },
+                {
+                  "html": "Re-exported <code>gather_paged_kv</code>, <code>paged_kv_decode</code>, <code>paged_kv_decode_scratch_shapes</code>, <code>paged_kv_prefill</code>, <code>resolve_paged_kv_splits</code>, <code>rope_and_write_paged_kv</code>, and <code>write_and_decode_paged_kv</code> through <code>sleek.ops</code>."
+                }
+              ],
+              "html": "<strong>Quantized Paged KV Cache, Split-KV Decode &amp; Host-RAM Offload (<code>sleek.paged_kv</code>, <code>crates/sleek-native</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added document-boundary (<code>doc_id</code> / <code>doc_slot_ids</code> / <code>doc_state</code>) and slot-indexed (<code>state_slot_ids</code> / <code>has_slot_ids</code>) updates plus configurable <code>state_dtype</code> and <code>keep_start_gate</code> across <code>causal_conv1d</code>, <code>gated_deltanet_*</code>, <code>gated_deltaproduct_*</code>, and <code>mamba2_ssd_*</code> paths."
+                },
+                {
+                  "html": "Added zero-PyTorch symmetric INT8 recurrent state compression (<code>pack_state_int8</code>, <code>unpack_state_int8</code>, <code>state_compress_aot_spec</code>) with indirect <code>slot_ids</code> indexing and <code>v</code>/<code>k</code>/<code>head</code> scale axes."
+                }
+              ],
+              "html": "<strong>Varlen &amp; Slot-Indexed SSM / Linear-Attention Primitives &amp; INT8 State Compression (<code>sleek.ssm</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>GpuSamplingState</code>, <code>GpuSamplingConfig</code>, <code>compute_inv_temperature_f32</code>, <code>derive_request_seed</code>, <code>lowbias32_u32</code>, <code>sample_top_k_p_step_cpu</code>, and <code>validate_sampling_params</code> backed by Layer-2 CuTe AOT <code>sleek_serving_gpu_sample_step_top_kp</code> (slot-independent counter RNG, 2-level BF16 radix histogram, zero global scratch, offline-safe <code>ensure_compiled</code>) and registered <code>models_serve</code> (<code>list_serving_aot_specs</code>, <code>precompile_serving_kernels</code>) in <code>sleek.aot</code>."
+                },
+                {
+                  "html": "Added <code>multi_linear_gemm</code>, <code>multi_linear_gemm_scratch_shape</code>, <code>list_multi_linear_gemm_aot_specs</code>, and <code>rows_per_cta=64</code> dispatch in <code>build_multi_linear_desc</code> for heterogeneous mixed-format (BF16 + MXFP8 + NVFP4) Tensor-Core multi-projection GEMMs."
+                }
+              ],
+              "html": "<strong>Graph-Capturable GPU Sampling State &amp; Heterogeneous Multi-Linear GEMM (<code>sleek.models.serve</code>, <code>sleek.quant</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added single-pass <code>0 B</code>-spill per-row 1×16 NVFP4 activation quantization (<code>scale_granularity=&quot;per_row&quot;</code> in <code>quantize_blockscaled</code>, returning per-row scales in <code>BlockScaledTensor.tensor_scale</code> with <code>inv_tensor_scale=None</code>; CuTe factory/spec <code>make_nvfp4_quant_row_1x16_per_row</code> and <code>nvfp4_quant_row_per_row_spec</code> in <code>sleek.quant._blockscaled</code>, with <code>list_nvfp4_quant_{,per_row_}aot_specs</code> lazily re-exported in <code>sleek.quant</code> via PEP 562) with 64-bit scale-factor addressing and padding-CTA zeroing."
+                },
+                {
+                  "html": "Added per-row <code>s_a</code> support (<code>per_row_sa=True</code> in <code>splitk_reduce_scaled_spec</code> / <code>get_splitk_reduce_scaled_kernel</code> / <code>launch_splitk_reduce_scaled</code>, auto-dispatched in <code>sleek.splitk.splitk_reduce_scaled</code> when <code>s_a.numel() &gt; 1</code>) and C-ABI parameter-type verification across vec4 and scalar-tail paths."
+                },
+                {
+                  "html": "Added massive-activation column protection (<code>ColumnQuantAudit</code>, <code>audit_quant_columns</code>, <code>compute_smooth_scales</code>, <code>SparseColumnResidual</code>, <code>extract_sparse_col_residual</code>, <code>add_sparse_col_residual</code> with <code>epilogue=&quot;none&quot;|&quot;relu2&quot;</code>, strided output slices, and hardware PDL launch wiring, <code>list_sparse_col_residual_aot_specs</code>, <code>precompile_sparse_col_residual_kernels</code>) and registered <code>&quot;quant_sparse_col&quot;</code> in <code>sleek.aot._registry</code>."
+                }
+              ],
+              "html": "<strong>Per-Row NVFP4 Quantization, Per-Row Split-K Reduce &amp; Sparse Column Residual Protection (<code>sleek.quant</code>, <code>sleek.splitk</code>, <code>sleek.aot</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>[M, 1]</code> row-input broadcasting support across <code>map</code>, <code>rows</code>, <code>cta_rows</code>, <code>cta_reduce</code>, and <code>dual_quantize</code> emitters (<code>mathform.py</code>, <code>plan/families.py</code>)."
+                }
+              ],
+              "html": "<strong><code>@kernel</code> DSL Row Broadcasting (<code>sleek.dsl</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>ExternalKernel</code> offline AOT cache persistence with pruned AST callable dependency signatures (<code>_external_aot_cache_key</code>, <code>_external_spec_hash</code>, <code>_external_callable_source_sig</code>) and eager <code>.load()</code> on <code>DSLKernelHandle</code> / <code>CompiledKernel</code> (refused during CUDA Graph capture with <code>CaptureError</code>)."
+                },
+                {
+                  "html": "Added the 27th <code>sleek-ptx</code> static rule <code>SLK-BAR-002</code> (error: loop back-edge shared-memory WAR race without unconditional <code>bar.sync 0</code>, with shifted ping-pong mask handling and 1,338-line test suite; <code>27/27</code> rules covered, <code>55</code> unique clean PTX bodies, <code>F1 = 1.0</code>). Unifies <code>sleek lint</code> at 68 rules (<code>27</code> <code>sleek-ptx</code> + repository/DSL/AOT rules)."
+                }
+              ],
+              "html": "<strong>Offline <code>ExternalKernel</code> AOT Persistence &amp; Static PTX Rule <code>SLK-BAR-002</code> (<code>sleek._aot</code>, <code>sleek.kernel</code>, <code>sleek-ptx</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Added <code>worker_limit()</code> and <code>MAX_WORKERS_OUTSIDE_CPU_HOLD</code> honoring <code>SLEEK_GATE_CLASS=cpu</code> and <code>SLEEK_GATE_CPUS</code> cleanly across <code>_kernel_precompile</code>, <code>_kernel_audit</code>, <code>_kernel_store</code>, and <code>hosted</code>."
+                }
+              ],
+              "html": "<strong>CPU Compile Budget Gate Integration (<code>sleek._cpu_budget</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Forwarded <code>allow_spill=bool(args.allow_spill)</code> into artifact compilation during <code>sleek inspect</code>."
+                }
+              ],
+              "html": "<strong>Inspect <code>--allow-spill</code> Forwarding (<code>sleek._cli.local</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Updated bundled <code>.agents/skills/</code> rule counts (<code>27</code> <code>sleek-ptx</code> / <code>68</code> <code>sleek lint</code> rules) and public adversarial review catalogs (<code>catalog-aot-packaging.md</code>, <code>catalog-graphs-streams.md</code>, <code>catalog-kernels-ptx.md</code>, including CuTe <code>.launch(...)</code> <code>use_pdl=use_pdl</code> / <code>get_cached_aot_launcher(..., pdl=use_pdl)</code> wiring)."
+                }
+              ],
+              "html": "<strong>Skills &amp; Public Adversarial Catalogs (<code>.agents/skills/</code>):</strong>"
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 9
+    },
     {
       "version": "0.3.1",
       "tag": "v0.3.1",

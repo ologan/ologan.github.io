@@ -19,6 +19,10 @@ Load this catalog alongside `sleek-adversarial-review/SKILL.md` when auditing `S
    - Wrap sibling `aot_meta.json` reads in `try ... except (OSError, ValueError, TypeError): continue` + `isinstance(meta, dict)` so one corrupt cache file never aborts offline lookup.
    - Key worker hot-reload checks on `(realpath, sha256_bytes)` rather than coarse `(mtime, size)` (which misses same-length edits within 1–4 ms).
    - Verify fallback code paths on target hosts lacking `cuobjdump`/`nvdisasm` (no stale kwargs passed to `compile_ptx_to_cubin`).
+5. **Cross-Python-version (`3.12–3.15`) and `-OO` offline cache drift from `ast.dump()` & `co_consts`/`co_names`:**
+   - **Failure signature:** Hashing `ast.dump()` or bytecode `co_consts`/`co_names` makes cache keys drift across Python `3.12–3.15` and `-OO` docstring stripping, causing spurious offline AOT cache misses; CPython's col-0 `RESUME` opcode breaks naive lambda span matching, and `inspect.getsource()` raises `tokenize.TokenError` on multiline-string lambdas.
+   - **Fix:** Normalize file-backed ASTs via `ast.unparse()` (bit-identical across Python `3.11–3.15`), omit bytecode/const hashes on normal file-backed `def`s, match lambdas by non-empty 2D `lam.body` spans (dropping CPython's col-0 `RESUME`), and handle `tokenize.TokenError` from `inspect.getsource()` on multiline-string lambdas.
+   - **Verification check:** Compute cache keys for file-backed `def`s and lambdas (including multiline-string lambdas) across Python `3.12–3.15` and under `python -OO`, asserting identical offline cache keys and zero unhandled `TokenError`.
 
 ---
 

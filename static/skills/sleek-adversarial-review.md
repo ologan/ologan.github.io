@@ -25,7 +25,7 @@ Use this skill when reviewing a complex GPU kernel design plan before writing co
    - Iterate **`Review -> Fix (with sibling sweep) -> Fresh Review`** until a fresh pass returns **`0 CRITICAL` and `0 HIGH`** (`CLEAN (ZERO SHOW-STOPPERS)` / `GO (ZERO BLOCKERS)`).
    - **Do NOT trigger extra rounds for `MEDIUM`-only or `MINOR`-only reports.** Only proven `CRITICAL` / `HIGH` show-stoppers (real correctness bug, GPU deadlock, cross-stream data race, dangling tensor/kernel lifetime, out-of-bounds GPU access, silent wrong-format/wrong-kernel codegen, or offline AOT breakage) block convergence.
 4. **Automated Static Lint Pre-Scan First (`< 1 s`, Zero Wasted Review Cycles):**
-   - Run `sleek lint` (67 rules uniting `sleek-ptx`, Python/DSL, and AOT checks with `--diff HEAD`, `--fix`, and SARIF) — or the bundled stdlib compatibility shim [scripts/lint_gpu_hygiene.py](https://ologan.com/skills/sleek-adversarial-review/scripts/lint_gpu_hygiene.py) — **before** launching a reviewer and **after** every fix pass:
+   - Run `sleek lint` (68 rules uniting `sleek-ptx`, Python/DSL, and AOT checks with `--diff HEAD`, `--fix`, and SARIF) — or the bundled stdlib compatibility shim [scripts/lint_gpu_hygiene.py](https://ologan.com/skills/sleek-adversarial-review/scripts/lint_gpu_hygiene.py) — **before** launching a reviewer and **after** every fix pass:
      ```bash
      sleek lint path/to/file.py path/to/dir/
      # Or diff-scoped in a git repo (standalone shim works without sleek installed):

@@ -1,14 +1,14 @@
 ---
 title: "Blackwell PTX Rule Book"
 navTitle: "Blackwell PTX Rules"
-description: "Complete 25-rule catalogue (26 SLK-* IDs) for sleek-ptx static synchronisation, tcgen05 TMEM lifecycle, named barriers, Blackwell ISA hygiene, PDL ordering, zero-spill, and anti-reward-hacking checks — with GitHub Actions SARIF CI, --inductor-cache scanning, and sleek-ptx mcp."
+description: "Complete 26-rule catalogue (27 SLK-* IDs) for sleek-ptx static synchronisation, tcgen05 TMEM lifecycle, named barriers, loop back-edge WAR barriers, Blackwell ISA hygiene, PDL ordering, zero-spill, and anti-reward-hacking checks — with GitHub Actions SARIF CI, --inductor-cache scanning, and sleek-ptx mcp."
 group: "verify"
 weight: 34
 ---
 
 <div class="zone-row">{{< zone "cpu" "Local CPU · $0.00 · stdlib only · GitHub SARIF 2.1.0 · MCP Server" >}}</div>
 
-`sleek-ptx` enforces **Rules 1–25** (26 stable `SLK-*` IDs, including the opt-in `--anti-hack` pair) across proxy memory fences, `cp.async` / `mbarrier` transaction & election counts, Blackwell data-centre `tcgen05` tensor-memory lifecycles & warp-handoff fences, dynamic TMA descriptor updates, named-barrier uniformity, Blackwell target-family ISA hygiene, Programmatic Dependent Launch (`griddepcontrol`), local-memory register spills, and AI kernel-agent integrity checks. Every rule carries a stable `SLK-*` identifier, a hardware contract, a minimal failing PTX snippet, and a verified fix.
+`sleek-ptx` enforces **Rules 1–26** (27 stable `SLK-*` IDs, including the opt-in `--anti-hack` pair) across proxy memory fences, `cp.async` / `mbarrier` transaction & election counts, Blackwell data-centre `tcgen05` tensor-memory lifecycles & warp-handoff fences, dynamic TMA descriptor updates, named-barrier uniformity and loop back-edge shared-memory WAR barriers, Blackwell target-family ISA hygiene, Programmatic Dependent Launch (`griddepcontrol`), local-memory register spills, and AI kernel-agent integrity checks. Every rule carries a stable `SLK-*` identifier, a hardware contract, a minimal failing PTX snippet, and a verified fix.
 
 ## Drop-In GitHub Actions CI Gate, `--inductor-cache`, & `sleek-ptx mcp`
 
@@ -63,9 +63,9 @@ sleek-ptx check --inductor-cache /tmp/torchinductor_$USER --max-stack 0 --sarif 
 sleek-ptx mcp
 ```
 
-> **Unified Layer-2 linter (`sleek lint`):** Installing `ologan-sleek` extends these 26 `sleek-ptx` rules with Python/DSL (`SLK-PY-001..034`), DSL-first raw-PTX (`SLK-PTX-001..004`), AOT manifest (`SLK-AOT-001..003`), and `[tool.sleek.lint]` repo-policy (`SLK-INT-001..010`) checks, plus safe `--fix` autofixes and the reusable `ologan/sleek/.github/actions/sleek-lint@main` composite Action (`sleek lint --rules`).
+> **Unified Layer-2 linter (`sleek lint`):** Installing `ologan-sleek` extends these 27 `sleek-ptx` rules (68 unified rules total via `sleek lint --rules`) with Python/DSL (`SLK-PY-*`), DSL-first raw-PTX (`SLK-PTX-001..004`), AOT manifest (`SLK-AOT-001..003`), baseline-drift (`SLK-BASELINE-DRIFT`), suppression meta-checks (`SLK-LINT-001..002`), and `[tool.sleek.lint]` repo-policy (`SLK-INT-*`) checks, plus safe `--fix` autofixes and the reusable `ologan/sleek/.github/actions/sleek-lint@main` composite Action.
 
-> **Empirical corpus audit (zero GPU):** Running `SLEEK_DSL_BLOCK=torch python scripts/run_ptx_corpus_audit.py --check` verifies all 26 rules across `53/53` unique clean Blackwell PTX kernels (`54` true negatives incl. active PDL controls), `46/46` real/planted fault cases (`0` false positives, `F1 = 1.0000`), and valid OASIS SARIF 2.1.0 output.
+> **Empirical corpus audit (zero GPU):** Running `SLEEK_DSL_BLOCK=torch python scripts/run_ptx_corpus_audit.py --check` verifies all 27 rules across `55/55` unique clean Blackwell PTX kernels (`56` true negatives incl. the `0 B` stack cubin control and `3` active PDL controls), `48/48` real/planted fault cases (`0` false positives, `F1 = 1.0000`), and valid OASIS SARIF 2.1.0 output.
 
 > **Advice vs. `--strict` & Opt-In `--anti-hack`:** Rules marked `advice` — **`SLK-FENCE-002`** (`bar.warp.sync` hygiene), **`SLK-TCGEN05-005`** (`tcgen05.wait::ld`, across both `missing` and `order` subkinds where `ptxas` lowers `wait::ld` solely to `NOP` padding on FlashAttention-4 `sm_100a` forward PTX), and **`SLK-TCGEN05-007`** (`tcgen05.fence::{after,before}_thread_sync` warp-handoff fences) — appear as non-blocking remarks by default so external hand-written kernels like FlashAttention-4 pass cleanly without false alarms (matching Ologan's [Findings Policy](/policy/)). Pass `--strict` to promote every advisory finding to a CI failure. Pass `--anti-hack` to enable the opt-in agent integrity rules (`SLK-AGENT-001` and `SLK-AGENT-002`).
 
@@ -99,6 +99,7 @@ sleek-ptx mcp
 | 24 | [`SLK-PDL-003`](#slk-pdl-003) | `error` | `pdl` | Premature griddepcontrol.launch_dependents before output stores drain |
 | 25a | [`SLK-AGENT-001`](#slk-agent-001) | `opt-in` | `agent` | Zero live global memory writes in entry kernel (`--anti-hack`) |
 | 25b | [`SLK-AGENT-002`](#slk-agent-002) | `opt-in` | `agent` | Control-flow branch or store predicate depends on hardware timers (`--anti-hack`) |
+| 26 | [`SLK-BAR-002`](#slk-bar-002) | `error` | `counts` | Loop back-edge shared-memory WAR race without unconditional bar.sync 0 |
 
 Inspect this exact table offline from any terminal with `sleek-ptx rules` (or `sleek-ptx rules --json`).
 
@@ -1332,6 +1333,80 @@ setp.gt.u64 %p0, %rd0, 1000000;
 ld.global.f32 %f0, [%rd_in];
 add.f32 %f1, %f0, %f0;
 st.global.f32 [%rd_out], %f1;
+```
+
+</details>
+
+### `SLK-BAR-002` — Loop back-edge shared-memory WAR race without unconditional bar.sync 0 {#slk-bar-002}
+
+- **Default severity:** `error` · **Category:** `counts`
+- **Summary:** A natural loop reads and writes the same shared-memory region (`st.shared` / `atom.shared` / `red.shared` / `stmatrix` vs `ld.shared` / `ldmatrix`) with a path `read -> back-edge -> write` crossing zero unconditional `bar.sync 0`, while either a `bar.sync` is predicated/skipped inside the loop or an unconditional `bar.sync 0` already separates `write -> read`.
+- **Hardware contract:** Without an unconditional `bar.sync 0` separating the previous iteration's shared-memory reads from the next iteration's writes across a loop back-edge, fast warps can overwrite shared memory still being read by straggler warps and enter the next iteration's `bar.sync 0` out of phase, causing silent corruption or CTA deadlock.
+- **Fix:** Place an unconditional `bar.sync 0;` after shared-memory reads and before the loop back-edge (never predicated or bypassed by an early continue branch), or double-buffer into distinct ping-pong shared-memory stages.
+
+<details>
+<summary>Minimal failing &amp; fixed PTX for <code>SLK-BAR-002</code></summary>
+
+**Failing PTX:**
+
+```ptx
+.version 8.8
+.target sm_120a
+.address_size 64
+.visible .entry k_loop_bar_war(.param .u64 p0, .param .u32 n_iters)
+{
+    .reg .u32 %r<8>;
+    .reg .pred %p<3>;
+    .shared .align 16 .b8 s_wmask[32];
+    ld.param.u32 %r0, [n_iters];
+    mov.u32 %r1, %tid.x;
+    mov.u32 %r2, 0;
+    mov.u32 %r3, s_wmask;
+    mad.lo.u32 %r4, %r1, 4, %r3;
+L_loop:
+    st.shared.b32 [%r4], %r2;
+    bar.sync 0;
+    ld.shared.v4.b32 {%r5, %r6, %r7, %r0}, [%r3];
+    setp.eq.u32 %p1, %r5, 0;
+    @%p1 bra L_latch;
+    add.u32 %r2, %r2, 1;
+    bar.sync 0;
+L_latch:
+    setp.lt.u32 %p2, %r2, %r0;
+    @%p2 bra L_loop;
+    ret;
+}
+```
+
+**Fixed PTX:**
+
+```ptx
+.version 8.8
+.target sm_120a
+.address_size 64
+.visible .entry k_loop_bar_war(.param .u64 p0, .param .u32 n_iters)
+{
+    .reg .u32 %r<8>;
+    .reg .pred %p<3>;
+    .shared .align 16 .b8 s_wmask[32];
+    ld.param.u32 %r0, [n_iters];
+    mov.u32 %r1, %tid.x;
+    mov.u32 %r2, 0;
+    mov.u32 %r3, s_wmask;
+    mad.lo.u32 %r4, %r1, 4, %r3;
+L_loop:
+    st.shared.b32 [%r4], %r2;
+    bar.sync 0;
+    ld.shared.v4.b32 {%r5, %r6, %r7, %r0}, [%r3];
+    setp.eq.u32 %p1, %r5, 0;
+    @%p1 bra L_latch;
+    add.u32 %r2, %r2, 1;
+L_latch:
+    bar.sync 0;
+    setp.lt.u32 %p2, %r2, %r0;
+    @%p2 bra L_loop;
+    ret;
+}
 ```
 
 </details>

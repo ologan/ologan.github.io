@@ -22,6 +22,10 @@ Load this catalog alongside `sleek-adversarial-review/SKILL.md` when auditing CU
    - **Failure signature:** Calling `cuEventQuery` (`Event.query()`) or `cuStreamWaitEvent` on an external event during global stream capture raises `CUDA_ERROR_STREAM_CAPTURE_UNSUPPORTED` (`900`) / capture-isolation failure — **even when the event is unrelated to the capturing stream**.
    - **Fix:** Check `sleek.cuda.is_capturing()` before any host event polling or cross-stream `wait_event`. Track the workspace's prior stream handle explicitly; during capture, fail closed with `CaptureError` if prior async work ran on a different stream instead of calling `Event.query()` or `stream.wait_event(ext_event)`.
    - **Verification check:** Capture under default `capture_error_mode="global"` while a live external `Event` exists on another stream: confirm zero `Event.query()` / `cuEventQuery` calls execute inside capture, same-stream warmup captures cleanly, and un-synchronized cross-stream reuse raises `CaptureError`.
+6. **Pinned-host staging UAF & capture-session bounce serialization:**
+   - **Failure signature:** Dropping an async pinned-host staging buffer handle after `.wait_on(stream)` (or across an external `torch.cuda.graph` capture) frees/reuses host memory while the DMA or replay is still in flight (silent corruption / UAF); unsynchronized capture-scoped shared staging buffers race across `dma_stream` and `compute_stream`; stale eager staging events linger across `.wait()`/`reclaim`; calling `torch.cuda.is_current_stream_capturing()` on an uninitialized/non-CUDA PyTorch context errors or triggers unwanted init.
+   - **Fix:** Retain async pinned-host staging buffers in an in-flight / captured pool across `.wait_on(stream)` handle drops and external `torch.cuda.graph` captures. Key capture-scoped shared staging serialization on driver `capture_id` / monotonic `_capture_gen`, check **both** `dma_stream` and `compute_stream` plus post-fork capture status, clear completed eager staging events on `.wait()` / `reclaim`, and guard `torch.cuda.is_current_stream_capturing()` with `torch.cuda.is_initialized() and torch.cuda.is_available()`.
+   - **Verification check:** Stress-test async H2D/D2H staging by dropping handles immediately after `.wait_on(stream)` and replaying under external `torch.cuda.graph` capture across distinct `dma_stream`/`compute_stream` pairs (plus post-fork capture status); assert zero staging-buffer reuse before completion, events cleared after `.wait()`/`reclaim`, and clean behavior when `torch.cuda.is_initialized()` is `False`.
 
 ---
 
@@ -55,6 +59,14 @@ Audit **every** launcher and helper across all **6 stream scenarios**:
    - Never access `t.dtype.name` directly on foreign tensors (`torch.dtype` has no `.name`) — always use `sleek.ptx.dtype_name(t)`.
 6. **Thread-safety of cached launchers:**
    - Cached launchers shared across threads must store mutable `(stream, ret, arg_arr)` buffers in `threading.local()` and reset `ret.value = 0` before every call.
+7. **Mixed Sleek + PyTorch `_allocation_stream(stream_ref, ...)` vs `alloc_like(other_tensor, ...)` cross-stream UAF:**
+   - **Failure signature:** Picking one tensor (`stream_ref`) for `_allocation_stream(stream_ref, ...)` while passing a different tensor (`other_tensor`) to `alloc_like(other_tensor, ...)` assigns PyTorch caching-allocator stream ownership to the wrong stream; under concurrent side streams, the allocator recycles the output buffer before the launch stream finishes (cross-stream UAF / silent corruption).
+   - **Fix:** Pass the exact same `stream_ref` to both `_allocation_stream(stream_ref, ...)` and `alloc_like(stream_ref, ...)` so PyTorch caching-allocator ownership always matches the resolved launch stream.
+   - **Verification check:** With mixed Sleek + CUDA `torch.Tensor` arguments across side streams, verify every `_allocation_stream(ref, ...)` call pairs with `alloc_like(ref, ...)` using the identical `stream_ref` and record the active stream on all live foreign inputs and outputs.
+8. **Passing `stream_h or None` for stream `0` to async memcpy (`Option<u64>`):**
+   - **Failure signature:** Passing `stream_h or None` into an async memcpy binding expecting `Option<u64>` collapses explicit stream `0` to `None`, which silently maps to ambient `current_handle()` (potentially a non-blocking side stream) instead of executing on stream `0`.
+   - **Fix:** Never write `stream_h or None`; pass `int(0)` verbatim when targeting stream `0` so `Option<u64>` preserves `Some(0)` distinctly from `None`.
+   - **Verification check:** With a non-blocking side stream set as Sleek's ambient stream, issue an async memcpy targeting explicit stream `0` and assert the driver receives handle `0` (not the ambient side-stream handle).
 
 ---
 

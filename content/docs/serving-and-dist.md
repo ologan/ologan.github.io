@@ -59,6 +59,49 @@ server = SleekServingServer.from_embedding_model(emb, config=cfg)
 - **Batch limit:** Bounded by `ServerConfig.max_embedding_batch` (default `2048`).
 - **Thread safety:** Embedding requests are serialised onto the dedicated `sleek-gpu-scheduler` thread alongside continuous batching, avoiding concurrent CUDA context/stream access from HTTP worker threads.
 
+### Quantised Paged KV caches, Split-KV decode &amp; host-RAM offload (`sleek.paged_kv`)
+
+`sleek.paged_kv` adds low-precision KV storage, Split-KV decoding, copy-on-write namespace isolation, and async pinned host-RAM tiering (`sleek.ops` re-exports `PagedKVCache`, `gather_paged_kv`, `paged_kv_decode`, `paged_kv_decode_scratch_shapes`, `paged_kv_prefill`, `resolve_paged_kv_splits`, `rope_and_write_paged_kv`, and `write_and_decode_paged_kv`):
+
+| Capability | Public API (`sleek.paged_kv`) | Notes |
+|---|---|---|
+| **FP8 E4M3 / INT8 / asymmetric KV** | `PagedKVCache(..., k_dtype=..., v_dtype=..., scale_mode="per_token_head"\|"per_head", scale_dtype="float32"\|"float8_e8m0fnu", kv_layer_map=...)`, `plan_kv_layer_vram(...)`, `resolve_kv_layer(...)` | Supports independent K/V dtypes (`bfloat16`, `float8_e4m3fn`, `int8`), scale bytes accounted directly in CPU `plan_kv_layer_vram`, and logical-to-physical layer indirection. |
+| **Prefix CoW caching &amp; namespaces** | `BlockAllocator(num_blocks, block_size)` (`acquire_prefix`, `acquire_prefix_with_tier`, `cache_prefix_blocks`, `release`, `free`, `stats`, `explain`) | Optional `namespace=b"..."` isolates shared SHA-256 prefix blocks across tenants/models; tracks in-flight offloads safely via `begin_offload` / `complete_offload` / `evict_host_slot` / `invalidate_prefix_cache`. |
+| **Split-KV, fused write+decode &amp; gather** | `resolve_paged_kv_splits`, `paged_kv_decode_scratch_shapes`, `paged_kv_decode(..., n_splits=...)`, `write_and_decode_paged_kv(...)`, `gather_paged_kv(...)` | Splits long KV sequences across SMs with deterministic reduction, fuses new K/V scatter with attention decode, and dequant-gathers paged blocks contiguously. |
+| **Async host-RAM offload / reload** | `HostBlockPool`, `OffloadHandle` (`is_done`, `wait`, `wait_on`), `offload_blocks`, `reload_blocks` | Pinned host-RAM pools with async D2H/H2D DMA and on-the-fly INT8/FP8 pack/unpack CuTe AOT kernels (`quantize="int8"\|"float8_e4m3fn"` pairs with a **BF16** GPU `PagedKVCache` on CUDA for bounce buffers; leave `quantize=None` to copy already-quantised FP8/INT8 caches directly). Use `wait_on(stream)` for stream-ordered dependencies inside `CUDAGraph` capture. |
+
+```python
+from sleek.paged_kv import BlockAllocator, HostBlockPool, offload_blocks, plan_kv_layer_vram, reload_blocks
+
+vram = plan_kv_layer_vram(
+    num_layers=32, num_blocks=256, block_size=16, num_kv_heads=8, head_dim=128,
+    dtype="float8_e4m3fn", scale_mode="per_token_head", scale_dtype="float32",
+)
+alloc = BlockAllocator(num_blocks=256, block_size=16)
+# On a CUDA host: quantize="int8" compresses a BF16 GPU cache on the fly
+# (for an FP8 GPU cache, pass dtype="float8_e4m3fn", quantize=None instead):
+host_pool = HostBlockPool(
+    num_blocks=512, block_size=16, num_kv_heads=8, head_dim=128, quantize="int8", bounce_blocks=8
+)
+# h = offload_blocks(kv_cache, host_pool, block_ids, host_slots, dma_stream=dma_s, allocator=alloc)
+# h.wait_on(compute_s)   # stream-ordered reload/reuse; call reload_blocks(...) to bring blocks back
+```
+
+### Graph-capturable GPU sampling state (`sleek.models.serve.GpuSamplingState`)
+
+For zero-sync, `CUDAGraph`-capturable temperature / top-k / top-p sampling inside custom decode loops, `sleek.models.serve` exposes `GpuSamplingState` and `GpuSamplingConfig` (backed by the Layer-2 CuTe AOT 2-level 256-bin BF16 descending radix histogram kernel — zero `O(V log V)` sort, zero global scratch, and slot-independent `lowbias32` counter RNG for bit-exact parity across slot compaction and batch sizes):
+
+```python
+from sleek.models.serve import GpuSamplingConfig, GpuSamplingState, derive_request_seed
+
+cfg = GpuSamplingConfig(temperature=0.8, top_p=0.95, top_k=40, seed=derive_request_seed("req-1"))
+state = GpuSamplingState(max_batch=8, device="cuda")
+state.ensure_compiled()  # offline-safe; honours SLEEK_AOT_OFFLINE=1
+state.init_slot(0, temperature=cfg.temperature, top_p=cfg.top_p, top_k=cfg.top_k, seed=cfg.seed)
+```
+
+Companion helpers in `sleek.models.serve`: `validate_sampling_params`, `compute_inv_temperature_f32`, `lowbias32_u32`, `sample_top_k_p_step_cpu` (CPU reference oracle), plus `move_slot`, `zero_range`, `zero_state`, `snapshot_state` / `restore_state`, and `resample_cohort_token0` / `resample_single_token0` on `GpuSamplingState`.
+
 ## 2. NVLink 5 `multimem` &amp; dynamic NCCL (`sleek.dist`)
 
 `sleek.dist` inspects node topology without static `libcuda` or `libnccl` linkage (`ProcessGroup` loads `libnccl.so.2` via `dlopen` with `RTLD_LOCAL`) and provides both NCCL collectives and hardware NVSwitch `multimem` reductions that replay inside `CUDAGraph`:

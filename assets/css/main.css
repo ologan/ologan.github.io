@@ -1740,6 +1740,12 @@ pre .t-warn { color: var(--color-syn-warn); }
   margin: -0.25rem 0 0.85rem;
 }
 
+.zone-row .zone-pill {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.35;
+}
+
 .zone-flow {
   display: flex;
   flex-wrap: wrap;

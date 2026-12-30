@@ -22,7 +22,7 @@ Use this skill when a user pastes this URL or asks you to install and try **Slee
 1. **Inspect before installing:** Never modify global Python, run `curl | bash`, or install packages without first probing the environment and confirming the plan with the user.
 2. **Isolate cleanly:** Prefer an isolated virtual environment (`uv venv` or `python3 -m venv .venv-sleek`) inside the working directory or a user-chosen path.
 3. **Zero surprise cloud spend:** Default to `$0.00` local CPU or local GPU demos. Never run a paid Modal B200/B300 job without previewing cost (`--dry-run`), passing a hard `--max-usd` cap, and receiving explicit user approval.
-4. **Adapt to the user's hardware:** Sleek's execution kernels target NVIDIA Blackwell (`sm_120a`/`sm_121a` GeForce/DGX Spark, `sm_100*` B200, `sm_103*` B300), **but** `sleek-ptx` (82 KB stdlib static PTX verifier + MCP server) and Sleek's CPU AOT planning/inspection work on **any** machine with zero GPU.
+4. **Adapt to the user's hardware:** Sleek's execution kernels target NVIDIA Blackwell (`sm_120a`/`sm_121a` GeForce/DGX Spark, `sm_100*` B200, `sm_103*` B300), **but** `sleek-ptx` (94 KB stdlib static PTX verifier + MCP server) and Sleek's CPU AOT planning/inspection work on **any** machine with zero GPU.
 
 ---
 
@@ -56,8 +56,8 @@ Classify the machine from the probe output:
 
 | Detected Environment | Recommended Package | Best 60-Second Demo |
 |---|---|---|
-| **macOS, Windows, non-Blackwell GPU, or CPU-only** | `sleek-ptx` (82 KB, pure stdlib, any OS) — or `ologan-sleek` on Linux `x86_64`/`aarch64` for CPU-only `explain` / `lint` | **Path 1:** Static PTX/cubin/TorchInductor audit + `sleek-ptx mcp` setup |
-| **Linux + Local Blackwell GPU** (`compute_cap` `12.0`, `12.1`, `10.0`, or `10.3`) | `ologan-sleek` (~5.1 MB wheel, bundles `sleek-ptx` + CuTe DSL 4.9.1 AOT stack; requires Python `>= 3.11`) | **Path 2:** Live `@kernel` compile + `sleek verify` + `time_graph` (or `sleek.torch` / `ag.Trainer`) |
+| **macOS, Windows, non-Blackwell GPU, or CPU-only** | `sleek-ptx` (94 KB, pure stdlib, any OS) — or `ologan-sleek` on Linux `x86_64`/`aarch64` for CPU-only `explain` / `lint` | **Path 1:** Static PTX/cubin/TorchInductor audit + `sleek-ptx mcp` setup |
+| **Linux + Local Blackwell GPU** (`compute_cap` `12.0`, `12.1`, `10.0`, or `10.3`) | `ologan-sleek` (~5.7 MB wheel, bundles `sleek-ptx` + CuTe DSL 4.9.1 AOT stack; requires Python `>= 3.11`) | **Path 2:** Live `@kernel` compile + `sleek verify` + `time_graph` (or `sleek.torch` / `ag.Trainer`) |
 | **Linux without local Blackwell GPU, has Modal** | `ologan-sleek[remote]` (adds `modal>=1.0,<2`) | **Path 3:** CPU AOT preflight (`0 B` spills) + `--dry-run` B200/B300 preview |
 
 ---
@@ -78,7 +78,7 @@ python3 -m venv .venv-sleek
 Install the confirmed package inside `.venv-sleek`:
 
 ```bash
-# Path 1 (any OS, zero GPU, pure-stdlib PTX verifier & MCP server — 82 KB)
+# Path 1 (any OS, zero GPU, pure-stdlib PTX verifier & MCP server — 94 KB)
 .venv-sleek/bin/pip install sleek-ptx
 
 # Path 2 (Linux x86_64/aarch64: full Sleek runtime, @kernel DSL, CuTe DSL 4.9.1, sleek-ptx)
@@ -103,7 +103,7 @@ Verify the install immediately (works with or without a GPU):
 
 ### Path 1 — Any OS / CPU-Only (`sleek-ptx` & CPU Preflight)
 
-1. List the 26 static Blackwell PTX rules and audit a live PTX snippet (or any `.ptx` / `.cubin` / TorchInductor cache directory the user already has):
+1. List the 27 static Blackwell PTX rules and audit a live PTX snippet (or any `.ptx` / `.cubin` / TorchInductor cache directory the user already has):
    ```bash
    .venv-sleek/bin/sleek-ptx rules
    ```

@@ -37,7 +37,13 @@ sleek aot warm --targets sm_100f --from-record aot_used.jsonl
 sleek aot status --target sm_100f
 ```
 
-## 2. Air-gapped offline execution (`SLEEK_AOT_OFFLINE=1`)
+## 2. Eager loading &amp; `ExternalKernel` offline AOT persistence
+
+- **Preload before `CUDAGraph` capture:** Pass `preload=True` to `sleek.compile(spec, preload=True)` or call `.load(stream=None)` on `DSLKernelHandle` (`sleek.kernel(...)`), `CompiledKernel`, or `CompiledAttention` outside `sleek.cuda.graph(...)`. It is a safe no-op on CPU-only hosts and raises `CaptureError` if called while capturing.
+- **Persistent `ExternalKernel` AOT caching:** `sleek.dsl.external.ExternalKernel.from_cute(...)` specs now persist cleanly in the content-addressed offline AOT cache using pruned AST dependency signatures over the referenced callables — enforcing `sleek-ptx` fence/PDL lint, `0 B` local-memory stack spills, and fail-loud `SLEEK_AOT_OFFLINE=1` lookup.
+- **Registered `sleek.aot` domains (`22` total):** `sleek.aot.list_registered()` includes `"models_serve"` (sampling, argmax &amp; speculative verify), `"paged_kv_extended"` (FP8/INT8/asymmetric, Split-KV, fused write+decode &amp; gather), `"paged_kv_offload"` (host-RAM INT8/FP8 pack/unpack), and `"quant_sparse_col"` (massive-activation sparse-column residual protection), alongside `"ssm"` (which includes `state_compress_aot_spec` for `pack_state_int8` / `unpack_state_int8`).
+
+## 3. Air-gapped offline execution (`SLEEK_AOT_OFFLINE=1`)
 
 In production and on paid cloud GPUs, set `SLEEK_AOT_OFFLINE=1`:
 
@@ -45,7 +51,7 @@ In production and on paid cloud GPUs, set `SLEEK_AOT_OFFLINE=1`:
 - **Fast warm hits:** Toolchain and `ptxas --version` signatures are memoised (`15.2×` median warm cache-hit speedup), whilst `nvdisasm -c` SASS disassembly stays opt-in (`SLEEK_AOT_SASS=1`) without relaxing the strict `stack_bytes == 0` spill gate.
 - **Portable target routing:** `sm_100f` binaries run zero-recompile across B200 and B300; block-scaled ops automatically route `sm_103f` &rarr; `sm_103a` when required by hardware instructions.
 
-## 3. Two-level early-cutoff CAS (`sleek cache`)
+## 4. Two-level early-cutoff CAS (`sleek cache`)
 
 Sleek's pure-stdlib content-addressed store splits compilation into two cache levels so formatting edits or Python refactors that leave normalised PTX unchanged never re-run `ptxas`:
 
@@ -65,7 +71,7 @@ sleek cache export closure.tar.gz --closure --target sm_100f
 sleek cache import closure.tar.gz
 ```
 
-## 4. Machine-wide compile daemon (`sleekd`)
+## 5. Machine-wide compile daemon (`sleekd`)
 
 When multiple test processes or parallel workers compile kernels on the same workstation, Sleek's Unix-socket compile daemon **`sleekd`** deduplicates in-flight compilations, schedules longest builds first, enforces a single machine-wide CPU worker cap (`SLEEK_CPU_LIMIT`), and strictly refuses to connect or spawn workers whenever `SLEEK_AOT_OFFLINE=1` is active.
 

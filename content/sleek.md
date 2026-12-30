@@ -60,13 +60,13 @@ Every layer of Sleek works on its own &mdash; start with the exact problem you h
     </div>
     <h3>Catch Blackwell sync &amp; spill bugs before a GPU boots</h3>
     <p>
-      Run 26 static PTX rules (proxy fences, <code>mbarrier</code> counts, <code>tcgen05</code> TMEM, PDL, zero spills)
+      Run 27 static PTX rules (proxy fences, <code>mbarrier</code> counts, <code>tcgen05</code> TMEM, loop barriers, PDL, zero spills)
       on any CUDA C++, Triton, TorchInductor, or CuTe DSL binary, emit GitHub SARIF, or connect <code>sleek-ptx mcp</code>.
     </p>
     <code class="path-card-cmd">sleek-ptx check build/*.ptx --max-stack 0 --sarif</code>
     <div class="path-card-links">
       <a href="/docs/ptx/">PTX &amp; Lint Guide &rarr;</a>
-      <a href="/docs/ptx-rules/">26-Rule Book</a>
+      <a href="/docs/ptx-rules/">27-Rule Book</a>
     </div>
   </article>
   <article class="path-card path-card-gpu">
@@ -137,7 +137,7 @@ A focused, layered architecture &mdash; `import sleek` stays stdlib-only (`{{< f
     <span class="feature-card-kicker">Static Verification</span>
     <h3>PTX Verifier &amp; Unified Linter</h3>
     <p>
-      26 stdlib <code>sleek-ptx</code> rules (<code>F1 = 1.0000</code> corpus audit, SARIF 2.1.0, TorchInductor cache scan,
+      27 stdlib <code>sleek-ptx</code> rules (<code>F1 = 1.0000</code> corpus audit, SARIF 2.1.0, TorchInductor cache scan,
       stdio MCP server) plus unified <code>sleek lint</code> across Python, DSL, PTX, and AOT manifests with safe <code>--fix</code>.
     </p>
     <div class="feature-card-links">
