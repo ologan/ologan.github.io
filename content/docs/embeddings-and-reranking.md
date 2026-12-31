@@ -56,10 +56,10 @@ kernels compile with **`0 B` stack spills** (`27–42` registers, `sleek-ptx` `0
 </table>
 </div>
 
-### Measured `{{< fact "v_version" >}}` throughput on RTX 5090 (`575 W`) {#rtx5090-throughput}
+### Measured `v0.3.1` throughput on RTX 5090 (`575 W`) {#rtx5090-throughput}
 
-Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `96 MiB` L2, `CUDA 13.4`, `sleek {{< fact "version" >}}`,
-`SLEEK_DSL_BLOCK=torch`, `0` PyTorch loaded; `results/benchmarks/v{{< fact "version" >}}_embeddings_rtx5090.json`). GPU latencies use
+Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `96 MiB` L2, `CUDA 13.4`, `sleek 0.3.1`,
+`SLEEK_DSL_BLOCK=torch`, `0` PyTorch loaded; `results/benchmarks/v0.3.1_embeddings_rtx5090.json`). GPU latencies use
 `cuda_graph_replay` with CUDA events; `Qwen3-Reranker-0.6B` also reports end-to-end `score_pairs()` wall-clock
 throughput (tokenisation, ChatML templating, and H2D/D2H). Short-query `B=1` end-to-end wall latency is **`0.353 ms`**
 for `bge-small-en-v1.5` and **`1.186 ms`** for `Qwen3-Embedding-0.6B`:

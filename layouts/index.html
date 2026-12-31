@@ -37,6 +37,7 @@
     <a class="link-muted" href="/docs/skills/">Agent Skills</a>
     <a class="link-muted" href="/sleek/">Architecture</a>
     <a class="link-muted" href="/benchmarks/">Benchmarks</a>
+    <a class="link-muted" href="/projects/">Projects</a>
     <a class="link-muted" href="/docs/guides/autograd/">Static Autograd</a>
     <a class="link-muted" href="/docs/guides/parameterized-graphs/">CUDA 13.5 Graphs</a>
     <a class="link-muted" href="/docs/">Documentation</a>
@@ -91,6 +92,58 @@ out, lse = <span class="t-fn">fn</span>(q, k, v, block_mask=bm, return_lse=<span
     </figcaption>
   </figure>
 </section>
+
+{{- $projects := slice -}}
+{{- range (where (where .Site.RegularPages "Section" "projects") "Draft" false).ByDate.Reverse -}}
+  {{- if not .Params.unlisted -}}{{- $projects = $projects | append . -}}{{- end -}}
+{{- end -}}
+{{- if gt (len $projects) 0 -}}
+<section class="home-section">
+  <div class="home-section-head">
+    <h2>Projects on Sleek</h2>
+    <p><a href="/projects/">All projects &rarr;</a></p>
+  </div>
+  <div class="proj-home-grid{{ if eq (len $projects) 1 }} proj-home-grid-single{{ end }}">
+    {{- range first 2 $projects -}}
+    {{- $p := false -}}
+    {{- with .Params.project_key -}}
+      {{- $k := . -}}
+      {{- with hugo.Data.projects -}}
+        {{- with index . $k -}}{{- $p = . -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+    <article class="proj-home-card">
+      <div class="proj-card-meta">
+        {{- if $p }}
+        <span class="proj-status proj-status-{{ $p.status_tone | default "ok" }}">{{ $p.status | default "Active" }}</span>
+        {{- with $p.version }}<span class="badge">{{ . }}</span>{{ end }}
+        {{- with $p.licence }}<span class="badge">{{ . }}</span>{{ end }}
+        {{- end }}
+      </div>
+      <h3 class="proj-home-card-title"><a href="{{ .RelPermalink }}">{{ cond (and $p (ne ($p.title | default "") "")) $p.title .Title }}</a></h3>
+      {{- $ptag := cond (and $p (ne ($p.tagline | default "") "")) $p.tagline .Description -}}
+      {{- with $ptag }}<p class="proj-home-card-desc">{{ . | markdownify }}</p>{{ end }}
+      {{- if and $p $p.headline_metrics }}
+      <div class="proj-home-metrics">
+        {{- range first 3 $p.headline_metrics }}
+        <div class="proj-home-metric">
+          <span class="proj-home-metric-val">{{ .value }}</span>
+          <span class="proj-home-metric-label">{{ .label }}</span>
+        </div>
+        {{- end }}
+      </div>
+      {{- end }}
+      <div class="proj-home-links">
+        <a class="link-primary" href="{{ .RelPermalink }}">Explore project &rarr;</a>
+        {{- if and $p $p.links $p.links.repo $p.links.repo.url }}
+        <a class="link-muted" href="{{ $p.links.repo.url }}" target="_blank" rel="noopener noreferrer">{{ $p.links.repo.label | default "GitHub" }} {{ partial "icon.html" "external" }}</a>
+        {{- end }}
+      </div>
+    </article>
+    {{- end -}}
+  </div>
+</section>
+{{- end -}}
 
 {{- $posts := (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse -}}
 {{- if gt (len $posts) 0 -}}

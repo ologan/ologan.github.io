@@ -40,7 +40,7 @@ Load this catalog alongside `sleek-adversarial-review/SKILL.md` when auditing Bl
    - Enforce `stack_bytes is not None and not isinstance(stack_bytes, bool) and stack_bytes == 0` (plus `spill_stores == 0 and spill_loads == 0`) across `sm_120a`, `sm_100a`, `sm_100f`, `sm_103a`, `sm_103f`, and `sm_107f` — including tighter-register variants (`fp16`, `has_doc_id=True`, fused epilogues).
 5. **Activation vs. weight cache policies (`L1::no_allocate` & `.L2::256B`):**
    - Confirm `ld.global.nc.L1::no_allocate` targets streaming weights `W`, never reused activations `x` (which should remain L1-cached via `ld.global.v4` / `cp.async.ca`).
-   - Gate `.L2::256B` strictly on `sleek.target.supports_v8_256b(target)` (never emit `.L2::256B` on `sm_120a`).
+   - Gate `ld.global.v8.b32` strictly on `sleek.target.supports_v8_256b(target)` (SM10x only); gate `.L2::256B` cache hints via `sleek.target.supports_l2_256b_hint(target)` (Blackwell `sm_10x`/`sm_12x` when silicon-verified profitable; never conflate `.L2::256B` with `v8.b32`).
 
 ---
 
@@ -90,3 +90,7 @@ Load this catalog alongside `sleek-adversarial-review/SKILL.md` when auditing Bl
     - **Failure signature:** A `@cute.jit` wrapper emits device-side `griddepcontrol.wait` / `griddepcontrol.launch_dependents` in PTX and passes static `sleek-ptx` `pdl_lint`, yet omitting `use_pdl=use_pdl` on `.launch(...)` bakes `programmaticStreamSerializationAllowed = 0` into the compiled host launch stub (and omitting `pdl=use_pdl` on `get_cached_aot_launcher(...)` leaves `runner.pdl` out of sync), silently disabling hardware Programmatic Dependent Launch overlap at runtime.
     - **Fix:** Thread `use_pdl=use_pdl` explicitly into every PDL-capable CuTe `.launch(...)` call and pass `pdl=use_pdl` to `get_cached_aot_launcher(...)`.
     - **Verification check:** Assert `runner_pdl.pdl is True` and `runner_nopdl.pdl is False` in unit/GPU tests, and inspect the compiled host launch wrapper with `objdump -d` to confirm the `pdl=True` vs `pdl=False` artifacts differ in the `programmaticStreamSerializationAllowed` launch-attribute bit (`1` vs `0`).
+13. **Packed-SIMD `shr.u32` cross-lane `NaN` bit-bleed in fast 2×16-bit conversions (`cvt_e4m3x2_bf16x2`):**
+    - **Failure signature:** Converting packed `e4m3x2 -> f16x2` and shifting both 16-bit lanes in one 32-bit `shr.u32 n, m, 3` without clearing the low 3 bits of the high lane (`and.b32 m, u, 0x7fff7fff`) bleeds bits `18:16` (`0b111` of hardware FP16 canonical qNaN `0x7fff`) into bits `15:13` of the low lane, silently corrupting all `(finite_nonzero, NaN)` pairs by `2^-64` when adding the exponent bias `0x38003800`.
+    - **Fix:** Mask away the shift-boundary bits in each lane before shifting (e.g., `and.b32 m, u, 0x7ff87ff8;` for `shr.u32(..., 3)` where all 254 finite `e4m3fn` FP16 representations have low 7 bits equal to `0`), or unpack/shift lanes independently.
+    - **Verification check:** Exhaustively test all 65,536 packed 2-byte pairs across canonical FP16 NaN bit patterns (`0x7c01`, `0x7e00`, `0x7fff`) and run live GPU bit-exact checks for `V[..., 2k:2k+2] = (finite_nonzero, 0x7f/0xff)` pairs confirming the finite even lane is completely uncorrupted.

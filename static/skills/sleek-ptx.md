@@ -109,7 +109,7 @@ Configure in Claude Code, Cursor, or Codex MCP settings:
 
 ## 5. Unified Repo Linting & Cross-Card Port Verification (with `ologan-sleek`)
 
-When `ologan-sleek` is installed, run `sleek lint` (68 rules uniting all 27 `sleek-ptx` checks with Python/DSL/AOT rules, `--fix`, and SARIF) or pair static PTX checks with adversarial numerical port verification:
+When `ologan-sleek` is installed, run `sleek lint` (71 rules uniting all 27 `sleek-ptx` checks with Python/DSL/AOT rules, `--fix`, and SARIF) or pair static PTX checks with adversarial numerical port verification:
 
 ```bash
 sleek verify-port \

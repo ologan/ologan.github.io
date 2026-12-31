@@ -1,9 +1,91 @@
 {
   "schema": "ologan.changelog.v1",
   "source": "CHANGELOG.md",
-  "latest_version": "0.3.2",
-  "release_count": 12,
+  "latest_version": "0.3.3",
+  "release_count": 13,
   "releases": [
+    {
+      "version": "0.3.3",
+      "tag": "v0.3.3",
+      "has_github_release": true,
+      "date": "2026-12-31",
+      "unreleased": false,
+      "sections": [
+        {
+          "title": "Added",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Calibrated <code>resolve_paged_kv_splits(..., Hkv=...)</code> on SM120 silicon (<code>target_ctas=16*eff_sms</code>, <code>eff_max_tok=512</code>, <code>min_len=2*block_size</code>) for dynamic Split-KV paged GQA decode while preserving legacy <code>Hkv=None</code> behavior."
+                },
+                {
+                  "html": "Added multi-layer host-RAM offload helpers <code>offload_layer_blocks</code> and <code>reload_layer_blocks</code> in <code>sleek.paged_kv</code> (avoiding duplicate <code>begin_offload</code> errors when sharing a <code>BlockAllocator</code> across layers) and serving state snapshots <code>SamplingSlotSnapshot</code> / <code>SlotStateProtocol</code> in <code>sleek.models.serve</code>."
+                },
+                {
+                  "html": "Added refcounted prefix-cache block pinning on <code>BlockAllocator</code> (<code>pin_blocks</code>, <code>unpin_blocks</code>, <code>pin_prefix</code>, <code>unpin_all</code>, <code>is_pinned</code>, <code>pin_count</code>, <code>pinned_blocks</code>, plus <code>stats()</code> keys <code>&quot;pinned_blocks&quot;</code> and <code>&quot;pinned_evictable_blocks&quot;</code>), tracking zero-ref pinned blocks in <code>_pinned_evictable</code> outside <code>_evictable</code> so <code>num_free_blocks</code> excludes pinned capacity, <code>allocate()</code> stays O(1), <code>reclaimable_blocks()</code> skips pinned blocks, <code>cow_block()</code> copies instead of mutating in place, and offload / invalidation paths preserve zero-leak invariants."
+                }
+              ],
+              "html": "<strong>Calibrated GQA Paged-KV Split-KV &amp; Multi-Layer Offload (<code>sleek.paged_kv</code>, <code>sleek.models.serve</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>MultiLinearGroup</code>, <code>MULTI_LINEAR_GEMV_MAX_M</code>, <code>choose_multi_linear_rows_per_cta</code>, <code>choose_multi_linear_split_k</code>, and <code>choose_quant_gemm_tile_n</code> covering <code>BN=32</code> decode tiles, large-<code>N</code> direct MXFP8 <code>BN=32</code> selection, W4A16/W8A16 decode heuristics, and deterministic Split-K dispatch, finalizing <code>launch_quant_gemm</code> <code>tile_n</code>/<code>tile_m</code> after <code>split_k</code> resolution for eager/capture parity."
+                }
+              ],
+              "html": "<strong>Quantized Decode Heuristics, <code>MultiLinearGroup</code> &amp; Deterministic Split-K (<code>sleek.quant</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added uniform PDL (<code>griddepcontrol.wait</code> / <code>launch_dependents</code> and <code>use_pdl</code>) to non-TMA BF16/FP16 dense GEMMs and split-k reducers (explicitly refusing <code>pdl=True</code> on <code>tma_reduce_f32</code>), threaded through <code>list_splitk_aot_specs</code>, <code>precompile_splitk_kernels</code>, <code>splitk_{bf16,f16,fp8_blockwise}_gemm</code>, and <code>scripts/warm_aot_cache.py</code>."
+                }
+              ],
+              "html": "<strong>Native CUDA 13.5 PDL on Split-K BF16/FP16 GEMMs &amp; Reducers (<code>sleek.splitk</code>, <code>sleek.models</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>eval_pdl_lint_dict</code>, <code>pdl_verdict_for_cobject</code>, <code>begin_capture_audit</code>, <code>end_capture_audit</code>, and <code>record_kernel_launch</code> in <code>sleek._capture</code>, wired across all 16 custom CuTe AOT launchers (<code>paged_kv</code>, <code>ssm</code>, <code>models</code>, <code>mla</code>, <code>tma_reduce</code>, <code>_attn_fp8</code>, <code>block_mask_gpu</code>, <code>autograd</code>) so <code>CUDAGraph.pdl_audit()</code> enforces fail-closed PDL safety across full LLM graphs."
+                },
+                {
+                  "html": "Added <code>supports_l2_256b_hint</code> (<code>sleek.target</code>, re-exported from <code>sleek.ptx</code>) and <code>reset_persisting_l2_cache_size</code> (<code>sleek.cuda</code>)."
+                }
+              ],
+              "html": "<strong>Fail-Closed Capture PDL Audit &amp; Blackwell Target/L2 Helpers (<code>sleek._capture</code>, <code>sleek.target</code>, <code>sleek.ptx</code>, <code>sleek.cuda</code>):</strong>"
+            },
+            {
+              "children": [
+                {
+                  "html": "Added <code>SLK-PY-018</code> (warning: persisting L2 cache carve-out set without cleanup), <code>SLK-PY-019</code> (warning: <code>offload_blocks(..., allocator=...)</code> inside a loop), and <code>SLK-PY-024</code> (advice: mutable <code>n_splits</code> omitted from CUDA graph cache key), plus updated <code>SLK-PY-005</code> and <code>SLK-PY-015</code> guidance. Unifies <code>sleek lint</code> at <strong>71</strong> rules (<code>27</code> <code>sleek-ptx</code> + repository/Python/DSL/AOT rules)."
+                }
+              ],
+              "html": "<strong>Static Linter Rules <code>SLK-PY-018</code>, <code>SLK-PY-019</code> &amp; <code>SLK-PY-024</code> (<code>sleek.lint</code>):</strong>"
+            }
+          ],
+          "slug": "added"
+        },
+        {
+          "title": "Fixed",
+          "items": [
+            {
+              "children": [
+                {
+                  "html": "Aligned eager and graph-capture dispatch keys across <code>quant</code>, <code>paged_kv</code>, and <code>models.serve</code>, hardened <code>sleek.cuda</code> persisting-L2 cleanup, and updated bundled <code>.agents/skills/</code> adversarial review catalogs and rule counts (<code>71</code> <code>sleek lint</code> / <code>27</code> <code>sleek-ptx</code>)."
+                },
+                {
+                  "html": "Documented and tested the 2B/4B-aligned slice contract for <code>GpuSamplingState.resample_cohort_token0</code>, confirming unaligned <code>slot_offset % 4 != 0</code> cohorts (e.g., <code>slot_offset=1, b_nonempty=2</code>) run safely with zero hidden 16-byte alignment requirement inside the built-in scalar <code>sleek_serving_gpu_sample_step_top_kp</code> kernel."
+                }
+              ],
+              "html": "<strong>Eager/Capture Dispatch &amp; Serving Hygiene (<code>sleek.quant</code>, <code>sleek.models.serve</code>, <code>sleek.graph</code>, <code>sleek.paged_kv</code>):</strong>"
+            }
+          ],
+          "slug": "fixed"
+        }
+      ],
+      "item_count": 6
+    },
     {
       "version": "0.3.2",
       "tag": "v0.3.2",

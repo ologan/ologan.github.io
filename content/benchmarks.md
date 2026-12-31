@@ -13,9 +13,9 @@ on your own workstation or a bare Modal B200/B300 container.
 
 {{< benchmark-next-h2 "RTX 5090 (575 W) Reference Snapshot" >}}
 
-Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `96 MiB` L2, `CUDA 13.4`, `sleek {{< fact "version" >}}`, Python `3.14.11`, zero PyTorch loaded; cold subprocess startup `14.2 ms` `import sleek`, `47.7 ms` `sleek.cuda`, `65.1 ms` `sleek_ptx`, `108.9 ms` `sleek.Tensor` + NumPy). Every row comes directly from the committed release snapshots `results/benchmarks/v{{< fact "version" >}}_rtx5090.json` and `results/benchmarks/v{{< fact "version" >}}_embeddings_rtx5090.json`.
+Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `96 MiB` L2, `CUDA 13.4`, `sleek 0.3.1`, Python `3.14.11`, zero PyTorch loaded; cold subprocess startup `14.2 ms` `import sleek`, `47.7 ms` `sleek.cuda`, `65.1 ms` `sleek_ptx`, `108.9 ms` `sleek.Tensor` + NumPy). Every row comes directly from the committed release snapshots `results/benchmarks/v0.3.1_rtx5090.json` and `results/benchmarks/v0.3.1_embeddings_rtx5090.json`.
 
-### Core kernels, parameterised graphs &amp; inference (`v{{< fact "version" >}}_rtx5090.json`) {#rtx5090-core-kernels}
+### Core kernels, parameterised graphs &amp; inference (`v0.3.1_rtx5090.json`) {#rtx5090-core-kernels}
 
 <div class="table-wrap">
 <table class="data-table">
@@ -110,7 +110,7 @@ Measured on a stock **`575 W` NVIDIA GeForce RTX 5090** (`sm_120a`, `170` SMs, `
 </table>
 </div>
 
-### Zero-PyTorch embeddings &amp; reranking (`v{{< fact "version" >}}_embeddings_rtx5090.json`) {#rtx5090-embeddings}
+### Zero-PyTorch embeddings &amp; reranking (`v0.3.1_embeddings_rtx5090.json`) {#rtx5090-embeddings}
 
 Measured on the same stock `575 W` RTX 5090 (`CUDA 13.4`, `sm_120a`, `SLEEK_DSL_BLOCK=torch`, `0` PyTorch loaded; CUDA-graph replay GPU timing plus end-to-end `score_pairs()` wall-clock timing for the reranker). See [Embeddings &amp; Reranking](/docs/guides/embeddings-and-reranking/) for full sweeps and CPU VRAM planning:
 
@@ -206,9 +206,9 @@ Alongside the auto-generated `{{< fact "v_version" >}}` release tables above, ou
     </tr>
     <tr>
       <td><strong>NVIDIA Dory 2.0 4B Serving (<code>{{< fact "v_version" >}}</code>)</strong></td>
-      <td class="cell-good-3"><strong>251.9 tok/s</strong> <code>k=3</code> on RTX 5090 (575 W) · <strong>17×–25×</strong> graphed TTFT (<code>k=2</code>) · <strong>25.3×–26.6×</strong> batched decode · <strong>1,664</strong> sessions / <strong>24,448 tok/s</strong> on 96 GiB PRO 6000 WS (600 W)</td>
-      <td class="cell-good-1">RTX 5070 Ti / 5090 / PRO 6000 · 0-bit eager == graph</td>
-      <td><a href="/blog/dory2-4b-serving-rtx-pro-6000-sleek/">Dory 2.0 4B Serving</a></td>
+      <td class="cell-good-3"><strong>250.5 tok/s</strong> <code>k=3</code> on RTX 5090 (600 W) · <strong>31.2k tok/s</strong> batched prefill (<code>k=2</code>) · <strong>1,664</strong> sessions / <strong>23.2k tok/s</strong> paged FP8 (<code>k=1</code>) on 96 GiB PRO 6000 WS · <strong>64K</strong> context on 8 GB RTX 5060 (<code>103.5 tok/s</code>)</td>
+      <td class="cell-good-1">RTX 5060 / 5070 Ti / 5090 / PRO 6000 WS · PDL 100% (<code>B=1, 4–8, 16</code>) · <code>0-bit</code> det split-K</td>
+      <td><a href="/projects/dory2-4b/">Dory 2.0 on Sleek</a></td>
     </tr>
   </tbody>
 </table>
@@ -249,16 +249,16 @@ sleek bench attn_prefill_tc_gqa_b128_d128 --backend modal:B300 --max-usd 0.25
   faster than `torch.compile(flex_attention)` on the same card. In that harness, Sleek kernels ran via pre-prepared
   launch handles on a 4-slot shifting pool and compared `(B, H, S, D)` bodies against `(B, S, H, D)` inputs.
 - **Head-to-head `sleek.torch` fwd+bwd notes (`v{{< fact "version" >}}` table above):** On `sm_120a`, `sleek.torch.cross_entropy` runs
-  **`2.86×`** faster than PyTorch eager (`15.34` vs. `43.85 µs`), `sleek.torch.add_rms_norm` runs **`1.22×`** faster
-  (`36.48` vs. `44.60 µs`), `sleek.torch.swiglu` runs **`1.23×`** faster (`71.32` vs. `87.45 µs`),
-  `sleek.torch.mamba2_ssd_chunk_scan` runs **`7.73×`** faster (`469.20` vs. `3,626.60 µs`), and blockwise FP8
-  decode/dense GEMMs run **`40.56×`** / **`3.03×`** faster. Zero-copy Triangle Attention fwd+bwd (`B=64, H=4, T=256,
-  D=64`) reaches **`0.94×`** (`737.45` vs. `689.93 µs`) while cutting peak VRAM by **`-12.0%`** (`511.5` vs.
-  `581.1 MiB`), reaches **`0.98×`** (`1,344.75` vs. `1,318.30 µs`, **`-30.8%`** VRAM `563.1` vs. `814.2 MiB`) at
+  **`2.84×`** faster than PyTorch eager (`15.33` vs. `43.53 µs`), `sleek.torch.add_rms_norm` runs **`1.22×`** faster
+  (`36.52` vs. `44.65 µs`), `sleek.torch.swiglu` runs **`1.27×`** faster (`69.78` vs. `88.87 µs`),
+  `sleek.torch.mamba2_ssd_chunk_scan` runs **`7.70×`** faster (`469.04` vs. `3,613.36 µs`), and blockwise FP8
+  decode/dense GEMMs run **`42.75×`** / **`3.02×`** faster. Zero-copy Triangle Attention fwd+bwd (`B=64, H=4, T=256,
+  D=64`) reaches **`0.87×`** (`781.17` vs. `683.24 µs`) while cutting peak VRAM by **`-12.0%`** (`511.5` vs.
+  `581.1 MiB`), reaches **`0.98×`** (`1,338.62` vs. `1,312.81 µs`, **`-30.8%`** VRAM `563.1` vs. `814.2 MiB`) at
   `T=512` fwd, and completes the 16 GB OOM-boundary probe (`B=512, T=2048`) in `2,589.0 MiB` where PyTorch OOMs
   (scaling to `1.58×–1.85×` faster and `128–1,024 MiB` saved in our
   [Triangle Attention study](/blog/triangle-attention-on-sleek/)). Where Sleek trails on `sm_120a` — dense causal GQA
-  backward (`0.71×`, `426.05` vs. `304.19 µs` vs. PyTorch's non-deterministic cuDNN Flash backward), chunked
+  backward (`0.72×`, `424.04` vs. `306.08 µs` vs. PyTorch's non-deterministic cuDNN Flash backward), chunked
   `Linear + Cross-Entropy` (`0.68×`, `-15.1%` peak VRAM `528.0` vs. `622.0 MiB`), and `B=8` absorbed MLA decode
   (`0.42×` on RTX 5070 Ti vs. `1.78×` on B300) — Sleek's open bit-deterministic kernels keep `0 B` spills, `0`-copy
   DLPack, and `torch.compile(fullgraph=True)` compatibility.

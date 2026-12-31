@@ -1,0 +1,202 @@
+{
+  "slug": "dory2-4b",
+  "title": "Dory 2.0 on Sleek",
+  "short_title": "Dory 2.0 (4B)",
+  "tagline": "Zero-PyTorch Blackwell inference and multi-tenant serving for NVIDIA Nemotron Labs Dory 2.0 4B — a 3.26 GiB looped-reasoning model with 64K paged FP8 KV scaling from 8 GB RTX 5060 desktop cards to 96 GiB RTX PRO 6000 workstations.",
+  "status": "Active",
+  "status_tone": "ok",
+  "version": "v0.3.3",
+  "sleek_min_version": "v0.3.3",
+  "updated": "2026-12-31",
+  "licence": "BSD-3-Clause",
+  "links": {
+    "repo": {
+      "url": "https://github.com/ologan/dory2-4b",
+      "label": "ologan/dory2-4b"
+    },
+    "weights": {
+      "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-NVFP4",
+      "label": "HF Weights"
+    },
+    "paper": {
+      "url": "https://arxiv.org/abs/2612.47240",
+      "label": "Technical Report (arXiv:2612.47240)"
+    }
+  },
+  "tags": [
+    "Inference",
+    "Blackwell",
+    "NVFP4",
+    "Paged FP8 KV",
+    "Zero-PyTorch"
+  ],
+  "headline_metrics": [
+    {
+      "value": "31.2k tok/s",
+      "label": "Batched prefill (k=2)",
+      "detail": "1.97× vs. B=1 · PRO 6000 WS (T=128, B=8)"
+    },
+    {
+      "value": "1,664",
+      "label": "Concurrent sessions",
+      "detail": "23.2k tok/s paged FP8 (k=1) · 89.6 / 95.0 GiB"
+    },
+    {
+      "value": "64K on 8 GB",
+      "label": "Paged FP8 context",
+      "detail": "4.89 / 7.53 GiB · 103.5 tok/s on RTX 5060"
+    },
+    {
+      "value": "100% PDL",
+      "label": "Native graph coverage",
+      "detail": "B=1, 4–8, 16 audited · 0.0 per-row NVFP4 poisoning"
+    }
+  ],
+  "gpu_matrix": [
+    {
+      "gpu": "RTX PRO 6000 WS",
+      "vram_tdp": "96 GiB ECC · 600 W",
+      "decode_b1": "454.1 / 319.5 / 246.7 / 200.8",
+      "prefill": "31.2k tok/s (T=128, k=2, B=8)",
+      "serving": "B=1,664 · 23.2k / 15.9k (FP8)",
+      "notes": "v0.3.3 · 3,090 MHz · 32K B=64: 8,451 tok/s · 64K B=32: 5,012 tok/s · PDL 100% (B=1, 4–8, 16)"
+    },
+    {
+      "gpu": "RTX 5090",
+      "vram_tdp": "32 GiB · 600 W",
+      "decode_b1": "470.4 / 326.9 / 250.5 / 203.0",
+      "prefill": "28.9k tok/s (T=128, k=2, B=8)",
+      "serving": "B=480 · 21.2k / 14.5k (FP8)",
+      "notes": "v0.3.3 · 3,105 MHz · 32K B=16: 3,338 tok/s · 64K B=8: 1,799 tok/s · PDL 100% (B=1, 4–8, 16)"
+    },
+    {
+      "gpu": "RTX 5070 Ti",
+      "vram_tdp": "16 GiB · 300 W",
+      "decode_b1": "274.9 / 191.6 / 147.0 / 119.3",
+      "prefill": "14.5k tok/s (T=128, k=2, B=4)",
+      "serving": "B=128 · 9.3k / 6.3k (FP8)",
+      "notes": "v0.3.3 · 3,090 MHz · 32K/64K B=1: 189.8 tok/s · BF16 B=64: 5.0k · PDL 100% (B=1, 4–8, 16)"
+    },
+    {
+      "gpu": "RTX 5060",
+      "vram_tdp": "8 GiB · 145 W",
+      "decode_b1": "149.3 / 104.5 / 80.4 / 65.3",
+      "prefill": "6.5k tok/s (pp2048, k=2, B=1)",
+      "serving": "B=1 · 64K FP8: 4.89 / 7.53 GiB",
+      "notes": "v0.3.3 · 3,090 MHz · 32K: 103.6 tok/s · 64K: 103.5 tok/s · CoW 2048+64: 19.3 ms · PDL 100%"
+    }
+  ],
+  "gpu_matrix_note": "All four rows are measured on uniform `Sleek v0.3.3` + `dory2-4b v0.3.3` (`sm_120a`, `torch_loaded: false`). `B=1` decode reports `k=1 / k=2 / k=3 / k=4` tok/s (`paged_fp8 seq=512`, `cos ≥ 0.999988`, `0-bit` eager-vs-graph exact at `B=1/4/16` on serving SKUs; `nvfp4_w4a16 last_loop` on RTX 5060). `Serving` lists max-batch `k=1 / k=2` paged FP8 tok/s. RTX 5060 prefill reports `pp2048` (`6,493 tok/s` `k=2`; `T=128` eager path measures `790 tok/s`). Every `32K`/`64K` pool row reports `blocks_fully_reclaimed: true` (`15.52×` vs. contiguous BF16 KV on multi-session `32K`/`64K` pools; `1.94×` at `B=1`).",
+  "capabilities": [
+    {
+      "title": "64K Paged FP8 KV & HostBlockPool Preemption",
+      "badge": "15.52× smaller",
+      "summary": "Dynamic `float8_e4m3fn` block pools (`block_size=32`) serve `64K` context even on an **8 GB RTX 5060** (`4.89 / 7.53 GiB`, `103.5 tok/s`) and scale to `64K B=32` (`5,012 tok/s`) and `32K B=64` (`8,451 tok/s`) on PRO 6000 WS. Automatic CPU `HostBlockPool` offloading (`88.7 MB` verified swap round-trip) preempts and reloads active sessions under VRAM pressure with full block reclamation."
+    },
+    {
+      "title": "Split-Point Prefix Snapshots & CoW Caching",
+      "badge": "16.4 ms TTFT",
+      "summary": "Captures reusable Gated DeltaProduct and `conv1d` states at shared prefix boundaries (`unique_prefix_block_sets: 1`) so sibling and multi-turn queries skip redundant prefix recomputation. `CoW 2048+64` `B=1` TTFT lands at `16.4 ms` (PRO 6000 WS), `17.1 ms` (RTX 5090), `26.7 ms` (RTX 5070 Ti), and `19.3 ms` (RTX 5060)."
+    },
+    {
+      "title": "100% Native PDL Graph Audit",
+      "badge": "B=1, 4–8, 16",
+      "summary": "Live `pdl_graph_audit` verifies **100.0%** Programmatic Dependent Launch edge coverage across `B=1` (`k=1..4`: `321/321` to `810/810` edges on the 3 serving SKUs; `315/315` to `795/795` on RTX 5060), `B=4–8`, and `B=16 k=2` (`702/702` on PRO 6000 WS & 5090; `635/635` on 5070 Ti), plus `88.6%` (`1,167/1,317`) at `B=64 k=2` (CUDA `13.2` on PRO 6000 WS & 5060; `13.5` on 5090 & 5070 Ti)."
+    },
+    {
+      "title": "Deterministic Split-K & Dynamic n_splits",
+      "badge": "0-bit exact",
+      "summary": "Adaptive `n_splits=\"auto\"` scales GQA split-KV cleanly (`32 → 16` under preemption), while `deterministic_splitk` guarantees **0-bit exact** `B=1` vs. `B=4` and `B=8` logit parity at both `pos0` and `pos48` across all three serving GPUs."
+    },
+    {
+      "title": "Per-Row NVFP4 Batch Isolation",
+      "badge": "0.0 poisoning",
+      "summary": "Default per-row activation quantisation prevents outlier prompts from rescaling neighbours inside tensor-core batches — cutting clean-vs-poisoned max logit diff from `1.871094 → 0.0` (PRO 6000 WS & 5090) and `1.75 → 0.0` (5070 Ti), with `graph_diff = 0.0`."
+    },
+    {
+      "title": "Graphed Batched Prefill & Zero-PyTorch Runtime",
+      "badge": "SLEEK_DSL_BLOCK=torch",
+      "summary": "Cohorts queued prompts inside CUDA-graphed `batched_prefill_chunk` passes (`31.2k tok/s` `k=2` on PRO 6000 WS, `28.9k` on RTX 5090, `14.5k` on RTX 5070 Ti). Every `v0.3.3` receipt verifies `torch_loaded: false` on public Sleek APIs alongside `ThinkForceCloseState`, `SparseColumnResidual`, and stdlib `dory2.chat`."
+    }
+  ],
+  "quickstart": {
+    "summary": "Install `ologan-sleek` from PyPI, clone the tagged `v0.3.3` release of `ologan/dory2-4b`, and run either the zero-GPU CPU suite or a local Blackwell smoke test (zero PyTorch required).",
+    "commands": "pip install \"ologan-sleek>=0.3.3\" numpy tokenizers\ngit clone --branch v0.3.3 https://github.com/ologan/dory2-4b\ncd dory2-4b\n\n# CPU verification suite (zero GPU, zero PyTorch)\nSLEEK_DSL_BLOCK=torch CUDA_VISIBLE_DEVICES=\"\" pytest -q tests/ -m \"not gpu\"\n\n# Local Blackwell GPU smoke test (synthetic 6-layer mini model + self-speculation)\nSLEEK_DSL_BLOCK=torch python showcase/run.py --mini --self-spec",
+    "note": "Verified on `sm_120a` Blackwell GeForce and RTX PRO 6000 GPUs (plus archived `sm_100a`/`sm_103a` B200/B300 receipts). For full 4B weights, pass `--precision nvfp4` (auto-resolves `nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-NVFP4` from your Hugging Face cache)."
+  },
+  "milestones": [
+    {
+      "version": "v0.3.3",
+      "date": "2026-12-31",
+      "sleek_version": "v0.3.3",
+      "latest": true,
+      "summary": "Unified 4-GPU Blackwell release bringing `64K` paged FP8 KV (even on 8 GB RTX 5060), CPU `HostBlockPool` preemption, split-point prefix snapshots, `100%` native PDL graphs (`B=1, 4–8, 16`), and `0-bit` `deterministic_splitk`.",
+      "highlights": [
+        "`64K` paged FP8 KV fits on RTX 5060 8 GB (`4.89 / 7.53 GiB`, `103.5 tok/s` `k=2`), reaches `5,012 tok/s` (`B=32`) on PRO 6000 WS (`32K B=64`: `8,451 tok/s`), and serves `B=1,664` (`23.2k / 15.9k tok/s`).",
+        "All 3 serving GPUs verify `100.0%` PDL graph edge coverage at `B=1, 4–8, 16` (`B=64 k=2`: `88.3%–88.6%`), `0-bit` `deterministic_splitk` parity (`B=1` vs. `B=4/8`), and `cos ≥ 0.999988` FP8-vs-BF16 fidelity.",
+        "`HostBlockPool` CPU preemption (`3` preempts, `88.7 MB` offload/reload, `n_splits: 32 → 16`) and split-point prefix snapshots (`4` siblings, `pfx_sets=1`, full block reclamation) verified on all serving SKUs.",
+        "`per_row` NVFP4 isolation eliminates batch poisoning (`1.871 → 0.0` on PRO 6000 WS & 5090; `1.75 → 0.0` on 5070 Ti; `natural 1.902 → 0.0` on PRO 6000 WS & 5090; `1.531 → 0.0` on 5070 Ti).",
+        "Wave 4 adds refcounted `BlockAllocator` prefix-cache block pinning (`Dory2BatchEngine` `pin_prefix` / `pinned_prefix`) and mid-decode/on-finish `PrefixStateSnapshot` capture (`decode_snapshot_at` / `capture_prefix_snapshot`) under `HostBlockPool` preemption pressure.",
+        "Wave 4 also adds opt-in `kv_cache_mode=\"auto\"` (with an `arXiv:2612.47240` Table 3 long-context warning for `last_loop` at `k ≥ 3`, `max_seq ≥ 16384`), `\"dot_think\"` forced-close guidance matching the SFT template, and 16-byte-aligned unaligned-cohort resampling (zero-copy when aligned, 256 B-aligned staging otherwise)."
+      ]
+    },
+    {
+      "version": "v0.3.2",
+      "date": "2026-12-30",
+      "sleek_version": "v0.3.2",
+      "latest": false,
+      "summary": "Multi-tenant serving release doubling batched prefill, shrinking 32K paged FP8 KV pools 15.52×, eliminating NVFP4 cross-request poisoning, and adding an 8 GB RTX 5060 `B=1` receipt.",
+      "highlights": [
+        "Graphed batched prefill (`T=128, k=2`) hit `31.7k tok/s` (`2.00×`) on PRO 6000 WS and `28.2k tok/s` (`1.92×`) on RTX 5090; `B=64` p95 TTFT dropped `2.43×` / `2.61×`.",
+        "Paged FP8 KV (`block_size=32`) held 97.1%–97.2% of BF16 decode speed (`cos ≥ 0.999791`) and shrank 32K context pools `15.52×` (`48.0 GiB → 3.1 GiB` on PRO 6000 WS).",
+        "Default per-row NVFP4 scaling (`1.75 → 0.0` poisoning diff), `SparseColumnResidual`, BF16/MXFP8 overrides, `ThinkForceCloseState`, and stdlib `dory2.chat`."
+      ],
+      "post_url": "/blog/dory2-4b-v032-paged-kv-batched-prefill/",
+      "post_title": "Read the v0.3.2 post"
+    },
+    {
+      "version": "v0.3.1",
+      "date": "2026-12-29",
+      "sleek_version": "v0.3.1",
+      "latest": false,
+      "summary": "Extracted `ologan/dory2-4b` as a standalone BSD-3 server and broke single-stream prefill and concurrency walls across RTX 5070 Ti, RTX 5090, and RTX PRO 6000 WS.",
+      "highlights": [
+        "Segment-graphed prefill cut `k=2` TTFT `17.0×–25.0×` (96 tokens: `11.87 ms` on 5070 Ti, `8.01 ms` on 5090, `7.65 ms` on PRO 6000 WS).",
+        "RTX PRO 6000 WS (96 GiB) cleared `10k tok/s` at every loop count `k=1..4` (`B=1,664`: `24.4k / 16.7k / 12.7k / 10.3k tok/s`).",
+        "RTX 5070 Ti crossed `10k tok/s` at `B=192, k=1` (`10,012 tok/s`) with a 5-rung causal ablation proving architectural speed-up over compiler drift."
+      ],
+      "post_url": "/blog/dory2-4b-serving-rtx-pro-6000-sleek/",
+      "post_title": "Read the v0.3.1 post"
+    },
+    {
+      "version": "v0.2.3",
+      "date": "2026-12-28",
+      "sleek_version": "v0.2.3",
+      "latest": false,
+      "summary": "Initial Blackwell GeForce launch post benchmarking native `NVFP4` Dory 2.0 4B against `llama.cpp` PR #32766 and official NVIDIA vLLM parity.",
+      "highlights": [
+        "Matched RTX 5090 `k=3, B=1` decode hit `250.5 tok/s` (`1.72×–2.19×` faster than published `llama.cpp` PR #32766) and `pp2048 k=3` reached `19,614 tok/s` (`3.30×–3.55×`).",
+        "Verified `99.7%` official NVIDIA vLLM parity and `2.5×` `last_loop` KV cache savings across RTX 5070 Ti, RTX 5090, B200, and B300 receipts."
+      ],
+      "post_url": "/blog/dory2-4b-blackwell-sleek/",
+      "post_title": "Read the v0.2.3 launch post"
+    }
+  ],
+  "in_progress": {
+    "intro": "Focus areas for the next development cycle beyond the shipped `v0.3.3` receipts above.",
+    "items": [
+      {
+        "title": "High-batch native PDL coverage (B ≥ 32)",
+        "summary": "Closing the remaining `~11.4%` non-PDL edges observed in `B=64 k=2` decode graphs (`88.3%–88.6%` today vs. `100.0%` at `B=1, 4–8, 16`)."
+      },
+      {
+        "title": "Multi-GPU tensor-parallel serving",
+        "summary": "Scaling the zero-PyTorch continuous-batching engine across multiple Blackwell cards for larger looped-reasoning checkpoints and higher concurrent context budgets."
+      },
+      {
+        "title": "Decode bandwidth and speculative-verify optimisation",
+        "summary": "Further kernel fusion on low-batch Blackwell decode paths, graphed ragged short-suffix prefill over paged FP8 KV, and higher acceptance-rate batched self-speculation."
+      }
+    ]
+  }
+}

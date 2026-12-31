@@ -1,0 +1,86 @@
+{{- define "main" -}}
+{{- $pages := slice -}}
+{{- range (where .RegularPages "Draft" false).ByDate.Reverse -}}
+  {{- if not .Params.unlisted -}}{{- $pages = $pages | append . -}}{{- end -}}
+{{- end -}}
+{{- $isSingle := eq (len $pages) 1 -}}
+<section class="proj-shell">
+  <header class="page-header proj-hub-header">
+    <h1>{{ .Title }}</h1>
+    {{- with .Description }}
+    <p class="lead">{{ . | markdownify }}</p>
+    {{- end }}
+  </header>
+
+  {{- with .Content }}
+  <div class="proj-hub-intro prose">
+    {{ . }}
+  </div>
+  {{- end }}
+
+  {{- if gt (len $pages) 0 -}}
+  <div class="proj-grid{{ if $isSingle }} proj-grid-single{{ end }}">
+    {{- range $pages }}
+    {{- $p := false -}}
+    {{- with .Params.project_key -}}
+      {{- $k := . -}}
+      {{- with hugo.Data.projects -}}
+        {{- with index . $k -}}{{- $p = . -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $title := .Title -}}
+    {{- $tagline := .Description -}}
+    {{- if $p -}}
+      {{- with $p.title }}{{ $title = . }}{{ end -}}
+      {{- with $p.tagline }}{{ $tagline = . }}{{ end -}}
+    {{- end -}}
+    <article class="proj-card{{ if $isSingle }} proj-card-featured{{ end }}">
+      {{- if $p }}
+      <div class="proj-card-meta">
+        {{- $tone := $p.status_tone | default "ok" -}}
+        <span class="proj-status proj-status-{{ $tone }}">{{ $p.status | default "Active" }}</span>
+        {{- with $p.version }}<span class="badge">{{ . }}</span>{{ end }}
+        {{- with $p.sleek_min_version }}<span class="badge">Sleek &ge; {{ . }}</span>{{ end }}
+        {{- with $p.licence }}<span class="badge">{{ . }}</span>{{ end }}
+        {{- with $p.updated }}<span class="proj-meta-date">Updated <time datetime="{{ . }}">{{ . }}</time></span>{{ end }}
+      </div>
+      {{- end }}
+
+      <h2 class="proj-card-title"><a href="{{ .RelPermalink }}">{{ $title }}</a></h2>
+      {{- with $tagline }}<p class="proj-card-tagline">{{ . | markdownify }}</p>{{ end }}
+
+      {{- if and $p $p.headline_metrics }}
+      <div class="proj-card-metrics">
+        {{- range first 3 $p.headline_metrics }}
+        <div class="proj-card-metric">
+          <div class="proj-card-metric-val">{{ .value }}</div>
+          <div class="proj-card-metric-label">{{ .label }}</div>
+        </div>
+        {{- end }}
+      </div>
+      {{- end }}
+
+      {{- if and $p $p.tags }}
+      <div class="tag-list proj-card-tags">
+        {{- range $p.tags }}
+        <span class="tag">{{ . }}</span>
+        {{- end }}
+      </div>
+      {{- end }}
+
+      <div class="proj-card-actions">
+        <a class="btn btn-primary" href="{{ .RelPermalink }}">Open project page &rarr;</a>
+        {{- if and $p $p.links $p.links.repo $p.links.repo.url }}
+        <a class="proj-action-link" href="{{ $p.links.repo.url }}" target="_blank" rel="noopener noreferrer">
+          {{- partial "icon.html" "github" -}}
+          <span>{{ $p.links.repo.label | default "GitHub" }}</span>
+          {{- partial "icon.html" "external" -}}
+        </a>
+        {{- end }}
+      </div>
+    </article>
+    {{- end }}
+  </div>
+  {{- end -}}
+</section>
+{{- end -}}

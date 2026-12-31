@@ -1,0 +1,282 @@
+{{- define "main" -}}
+{{- $p := false -}}
+{{- with .Params.project_key -}}
+  {{- $k := . -}}
+  {{- with hugo.Data.projects -}}
+    {{- with index . $k -}}{{- $p = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $pageTitle := .Title -}}
+{{- if and $p $p.title }}{{ $pageTitle = $p.title }}{{ end -}}
+<article class="proj-shell proj-page">
+  <nav class="proj-breadcrumb" aria-label="Breadcrumb">
+    <a href="/projects/">Projects</a>
+    <span class="proj-sep" aria-hidden="true">/</span>
+    <span aria-current="page">{{ $pageTitle }}</span>
+  </nav>
+
+  <header class="proj-header">
+    {{- if $p }}
+    <div class="proj-status-row">
+      {{- $tone := $p.status_tone | default "ok" -}}
+      <span class="proj-status proj-status-{{ $tone }}">{{ $p.status | default "Active" }}</span>
+      {{- with $p.version }}<span class="cl-badge cl-badge-latest">{{ . }}</span>{{ end }}
+      {{- with $p.sleek_min_version }}<span class="badge">Sleek &ge; {{ . }}</span>{{ end }}
+      {{- with $p.licence }}<span class="badge">{{ . }}</span>{{ end }}
+      {{- with $p.updated }}<span class="proj-meta-date">Updated <time datetime="{{ . }}">{{ . }}</time></span>{{ end }}
+    </div>
+    {{- end }}
+
+    <h1>{{ $pageTitle }}</h1>
+    {{- $tagline := cond (and $p (ne ($p.tagline | default "") "")) $p.tagline .Description -}}
+    {{- with $tagline }}
+    <p class="lead proj-lead">{{ . | markdownify }}</p>
+    {{- end }}
+
+    {{- if and $p $p.links }}
+    <div class="proj-link-bar" aria-label="Project links">
+      {{- with $p.links.repo }}
+      <a class="proj-link-btn proj-link-btn-primary" href="{{ .url }}" target="_blank" rel="noopener noreferrer">
+        {{- partial "icon.html" "github" -}}
+        <span>{{ .label | default "GitHub" }}</span>
+        {{- partial "icon.html" "external" -}}
+      </a>
+      {{- end }}
+      {{- with $p.links.weights }}
+      <a class="proj-link-btn" href="{{ .url }}" target="_blank" rel="noopener noreferrer">
+        <span>{{ .label | default "Weights" }}</span>
+        {{- partial "icon.html" "external" -}}
+      </a>
+      {{- end }}
+      {{- with $p.links.paper }}
+      <a class="proj-link-btn" href="{{ .url }}" target="_blank" rel="noopener noreferrer">
+        <span>{{ .label | default "Paper" }}</span>
+        {{- partial "icon.html" "external" -}}
+      </a>
+      {{- end }}
+    </div>
+    {{- end }}
+
+    {{- if and $p $p.tags }}
+    <div class="tag-list proj-header-tags">
+      {{- range $p.tags }}
+      <span class="tag">{{ . }}</span>
+      {{- end }}
+    </div>
+    {{- end }}
+  </header>
+
+  {{- if and $p $p.headline_metrics }}
+  <section class="proj-section proj-metrics-section" aria-label="Headline metrics">
+    <div class="metrics-strip proj-metrics-strip">
+      {{- range $p.headline_metrics }}
+      <div class="metric proj-metric">
+        <div class="metric-val">{{ .value }}</div>
+        <div class="metric-label">{{ .label }}</div>
+        {{- with .detail }}<div class="proj-metric-detail">{{ . }}</div>{{ end }}
+      </div>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  <section class="proj-section proj-body prose">
+    {{ .Content }}
+  </section>
+
+  {{- if and $p $p.gpu_matrix }}
+  <section class="proj-section" id="gpu-matrix" aria-labelledby="gpu-matrix-heading">
+    <div class="proj-section-head">
+      <h2 id="gpu-matrix-heading">Blackwell GPU Matrix</h2>
+      {{- with $p.version }}<span class="proj-section-meta">Verified receipts &middot; {{ . }}</span>{{ end }}
+    </div>
+    <div class="table-wrap proj-table-wrap">
+      <table class="proj-table">
+        <thead>
+          <tr>
+            <th scope="col">GPU</th>
+            <th scope="col">VRAM / TDP</th>
+            <th scope="col">B=1 Decode</th>
+            <th scope="col">Prefill</th>
+            <th scope="col">Serving</th>
+            <th scope="col">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{- range $p.gpu_matrix }}
+          <tr>
+            <th scope="row" class="proj-td-gpu">{{ .gpu }}</th>
+            <td class="proj-td-mono">{{ .vram_tdp }}</td>
+            <td class="proj-td-mono">{{ .decode_b1 }}</td>
+            <td class="proj-td-mono">{{ .prefill }}</td>
+            <td class="proj-td-mono">{{ .serving }}</td>
+            <td class="proj-td-notes">{{ .notes }}</td>
+          </tr>
+          {{- end }}
+        </tbody>
+      </table>
+    </div>
+    {{- with $p.gpu_matrix_note }}
+    <p class="bench-footnote proj-table-note">{{ . | markdownify }}</p>
+    {{- end }}
+  </section>
+  {{- end }}
+
+  {{- if and $p $p.capabilities }}
+  <section class="proj-section" id="capabilities" aria-labelledby="capabilities-heading">
+    <div class="proj-section-head">
+      <h2 id="capabilities-heading">Key Capabilities</h2>
+      <span class="proj-section-meta">Zero PyTorch &middot; public Sleek APIs</span>
+    </div>
+    <div class="proj-cap-grid">
+      {{- range $p.capabilities }}
+      <article class="proj-cap-card">
+        <div class="proj-cap-head">
+          <h3 class="proj-cap-title">{{ .title }}</h3>
+          {{- with .badge }}<span class="badge">{{ . }}</span>{{ end }}
+        </div>
+        {{- with .summary }}<p class="proj-cap-summary">{{ . | markdownify }}</p>{{ end }}
+      </article>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- if and $p $p.quickstart }}
+  <section class="proj-section" id="quickstart" aria-labelledby="quickstart-heading">
+    <div class="proj-section-head">
+      <h2 id="quickstart-heading">Quickstart</h2>
+      {{- with $p.sleek_min_version }}<span class="proj-section-meta">Requires Sleek &ge; {{ . }}</span>{{ end }}
+    </div>
+    {{- with $p.quickstart.summary }}
+    <p class="proj-section-intro">{{ . | markdownify }}</p>
+    {{- end }}
+    <div class="code-frame proj-quickstart-frame">
+      <div class="code-frame-head">
+        <strong>Shell quickstart</strong>
+        <button type="button" class="copy-btn copy-btn-mini" data-copy-target="proj-quickstart-cmd" aria-label="Copy quickstart commands">
+          {{- partial "icon.html" "copy" -}}
+          {{- partial "icon.html" "check" -}}
+          <span class="copy-label">Copy</span>
+        </button>
+      </div>
+      <pre><code id="proj-quickstart-cmd">{{ $p.quickstart.commands }}</code></pre>
+      {{- with $p.quickstart.note }}
+      <div class="code-frame-foot">
+        <span>{{ . | markdownify }}</span>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- if and $p $p.milestones }}
+  {{- $recent := first 3 $p.milestones -}}
+  {{- $older := after 3 $p.milestones -}}
+  <section class="proj-section" id="milestones" aria-labelledby="milestones-heading">
+    <div class="proj-section-head">
+      <h2 id="milestones-heading">Changelog &amp; Deep-Dive Posts</h2>
+      <span class="proj-section-meta">Published releases &amp; write-ups ({{ len $p.milestones }})</span>
+    </div>
+    <div class="cl-wrap proj-milestones">
+      {{- range $recent }}
+      <article class="cl-release proj-milestone">
+        <header class="cl-release-head">
+          <div class="cl-release-title-row">
+            <h3 class="cl-version proj-milestone-ver">{{ .version }}</h3>
+            {{- if .latest }}<span class="cl-badge cl-badge-latest">Latest</span>{{ end }}
+            {{- with .sleek_version }}<span class="badge">Sleek {{ . }}</span>{{ end }}
+            {{- with .date }}<time class="cl-date" datetime="{{ . }}">{{ . }}</time>{{ end }}
+          </div>
+          {{- if and .post_url .post_title }}
+          <div class="cl-release-links">
+            <a href="{{ .post_url }}">{{ .post_title }} &rarr;</a>
+          </div>
+          {{- end }}
+        </header>
+        {{- with .summary }}
+        <p class="proj-milestone-summary">{{ . | markdownify }}</p>
+        {{- end }}
+        {{- with .highlights }}
+        <ul class="cl-items proj-milestone-items">
+          {{- range . }}
+          <li class="cl-item">{{ . | markdownify }}</li>
+          {{- end }}
+        </ul>
+        {{- end }}
+      </article>
+      {{- end }}
+
+      {{- if gt (len $older) 0 }}
+      <details class="receipt-details proj-older-releases">
+        <summary>Earlier releases ({{ len $older }})</summary>
+        <div class="receipt-details-body proj-older-releases-body">
+          {{- range $older }}
+          <article class="cl-release proj-milestone">
+            <header class="cl-release-head">
+              <div class="cl-release-title-row">
+                <h3 class="cl-version proj-milestone-ver">{{ .version }}</h3>
+                {{- if .latest }}<span class="cl-badge cl-badge-latest">Latest</span>{{ end }}
+                {{- with .sleek_version }}<span class="badge">Sleek {{ . }}</span>{{ end }}
+                {{- with .date }}<time class="cl-date" datetime="{{ . }}">{{ . }}</time>{{ end }}
+              </div>
+              {{- if and .post_url .post_title }}
+              <div class="cl-release-links">
+                <a href="{{ .post_url }}">{{ .post_title }} &rarr;</a>
+              </div>
+              {{- end }}
+            </header>
+            {{- with .summary }}
+            <p class="proj-milestone-summary">{{ . | markdownify }}</p>
+            {{- end }}
+            {{- with .highlights }}
+            <ul class="cl-items proj-milestone-items">
+              {{- range . }}
+              <li class="cl-item">{{ . | markdownify }}</li>
+              {{- end }}
+            </ul>
+            {{- end }}
+          </article>
+          {{- end }}
+        </div>
+      </details>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- if and $p $p.in_progress }}
+  <section class="proj-section proj-in-progress" id="in-progress" aria-labelledby="in-progress-heading">
+    <div class="proj-in-progress-box">
+      <div class="proj-in-progress-head">
+        <h2 id="in-progress-heading">In Progress</h2>
+        <span class="badge badge-draft">Unreleased &middot; targeting next release</span>
+      </div>
+      {{- with $p.in_progress.intro }}
+      <p class="proj-in-progress-intro">{{ . | markdownify }}</p>
+      {{- end }}
+      {{- with $p.in_progress.items }}
+      <ul class="proj-in-progress-list">
+        {{- range . }}
+        <li>
+          <strong>{{ .title }}:</strong> {{ .summary | markdownify }}
+        </li>
+        {{- end }}
+      </ul>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  <nav class="docs-pager proj-pager" aria-label="Project navigation">
+    <div>
+      <a href="/projects/">{{ partial "icon.html" "arrow-left" }} All projects</a>
+    </div>
+    {{- if and $p $p.links $p.links.repo $p.links.repo.url }}
+    <div>
+      <a href="{{ $p.links.repo.url }}" target="_blank" rel="noopener noreferrer">{{ $p.links.repo.label | default "View repository" }} {{ partial "icon.html" "external" }}</a>
+    </div>
+    {{- end }}
+  </nav>
+</article>
+{{- end -}}

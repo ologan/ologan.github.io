@@ -45,6 +45,32 @@
 - [{{ .Title }}]({{ .Permalink }}): {{ .Description }}
 {{- end }}
 
+{{- $projects := slice -}}
+{{- range (where .Site.RegularPages "Section" "projects") -}}
+  {{- if and (not .Draft) (not .Params.unlisted) -}}{{- $projects = $projects | append . -}}{{- end -}}
+{{- end -}}
+{{- if gt (len $projects) 0 }}
+
+## Projects
+
+{{- range $projects.ByDate.Reverse }}
+  {{- $p := false -}}
+  {{- with .Params.project_key -}}
+    {{- $k := . -}}
+    {{- with hugo.Data.projects -}}
+      {{- with index . $k -}}{{- $p = . -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $p }}
+    {{- $repo := "" -}}
+    {{- if and $p.links $p.links.repo $p.links.repo.url -}}{{- $repo = $p.links.repo.url -}}{{- end }}
+- [{{ $p.title }}]({{ .Permalink }}) ({{ $p.version }}, {{ $p.status }}): {{ $p.tagline }}{{ with $repo }} Repo: {{ . }}{{ end }}
+  {{- else }}
+- [{{ .Title }}]({{ .Permalink }}): {{ .Description }}
+  {{- end }}
+{{- end }}
+{{- end }}
+
 ## Engineering Blog
 
 {{- range (where (where .Site.RegularPages "Section" "blog") "Draft" false).ByDate.Reverse }}

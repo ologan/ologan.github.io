@@ -12,7 +12,7 @@
     </div>
   </main>
   {{- partial "footer.html" . -}}
-  {{- if or .IsHome (eq .RelPermalink "/docs/install/") (eq .RelPermalink "/docs/skills/") }}
+  {{- if or .IsHome (eq .RelPermalink "/docs/install/") (eq .RelPermalink "/docs/skills/") (and .IsPage (eq .Section "projects")) }}
   <script data-purpose="copy-install">
   (function () {
     if (!navigator.clipboard) return;

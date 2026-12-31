@@ -468,6 +468,8 @@ def main() -> int:
         "blog/index.xml",
         "sleek/index.html",
         "benchmarks/index.html",
+        "projects/index.html",
+        "projects/dory2-4b/index.html",
         "changelog/index.html",
         "docs/index.html",
         "docs/skills/index.html",
